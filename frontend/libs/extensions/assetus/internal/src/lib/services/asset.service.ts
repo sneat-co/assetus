@@ -17,8 +17,13 @@ import { map } from 'rxjs/operators';
 import {
   IAssetContext,
   IAssetDbo,
+  IAssetDocumentExtra,
+  AssetDocumentType,
+  IExpiringDocumentsResponse,
   IHistoryEvent,
   IIdAndAssetDbo,
+  IInsuranceForAssetResponse,
+  IReQuoteBundle,
   ICreateVehicleRecordRequest,
   ICreateVehicleRecordResponse,
   IAssetHistoryResponse,
@@ -164,6 +169,77 @@ export class AssetService {
     );
   }
 
+  // --- ReQuoter / renewal read helpers --------------------------------------
+  //
+  // Live, derived from watchAssets (Firestore-direct) so they update reactively
+  // and need no extra HTTP. They mirror the backend facade logic exactly (see
+  // facade4assetus + docs/requoter-integration.md); the backend REST endpoints
+  // (insurance_for_asset / expiring_documents / requote_bundle) serve the same
+  // shapes to server-side consumers.
+
+  public findInsuranceForAsset(
+    spaceID: string,
+    assetID: string,
+  ): Observable<IInsuranceForAssetResponse> {
+    return this.watchAssets(spaceID).pipe(
+      map((items) => ({
+        policies: items
+          .filter((it) => isPolicyFor(it.dbo, assetID))
+          .sort((a, b) => docExpiry(b.dbo).localeCompare(docExpiry(a.dbo)))
+          .map((it) => ({ id: it.id, asset: it.dbo })),
+      })),
+    );
+  }
+
+  public listExpiringDocuments(
+    spaceID: string,
+    withinDays = 90,
+  ): Observable<IExpiringDocumentsResponse> {
+    const cutoff = new Date(Date.now() + withinDays * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    return this.watchAssets(spaceID).pipe(
+      map((items) => ({
+        documents: items
+          .filter((it) => it.dbo.category === 'document')
+          .map((it) => ({ it, exp: docExpiry(it.dbo) }))
+          .filter((x) => x.exp !== '' && x.exp <= cutoff)
+          .sort((a, b) => a.exp.localeCompare(b.exp))
+          .map((x) => ({
+            id: x.it.id,
+            docType: x.it.dbo.type as AssetDocumentType | undefined,
+            expiresOn: x.exp,
+            asset: x.it.dbo,
+          })),
+      })),
+    );
+  }
+
+  public getReQuoteBundle(
+    spaceID: string,
+    vehicleID: string,
+  ): Observable<IReQuoteBundle> {
+    return this.watchAssets(spaceID).pipe(
+      map((items): IReQuoteBundle => {
+        const vehicle = items.find(
+          (it) => it.id === vehicleID && it.dbo.category === 'vehicles',
+        );
+        return {
+          vehicle: vehicle
+            ? { id: vehicle.id, asset: vehicle.dbo }
+            : undefined,
+          policies: items
+            .filter((it) => isPolicyFor(it.dbo, vehicleID))
+            .sort((a, b) => docExpiry(b.dbo).localeCompare(docExpiry(a.dbo)))
+            .map((it) => ({ id: it.id, asset: it.dbo })),
+          licences: items
+            .filter((it) => it.dbo.type === 'driving_license')
+            .map((it) => ({ id: it.id, asset: it.dbo })),
+        };
+      }),
+    );
+  }
+
   private assetsCollection(spaceID: string): CollectionReference<IAssetDbo> {
     return collection(
       this.afs,
@@ -174,4 +250,20 @@ export class AssetService {
       'assets',
     ) as CollectionReference<IAssetDbo>;
   }
+}
+
+// --- module-local helpers for the typed document extra ---
+
+function docExtra(dbo: IAssetDbo): IAssetDocumentExtra | undefined {
+  return dbo.category === 'document'
+    ? (dbo.extra as IAssetDocumentExtra | undefined)
+    : undefined;
+}
+
+function docExpiry(dbo: IAssetDbo): string {
+  return docExtra(dbo)?.expiresOn ?? '';
+}
+
+function isPolicyFor(dbo: IAssetDbo, assetID: string): boolean {
+  return dbo.type === 'insurance' && docExtra(dbo)?.insuredAssetID === assetID;
 }

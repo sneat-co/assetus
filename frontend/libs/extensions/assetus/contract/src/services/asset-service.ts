@@ -2,7 +2,12 @@ import { InjectionToken } from '@angular/core';
 import { ISpaceContext } from '@sneat/space-models';
 import { Observable } from 'rxjs';
 import { IAssetContext } from '../contexts';
-import { IAssetDbo } from '../dto';
+import {
+  IAssetDbo,
+  IExpiringDocumentsResponse,
+  IInsuranceForAssetResponse,
+  IReQuoteBundle,
+} from '../dto';
 import {
   IAssetHistoryResponse,
   IAssetResponse,
@@ -47,6 +52,29 @@ export interface IAssetService {
     space: ISpaceContext,
     id: string,
   ): Observable<IAssetContext>;
+
+  // --- ReQuoter / renewal read helpers (live, derived from watchAssets) ---
+
+  // The insurance policies covering an asset (the vehicle), matched via
+  // extra.insuredAssetID, latest expiry first.
+  findInsuranceForAsset(
+    spaceID: string,
+    assetID: string,
+  ): Observable<IInsuranceForAssetResponse>;
+
+  // Document assets whose validity (expiresOn) is on or before today+withinDays
+  // (default 90), incl. already-expired, soonest first.
+  listExpiringDocuments(
+    spaceID: string,
+    withinDays?: number,
+  ): Observable<IExpiringDocumentsResponse>;
+
+  // Everything needed to re-quote a vehicle: the vehicle, its insurance policies
+  // (latest first), and the space's driving licences.
+  getReQuoteBundle(
+    spaceID: string,
+    vehicleID: string,
+  ): Observable<IReQuoteBundle>;
 }
 
 export const ASSET_SERVICE = new InjectionToken<IAssetService>('AssetService');
