@@ -136,6 +136,9 @@ export interface IAssetDocumentExtra {
   effectiveFrom?: string; // ISO 'YYYY-MM-DD'
   expiresOn?: string; // ISO 'YYYY-MM-DD'
   regNumber?: string; // legacy alias for `number`
+  // The asset (e.g. the vehicle) this document covers — set for an insurance
+  // policy to link it to the car it insures (the ReQuoter car → policy link).
+  insuredAssetID?: string;
 }
 
 // --- Per-doc-type validation schema (doc_type_schema.go / standardDocTypesByID) ---
