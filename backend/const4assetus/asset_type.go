@@ -59,6 +59,7 @@ const (
 	TypeDocumentPassport       Type = "passport"
 	TypeDocumentIDCard         Type = "id_card"
 	TypeDocumentDrivingLicense Type = "driving_license"
+	TypeDocumentInsurance      Type = "insurance"
 	TypeDocumentMarriageCert   Type = "marriage_cert"
 	TypeDocumentBirthCert      Type = "birth_cert"
 )
@@ -106,6 +107,7 @@ var DocumentTypes = []Type{
 	TypeDocumentPassport,
 	TypeDocumentIDCard,
 	TypeDocumentDrivingLicense,
+	TypeDocumentInsurance,
 	TypeDocumentMarriageCert,
 	TypeDocumentBirthCert,
 }

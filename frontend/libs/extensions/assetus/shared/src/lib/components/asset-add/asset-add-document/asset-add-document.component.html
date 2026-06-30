@@ -1,63 +1,127 @@
 @if (documentType) {
-  <h1 class="ion-padding">New {{ documentType }}</h1>
+  <h1 class="ion-padding">New {{ documentTypeTitle }}</h1>
 } @else {
-  <h1 class="ion-padding">New vehicle</h1>
+  <h1 class="ion-padding">New document</h1>
 }
 
 @if (!documentType) {
   <ion-card>
     <sneat-select-from-list
       [(ngModel)]="documentType"
-      (ngModelChange)="onVehicleTypeChanged()"
+      (ngModelChange)="onDocumentTypeChanged()"
       [isFilterable]="false"
-      title="Type"
+      title="Document type"
       [items]="documentTypes"
     />
   </ion-card>
 }
 
-<ion-card>
-  <ion-item>
-    <!-- Datetime in popover with input -->
-    <ion-input label="Taxed till" [value]="taxExpires" />
-    <ion-buttons slot="end">
-      <ion-button fill="clear" id="open-date-input-2">
-        <ion-icon icon="calendar" />
-      </ion-button>
-    </ion-buttons>
-    <ion-popover trigger="open-date-input-2" show-backdrop="false">
-      <ng-template>
-        <ion-datetime
-          #popoverDatetime2
-          presentation="date"
-          (ionChange)="taxExpires = formatDate(popoverDatetime2.value)"
-        />
-      </ng-template>
-    </ion-popover>
-  </ion-item>
-  <!--		<ion-item>-->
-  <!--			<ion-label>NCT till</ion-label>-->
-  <!--			<ion-datetime max="2021" [(ngModel)]="nctExpires"></ion-datetime>-->
-  <!--		</ion-item>-->
-  <!--		<ion-item>-->
-  <!--			<ion-label>Service due</ion-label>-->
-  <!--			<ion-datetime max="2021" [(ngModel)]="nextServiceDue"></ion-datetime>-->
-  <!--		</ion-item>-->
-</ion-card>
+@if (documentType) {
+  <ion-card>
+    <ion-item>
+      <ion-input
+        label="Title"
+        labelPlacement="stacked"
+        [(ngModel)]="docTitle"
+        [placeholder]="defaultTitle()"
+      />
+    </ion-item>
 
-@if (documentAsset?.dbo?.extra?.["regNumber"]) {
+    @if (!isExcluded("number")) {
+      <ion-item>
+        <ion-input
+          [label]="isRequired('number') ? 'Number *' : 'Number'"
+          labelPlacement="stacked"
+          [(ngModel)]="number"
+          placeholder="Document / policy number"
+        />
+      </ion-item>
+    }
+
+    <ion-item>
+      <ion-input
+        label="Country"
+        labelPlacement="stacked"
+        [(ngModel)]="countryIso2"
+        placeholder="IE"
+        maxlength="2"
+      />
+    </ion-item>
+
+    <ion-item>
+      <ion-input
+        [label]="documentType === 'insurance' ? 'Insurer' : 'Issued by'"
+        labelPlacement="stacked"
+        [(ngModel)]="issuedBy"
+      />
+    </ion-item>
+
+    @if (!isExcluded("issuedOn")) {
+      <ion-item>
+        <ion-input
+          [label]="isRequired('issuedOn') ? 'Issued on *' : 'Issued on'"
+          labelPlacement="stacked"
+          readonly="true"
+          [value]="formatDate(issuedOn)"
+        />
+        <ion-buttons slot="end">
+          <ion-button fill="clear" id="open-issued-on">
+            <ion-icon icon="calendar" />
+          </ion-button>
+        </ion-buttons>
+        <ion-popover trigger="open-issued-on" show-backdrop="false">
+          <ng-template>
+            <ion-datetime
+              #issuedOnPicker
+              presentation="date"
+              (ionChange)="onDatePicked('issuedOn', issuedOnPicker.value)"
+            />
+          </ng-template>
+        </ion-popover>
+      </ion-item>
+    }
+
+    @if (!isExcluded("validTill")) {
+      <ion-item>
+        <ion-input
+          [label]="
+            (isRequired('validTill') ? 'Valid till *' : 'Valid till') +
+            (documentType === 'insurance' ? ' (renewal)' : '')
+          "
+          labelPlacement="stacked"
+          readonly="true"
+          [value]="formatDate(validTill)"
+        />
+        <ion-buttons slot="end">
+          <ion-button fill="clear" id="open-valid-till">
+            <ion-icon icon="calendar" />
+          </ion-button>
+        </ion-buttons>
+        <ion-popover trigger="open-valid-till" show-backdrop="false">
+          <ng-template>
+            <ion-datetime
+              #validTillPicker
+              presentation="date"
+              (ionChange)="onDatePicked('validTill', validTillPicker.value)"
+            />
+          </ng-template>
+        </ion-popover>
+      </ion-item>
+    }
+  </ion-card>
+
   <ion-button
-    [color]="documentAsset?.dbo?.extra?.['regNumber'] ? 'primary' : 'light'"
+    color="primary"
     size="large"
     class="ion-margin"
     expand="full"
-    [disabled]="!space || isSubmitting"
+    [disabled]="!canSubmit || isSubmitting"
     (click)="submitDocumentForm()"
   >
     @if (isSubmitting) {
-      Adding vehicle...
+      Adding document...
     } @else {
-      Add vehicle
+      Add document
     }
   </ion-button>
 }

@@ -106,6 +106,7 @@ export type AssetDocumentType =
   | 'passport'
   | 'id_card'
   | 'driving_license'
+  | 'insurance'
   | 'marriage_cert'
   | 'birth_cert';
 export type AssetType =
