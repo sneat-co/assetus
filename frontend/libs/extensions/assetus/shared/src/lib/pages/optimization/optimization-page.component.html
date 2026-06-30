@@ -4,9 +4,9 @@
       <ion-back-button [defaultHref]="$defaultBackUrl()" />
     </ion-buttons>
     @if (space.brief) {
-      <ion-title> {{ space.brief.title }}: Savings </ion-title>
+      <ion-title> {{ space.brief.title }}: Renewals </ion-title>
     } @else {
-      <ion-title>Savings</ion-title>
+      <ion-title>Renewals</ion-title>
     }
   </ion-toolbar>
 </ion-header>
@@ -14,18 +14,34 @@
 <ion-content class="cardy">
   <ion-card>
     <ion-card-header>
-      <ion-card-title>Car insurance for Peugeot 307sw</ion-card-title>
+      <ion-card-title>Expiring soon</ion-card-title>
     </ion-card-header>
-    <ion-card-content>
-      <p>
-        You probably can <b>save €200-€300 per year</b> on your car insurance.
-      </p>
-    </ion-card-content>
-    <ion-card-content>
-      <ion-button color="danger">
-        <ion-icon name="arrow-dropdown" style="margin-right: 10px" />
-        Learn more
-      </ion-button>
-    </ion-card-content>
+
+    @if ($expiring().length) {
+      <ion-list>
+        @for (doc of $expiring(); track doc.id) {
+          <ion-item>
+            <ion-label>
+              <h2>{{ docLabel(doc) }}</h2>
+              <ion-note>{{ doc.docType }} · expires {{ doc.expiresOn }}</ion-note>
+            </ion-label>
+            <ion-badge
+              slot="end"
+              [color]="isExpired(doc) ? 'danger' : 'warning'"
+            >
+              {{ isExpired(doc) ? "Expired" : "Renew soon" }}
+            </ion-badge>
+          </ion-item>
+        }
+      </ion-list>
+    } @else {
+      <ion-card-content>
+        <p>
+          Nothing expiring in the next few months. Add your licence and
+          insurance documents and we'll remind you when they're due — and help
+          you re-quote.
+        </p>
+      </ion-card-content>
+    }
   </ion-card>
 </ion-content>
