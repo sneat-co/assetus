@@ -55,6 +55,18 @@ var standardDocTypesByID = map[const4assetus.Type]DocTypeDef{
 			Members:   &DocTypeField{Max: 1},
 		},
 	},
+	// Insurance policy / contract — the Assetus side of the ReQuoter car
+	// re-quote: policy number + insurer (issuedBy) + expiry (validTill, which
+	// drives the renewal reminder and the re-quote prompt).
+	const4assetus.TypeDocumentInsurance: {
+		ID: const4assetus.TypeDocumentInsurance,
+		Fields: DocTypeStandardFields{
+			Number:    &DocTypeField{Required: true},
+			IssuedBy:  &DocTypeField{},
+			ValidTill: &DocTypeField{Required: true},
+			Members:   &DocTypeField{Max: 1},
+		},
+	},
 	const4assetus.TypeDocumentBirthCert: {
 		ID: const4assetus.TypeDocumentBirthCert,
 		Fields: DocTypeStandardFields{

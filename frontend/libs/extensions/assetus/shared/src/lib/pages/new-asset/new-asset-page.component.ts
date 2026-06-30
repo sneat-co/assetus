@@ -66,6 +66,7 @@ export class NewAssetPageComponent extends SpaceBaseComponent {
   public categories: INewAssetCategory[] = [
     { id: 'vehicles', title: 'Vehicle' },
     { id: 'dwelling', title: 'Real estate' },
+    { id: 'document', title: 'Document' },
   ];
 
   constructor() {

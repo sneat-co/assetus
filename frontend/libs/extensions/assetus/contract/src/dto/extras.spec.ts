@@ -125,10 +125,18 @@ describe('IAssetDocumentExtra', () => {
     expect(schema.fields?.members?.max).toBe(2);
   });
 
+  it('insurance schema requires number + validity (validTill)', () => {
+    const schema = docTypeSchema('insurance');
+    expect(schema?.fields?.number?.required).toBe(true);
+    expect(schema?.fields?.validTill?.required).toBe(true);
+    expect(schema?.fields?.members?.max).toBe(1);
+  });
+
   it('covers the backend AssetDocumentType taxonomy', () => {
     expect(Object.keys(standardDocTypesByID).sort()).toEqual([
       'birth_cert',
       'driving_license',
+      'insurance',
       'marriage_cert',
       'other',
       'passport',

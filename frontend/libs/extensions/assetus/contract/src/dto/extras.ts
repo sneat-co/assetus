@@ -196,6 +196,18 @@ export const standardDocTypesByID: Record<string, IDocTypeDef> = {
       members: { max: 1 },
     },
   },
+  // Insurance policy / contract — the Assetus side of the ReQuoter car re-quote:
+  // policy number + insurer (issuedBy) + expiry (validTill), which drives the
+  // renewal reminder and the re-quote prompt.
+  insurance: {
+    id: 'insurance',
+    fields: {
+      number: { required: true },
+      issuedBy: {},
+      validTill: { required: true },
+      members: { max: 1 },
+    },
+  },
   birth_cert: {
     id: 'birth_cert',
     fields: {

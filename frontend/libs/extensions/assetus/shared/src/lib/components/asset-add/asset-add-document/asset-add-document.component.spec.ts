@@ -5,8 +5,8 @@ import { ASSET_SERVICE } from '@sneat/extension-assetus-contract';
 import { spacePageTestProviders } from '../../../../testing/test-providers';
 import { AssetAddDocumentComponent } from './asset-add-document.component';
 
-// Render + logic spec for the ported AssetAddDocumentComponent, which extends
-// the legacy AddAssetBaseComponent.
+// Render + logic spec for AssetAddDocumentComponent — creates a `document`
+// asset with the typed IAssetDocumentExtra driven by docTypeSchema().
 describe('AssetAddDocumentComponent', () => {
   let fixture: ReturnType<
     typeof TestBed.createComponent<AssetAddDocumentComponent>
@@ -14,19 +14,29 @@ describe('AssetAddDocumentComponent', () => {
   let component: AssetAddDocumentComponent;
   let createAsset: ReturnType<typeof vi.fn>;
 
-  // Seeds the read-only `space` getter via the protected $spaceRef signal.
-  const seedSpace = (id = 's1'): void => {
-    (
-      component as unknown as { $spaceRef: WritableSignal<{ id: string }> }
-    ).$spaceRef.set({ id });
+  // Internal shape exposed for the tests (the members are protected on the class).
+  type Internals = {
+    documentType?: string;
+    number: string;
+    validTill: string;
+    issuedOn: string;
+    docTitle: string;
+    countryIso2: string;
+    issuedBy: string;
+    isSubmitting: boolean;
+    canSubmit: boolean;
+    isExcluded(f: string): boolean;
+    isRequired(f: string): boolean;
+    onDocumentTypeChanged(): void;
+    submitDocumentForm(): void;
+    formatDate(v?: string | string[] | null): string;
+    $spaceRef: WritableSignal<{ id: string }>;
   };
+  const internals = (): Internals => component as unknown as Internals;
 
-  const documentAssetInput = () =>
-    ({
-      id: 'a1',
-      space: { id: 's1' },
-      dbo: { category: 'document', extra: {} },
-    }) as never;
+  const seedSpace = (id = 's1'): void => {
+    internals().$spaceRef.set({ id });
+  };
 
   beforeEach(() => {
     createAsset = vi.fn().mockReturnValue(EMPTY);
@@ -41,129 +51,89 @@ describe('AssetAddDocumentComponent', () => {
     component = fixture.componentInstance;
   });
 
-  it('creates and renders with a populated document asset', () => {
-    component.documentAsset = documentAssetInput();
+  it('creates and renders the type picker', () => {
+    seedSpace();
     fixture.detectChanges();
     expect(component).toBeTruthy();
   });
 
-  it('maps the document type and extraType onto the current document asset', () => {
-    component.documentAsset = documentAssetInput();
-    (component as unknown as { documentType: string }).documentType = 'car';
-    (
-      component as unknown as { onVehicleTypeChanged(): void }
-    ).onVehicleTypeChanged();
-    expect(
-      (component as unknown as { documentAsset: { dbo: { extraType: string } } })
-        .documentAsset.dbo.extraType,
-    ).toBe('document');
-  });
-
-  it('onVehicleTypeChanged is a no-op when there is no asset dbo', () => {
-    component.documentAsset = undefined;
-    expect(() =>
-      (
-        component as unknown as { onVehicleTypeChanged(): void }
-      ).onVehicleTypeChanged(),
-    ).not.toThrow();
-    expect(component.documentAsset).toBeUndefined();
-  });
-
-  it('onAssetChanged is a tolerated no-op', () => {
-    expect(() =>
-      (
-        component as unknown as { onAssetChanged(a: unknown): void }
-      ).onAssetChanged({} as never),
-    ).not.toThrow();
-  });
-
-  it('ngOnChanges seeds a draft document when space arrives', () => {
+  it('submitDocumentForm throws when there is no document type', () => {
     seedSpace();
-    component.ngOnChanges({ space: {} as never });
-    expect(component.documentAsset?.dbo?.extraType).toBe('document');
-    expect(component.documentAsset?.space?.id).toBe('s1');
+    expect(() => internals().submitDocumentForm()).toThrow();
   });
 
-  it('ngOnChanges ignores change sets without a space key', () => {
-    component.ngOnChanges({ documentAsset: {} as never });
-    expect(component.documentAsset).toBeUndefined();
+  it('creates a driving-licence document with the typed extra', () => {
+    seedSpace();
+    const c = internals();
+    c.documentType = 'driving_license';
+    c.number = 'DL-123';
+    c.validTill = '2030-01-01';
+    c.submitDocumentForm();
+    expect(createAsset).toHaveBeenCalledOnce();
+    expect(c.isSubmitting).toBe(true);
+    const req = createAsset.mock.calls[0][0] as {
+      category: string;
+      extraType: string;
+      type: string;
+      status: string;
+      extra: { docType: string; number: string; expiresOn?: string };
+    };
+    expect(req.category).toBe('document');
+    expect(req.extraType).toBe('document');
+    expect(req.type).toBe('driving_license');
+    expect(req.status).toBe('active');
+    expect(req.extra.docType).toBe('driving_license');
+    expect(req.extra.number).toBe('DL-123');
+    expect(req.extra.expiresOn).toBe('2030-01-01');
+  });
+
+  it('insurance requires number + validity, then can submit', () => {
+    seedSpace();
+    const c = internals();
+    c.documentType = 'insurance';
+    expect(c.isRequired('number')).toBe(true);
+    expect(c.isRequired('validTill')).toBe(true);
+    expect(c.canSubmit).toBe(false);
+    c.number = 'POL-9';
+    c.validTill = '2027-01-01';
+    expect(c.canSubmit).toBe(true);
+    c.submitDocumentForm();
+    const req = createAsset.mock.calls[0][0] as {
+      name: string;
+      type: string;
+      extra: { expiresOn?: string };
+    };
+    expect(req.type).toBe('insurance');
+    expect(req.extra.expiresOn).toBe('2027-01-01');
+    // default title derives from the type label + number when no title is given
+    expect(req.name).toContain('POL-9');
+  });
+
+  it('excludes validity for a certificate (expiresOn omitted)', () => {
+    seedSpace();
+    const c = internals();
+    c.documentType = 'marriage_cert';
+    expect(c.isExcluded('validTill')).toBe(true);
+    c.number = 'M-1';
+    c.issuedOn = '2020-05-05';
+    c.validTill = '2030-01-01'; // present in state but excluded → must not be sent
+    c.submitDocumentForm();
+    const req = createAsset.mock.calls[0][0] as {
+      extra: { expiresOn?: string; issuedOn?: string };
+    };
+    expect(req.extra.expiresOn).toBeUndefined();
+    expect(req.extra.issuedOn).toBe('2020-05-05');
   });
 
   it('formatDate returns an empty string for a missing value', () => {
-    expect(
-      (component as unknown as { formatDate(v?: string): string }).formatDate(
-        undefined,
-      ),
-    ).toBe('');
+    expect(internals().formatDate(undefined)).toBe('');
   });
 
   it('formatDate returns an empty string for an array value', () => {
-    expect(
-      (
-        component as unknown as { formatDate(v?: string | string[]): string }
-      ).formatDate(['2026-03-15']),
-    ).toBe('');
+    expect(internals().formatDate(['2026-03-15'])).toBe('');
   });
 
   it('formatDate formats an ISO date', () => {
-    expect(
-      (component as unknown as { formatDate(v?: string): string }).formatDate(
-        '2026-03-15',
-      ),
-    ).toContain('2026');
-  });
-
-  it('submitDocumentForm throws when there is no document type', () => {
-    seedSpace();
-    component.documentAsset = documentAssetInput();
-    expect(() =>
-      (
-        component as unknown as { submitDocumentForm(): void }
-      ).submitDocumentForm(),
-    ).toThrow();
-  });
-
-  it('submitDocumentForm throws when there is no asset', () => {
-    seedSpace();
-    component.documentAsset = undefined;
-    (component as unknown as { documentType: string }).documentType = 'car';
-    expect(() =>
-      (
-        component as unknown as { submitDocumentForm(): void }
-      ).submitDocumentForm(),
-    ).toThrow();
-  });
-
-  it('submitDocumentForm creates the asset and sets isSubmitting', () => {
-    seedSpace();
-    component.documentAsset = documentAssetInput();
-    (component as unknown as { documentType: string }).documentType = 'car';
-    (component as unknown as { yearOfBuild: string }).yearOfBuild = '2019';
-    (
-      component as unknown as { submitDocumentForm(): void }
-    ).submitDocumentForm();
-    expect(createAsset).toHaveBeenCalledOnce();
-    expect(
-      (component as unknown as { isSubmitting: boolean }).isSubmitting,
-    ).toBe(true);
-    const request = createAsset.mock.calls[0][0] as {
-      status: string;
-      yearOfBuild: number;
-    };
-    expect(request.status).toBe('active');
-    expect(request.yearOfBuild).toBe(2019);
-  });
-
-  it('submitDocumentForm omits yearOfBuild when it is blank', () => {
-    seedSpace();
-    component.documentAsset = documentAssetInput();
-    (component as unknown as { documentType: string }).documentType = 'car';
-    (
-      component as unknown as { submitDocumentForm(): void }
-    ).submitDocumentForm();
-    const request = createAsset.mock.calls[0][0] as {
-      yearOfBuild?: number;
-    };
-    expect(request.yearOfBuild).toBeUndefined();
+    expect(internals().formatDate('2026-03-15')).toContain('2026');
   });
 });
