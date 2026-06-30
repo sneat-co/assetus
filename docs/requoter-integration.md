@@ -71,6 +71,9 @@ these rather than re-declaring them:
 - `AssetCategory` (incl. `'document'`, `'vehicles'`), `AssetDocumentType` (incl.
   `'driving_license'`, `'insurance'`), `docTypeSchema()` /
   `standardDocTypesByID` — per-doc-type field rules.
+- **Response shapes** for the read endpoints above: `IReQuoteBundle`,
+  `IAssetListItem`, `IListAssetsResponse`, `IInsuranceForAssetResponse`,
+  `IExpiringDocument`, `IExpiringDocumentsResponse`.
 
 Backend equivalents live in `backend/dbo4assetus`, `backend/extras4assetus`,
 `backend/const4assetus`.
