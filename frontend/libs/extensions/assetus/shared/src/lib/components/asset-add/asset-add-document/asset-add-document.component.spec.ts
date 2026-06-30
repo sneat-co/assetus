@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { WritableSignal } from '@angular/core';
-import { EMPTY } from 'rxjs';
+import { EMPTY, of } from 'rxjs';
 import { ASSET_SERVICE } from '@sneat/extension-assetus-contract';
 import { spacePageTestProviders } from '../../../../testing/test-providers';
 import { AssetAddDocumentComponent } from './asset-add-document.component';
@@ -40,11 +40,16 @@ describe('AssetAddDocumentComponent', () => {
 
   beforeEach(() => {
     createAsset = vi.fn().mockReturnValue(EMPTY);
+    const watchAssets = vi
+      .fn()
+      .mockReturnValue(
+        of([{ id: 'veh1', dbo: { category: 'vehicles', title: 'My Car' } }]),
+      );
     TestBed.configureTestingModule({
       imports: [AssetAddDocumentComponent],
       providers: [
         ...spacePageTestProviders(),
-        { provide: ASSET_SERVICE, useValue: { createAsset } },
+        { provide: ASSET_SERVICE, useValue: { createAsset, watchAssets } },
       ],
     });
     fixture = TestBed.createComponent(AssetAddDocumentComponent);
@@ -87,24 +92,34 @@ describe('AssetAddDocumentComponent', () => {
     expect(req.extra.expiresOn).toBe('2030-01-01');
   });
 
-  it('insurance requires number + validity, then can submit', () => {
+  it('insurance requires number + validity, links the vehicle, then submits', () => {
     seedSpace();
-    const c = internals();
+    const c = internals() as ReturnType<typeof internals> & {
+      onDocumentTypeChanged(): void;
+      vehicleItems: { id: string; title: string }[];
+      insuredAssetID: string;
+    };
     c.documentType = 'insurance';
+    // selecting insurance loads the space's vehicles for the picker
+    c.onDocumentTypeChanged();
+    expect(c.vehicleItems.length).toBe(1);
+    expect(c.vehicleItems[0].id).toBe('veh1');
     expect(c.isRequired('number')).toBe(true);
     expect(c.isRequired('validTill')).toBe(true);
     expect(c.canSubmit).toBe(false);
     c.number = 'POL-9';
     c.validTill = '2027-01-01';
+    c.insuredAssetID = 'veh1';
     expect(c.canSubmit).toBe(true);
     c.submitDocumentForm();
     const req = createAsset.mock.calls[0][0] as {
       name: string;
       type: string;
-      extra: { expiresOn?: string };
+      extra: { expiresOn?: string; insuredAssetID?: string };
     };
     expect(req.type).toBe('insurance');
     expect(req.extra.expiresOn).toBe('2027-01-01');
+    expect(req.extra.insuredAssetID).toBe('veh1');
     // default title derives from the type label + number when no title is given
     expect(req.name).toContain('POL-9');
   });

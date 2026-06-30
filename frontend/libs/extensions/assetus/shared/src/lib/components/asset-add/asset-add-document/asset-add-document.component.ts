@@ -17,9 +17,11 @@ import {
   IAssetDboBase,
   IAssetDocumentExtra,
   IAssetExtra,
+  IIdAndAssetDbo,
 } from '@sneat/extension-assetus-contract';
 import { SpaceComponentBaseParams } from '@sneat/space-components';
 import { format, parseISO } from 'date-fns';
+import { first } from 'rxjs';
 import { AddAssetBaseComponent } from '../add-asset-base.component';
 
 type DocField = 'title' | 'number' | 'issuedBy' | 'issuedOn' | 'validTill';
@@ -81,6 +83,11 @@ export class AssetAddDocumentComponent extends AddAssetBaseComponent {
   protected issuedOn = ''; // ISO 'YYYY-MM-DD'
   protected validTill = ''; // ISO 'YYYY-MM-DD'
 
+  // For an insurance policy: the vehicle it covers (the ReQuoter car → policy
+  // link). Picked from the space's vehicle assets, loaded on demand.
+  protected insuredAssetID = '';
+  protected vehicleItems: ISelectItem[] = [];
+
   protected get documentTypeTitle(): string {
     return (
       this.documentTypes.find((t) => t.id === this.documentType)?.title ??
@@ -132,6 +139,46 @@ export class AssetAddDocumentComponent extends AddAssetBaseComponent {
     if (this.isExcluded('issuedOn')) {
       this.issuedOn = '';
     }
+    // Insurance links to the vehicle it covers — load the space's vehicles for
+    // the picker the first time insurance is selected.
+    if (
+      this.documentType === 'insurance' &&
+      this.space &&
+      this.vehicleItems.length === 0
+    ) {
+      this.loadVehicles(this.space.id);
+    }
+  }
+
+  private loadVehicles(spaceID: string): void {
+    this.assetService
+      .watchAssets(spaceID)
+      .pipe(first())
+      .subscribe({
+        next: (assets) => {
+          this.vehicleItems = assets
+            .filter((a) => a.dbo?.category === 'vehicles')
+            .map((a) => ({ id: a.id, title: this.vehicleLabel(a) }));
+        },
+        error: (err) =>
+          this.spaceParams.errorLogger.logError(
+            err,
+            'failed to load vehicles for the insurance link',
+          ),
+      });
+  }
+
+  private vehicleLabel(a: IIdAndAssetDbo): string {
+    const dbo = a.dbo as {
+      title?: string;
+      name?: string;
+      extra?: { make?: string; model?: string; regNumber?: string };
+    };
+    const makeModel = [dbo.extra?.make, dbo.extra?.model]
+      .filter(Boolean)
+      .join(' ');
+    const reg = dbo.extra?.regNumber ? ` (${dbo.extra.regNumber})` : '';
+    return (dbo.title || dbo.name || makeModel || a.id) + reg;
   }
 
   protected formatDate(value?: string | string[] | null): string {
@@ -178,6 +225,10 @@ export class AssetAddDocumentComponent extends AddAssetBaseComponent {
       expiresOn: this.isExcluded('validTill')
         ? undefined
         : this.validTill || undefined,
+      insuredAssetID:
+        this.documentType === 'insurance'
+          ? this.insuredAssetID || undefined
+          : undefined,
     };
     const request = {
       asset: {

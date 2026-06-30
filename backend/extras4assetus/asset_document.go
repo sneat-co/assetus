@@ -33,6 +33,13 @@ type AssetDocumentExtra struct {
 	IssuedOn      string             `json:"issuedOn,omitempty" firestore:"issuedOn,omitempty"`
 	EffectiveFrom string             `json:"effectiveFrom,omitempty" firestore:"effectiveFrom,omitempty"`
 	ExpiresOn     string             `json:"expiresOn,omitempty" firestore:"expiresOn,omitempty"`
+
+	// InsuredAssetID is the asset (e.g. the vehicle, or the dwelling) this
+	// document covers — set for an insurance policy to link it to the car it
+	// insures. It is the explicit Assetus-side link the ReQuoter car re-quote
+	// follows (car → current policy). Optional; indexed so policies covering a
+	// given asset are queryable.
+	InsuredAssetID string `json:"insuredAssetID,omitempty" firestore:"insuredAssetID,omitempty"`
 }
 
 // RequiredFields implements extra.Data.
@@ -41,8 +48,10 @@ func (v *AssetDocumentExtra) RequiredFields() []string {
 }
 
 // IndexedFields implements extra.Data; ported from the legacy declaration.
+// insuredAssetID is indexed so policies covering a given asset are queryable
+// (the ReQuoter car → current-policy lookup).
 func (v *AssetDocumentExtra) IndexedFields() []string {
-	return []string{"expiresOn", "effectiveFrom"}
+	return []string{"expiresOn", "effectiveFrom", "insuredAssetID"}
 }
 
 // GetBrief implements extra.Data.
@@ -54,6 +63,7 @@ func (v *AssetDocumentExtra) GetBrief() extra.Data {
 		IssuedOn:                   v.IssuedOn,
 		EffectiveFrom:              v.EffectiveFrom,
 		ExpiresOn:                  v.ExpiresOn,
+		InsuredAssetID:             v.InsuredAssetID,
 	}
 }
 

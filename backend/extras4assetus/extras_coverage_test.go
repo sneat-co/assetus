@@ -15,7 +15,7 @@ func TestAssetDocumentExtra_RequiredFields_isNil(t *testing.T) {
 
 func TestAssetDocumentExtra_IndexedFields_listsValidityDates(t *testing.T) {
 	got := (&AssetDocumentExtra{}).IndexedFields()
-	want := []string{"expiresOn", "effectiveFrom"}
+	want := []string{"expiresOn", "effectiveFrom", "insuredAssetID"}
 	if len(got) != len(want) {
 		t.Fatalf("IndexedFields() = %v, want %v", got, want)
 	}
@@ -28,14 +28,15 @@ func TestAssetDocumentExtra_IndexedFields_listsValidityDates(t *testing.T) {
 
 func TestAssetDocumentExtra_GetBrief_keepsIdentityAndDatesDropsBatchAndCountry(t *testing.T) {
 	d := &AssetDocumentExtra{
-		DocType:       const4assetus.TypeDocumentPassport,
-		Number:        "P1",
-		BatchNumber:   "B-1",
-		CountryID:     "IE",
-		IssuedBy:      "DFA",
-		IssuedOn:      "2020-01-15",
-		EffectiveFrom: "2020-01-15",
-		ExpiresOn:     "2030-01-14",
+		DocType:        const4assetus.TypeDocumentPassport,
+		Number:         "P1",
+		BatchNumber:    "B-1",
+		CountryID:      "IE",
+		IssuedBy:       "DFA",
+		IssuedOn:       "2020-01-15",
+		EffectiveFrom:  "2020-01-15",
+		ExpiresOn:      "2030-01-14",
+		InsuredAssetID: "veh1",
 	}
 	brief, ok := d.GetBrief().(*AssetDocumentExtra)
 	if !ok {
@@ -46,6 +47,9 @@ func TestAssetDocumentExtra_GetBrief_keepsIdentityAndDatesDropsBatchAndCountry(t
 	}
 	if brief.IssuedOn != "2020-01-15" || brief.EffectiveFrom != "2020-01-15" || brief.ExpiresOn != "2030-01-14" {
 		t.Errorf("brief dropped dates: %+v", brief)
+	}
+	if brief.InsuredAssetID != "veh1" {
+		t.Errorf("brief dropped insuredAssetID: %+v", brief)
 	}
 	if brief.BatchNumber != "" || brief.CountryID != "" || brief.IssuedBy != "" {
 		t.Errorf("brief should omit batchNumber/countryID/issuedBy, got %+v", brief)

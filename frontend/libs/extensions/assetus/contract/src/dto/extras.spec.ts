@@ -110,6 +110,21 @@ describe('IAssetDocumentExtra', () => {
     ]);
   });
 
+  it('round-trips an insurance policy linked to the insured vehicle', () => {
+    const policy: IAssetDocumentExtra = {
+      docType: 'insurance',
+      number: 'POL-9',
+      issuedBy: 'Acme Insurance',
+      expiresOn: '2027-01-01',
+      insuredAssetID: 'veh1',
+    };
+    const roundTripped: IAssetDocumentExtra = JSON.parse(
+      JSON.stringify(policy),
+    );
+    expect(roundTripped).toEqual(policy);
+    expect(roundTripped.insuredAssetID).toBe('veh1');
+  });
+
   it('passport schema requires number + validity (validTill)', () => {
     const schema = docTypeSchema('passport');
     expect(schema?.fields?.number?.required).toBe(true);
