@@ -11,7 +11,7 @@ transactions — Assetus never embeds borrow/lend/sell logic.
 
 ## Repository layout
 
-This repo hosts two independent toolchains in subdirectories — neither
+This repo hosts independent toolchains in subdirectories — neither
 `package.json` nor `go.mod` lives at the repo root (mirrors the
 [`listus`](https://github.com/sneat-co/listus) layout):
 
@@ -19,6 +19,7 @@ This repo hosts two independent toolchains in subdirectories — neither
 |-----------|-------|-------------|
 | [`backend/`](backend) | Go 1.26 | The `assetus` space module (Firestore via dalgo under `/spaces/{spaceID}/ext/assetus/...`) |
 | [`frontend/`](frontend) | Nx · Angular · Ionic · pnpm | The `assetus-app` standalone app and the `@sneat/extension-assetus-*` libraries (see [Frontend](#frontend)) |
+| [`landings/`](landings) | Astro · pnpm | The [assetus.app](https://assetus.app) marketing landing site, deployed to Cloudflare Workers (static assets) via `wrangler` (see [Landings](#landings)) |
 
 ## Backend
 
@@ -83,6 +84,27 @@ to bind `ASSET_SERVICE` to the concrete `AssetService`.
 
 The local plan that performed this split:
 [`spec/plans/extension-library-architecture.md`](spec/plans/extension-library-architecture.md).
+
+## Landings
+
+The [assetus.app](https://assetus.app) marketing site is a static [Astro](https://astro.build)
+project deployed to **Cloudflare Workers** (static assets) as the worker `assetus`.
+
+```bash
+cd landings
+pnpm install
+pnpm build                              # → ./dist
+npx wrangler deploy --config wrangler.jsonc
+```
+
+`landings/wrangler.jsonc` declares `assetus.app` and `www.assetus.app` as
+Cloudflare **Custom Domains**. Attaching a custom domain requires a token with
+`Zone:DNS:Edit` — a plain OAuth / `workers`-only token can deploy the worker
+(it serves on `*.workers.dev`) but **cannot** attach the domains. Do that once
+in the Cloudflare dashboard (Workers → `assetus` → Settings → Domains & Routes →
+add `assetus.app` + `www.assetus.app`), or deploy with a `CLOUDFLARE_API_TOKEN`
+that includes `Zone:DNS:Edit`; afterwards CI (`.github/workflows/deploy-landings.yml`,
+manual `workflow_dispatch`) keeps them in sync.
 
 ## Standards
 

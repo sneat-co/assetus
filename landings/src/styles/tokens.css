@@ -1,0 +1,36 @@
+/*
+ * Assetus.app design tokens — "durable knowledge & worth".
+ * Indigo primary (system-of-record, trust, depth) with a warm gold value
+ * accent — deliberately distinct from ReQuoter's teal-green, RSVP.express's
+ * warm coral, and GameBoard's dark scoreboard.
+ */
+:root {
+  /* Brand — indigo → violet, with a gold "value" accent */
+  --as-indigo: #4f46e5;         /* primary — CTAs, accents */
+  --as-indigo-strong: #4338ca;  /* hover / shade */
+  --as-violet: #a5b4fc;         /* light accent */
+  --as-gold: #f59e0b;           /* "worth / value" highlight, used sparingly */
+  --as-ink: #1c1a2e;            /* primary text + footer */
+  --as-muted: #66617f;          /* muted text */
+
+  /* Chrome */
+  --as-bg: #faf9fd;            /* page background */
+  --as-surface: #ffffff;        /* cards */
+  --as-soft: #f3f1fb;           /* alt section */
+  --as-hero-1: #eef0fe;         /* hero gradient top */
+  --as-hero-2: #e0e7ff;         /* hero gradient bottom */
+  --as-border: #e7e3f3;
+  --as-danger: #d64545;
+
+  /* Status pills */
+  --as-live-bg: #ddd6fe;
+  --as-live-ink: #4338ca;
+  --as-soon-bg: #eef2f6;
+  --as-soon-ink: #66617f;
+
+  /* Type & shape */
+  --as-font-sans: "Poppins", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --as-radius: 16px;
+  --as-radius-pill: 999px;
+  --as-shadow: 0 10px 26px rgba(28, 26, 46, 0.12);
+}

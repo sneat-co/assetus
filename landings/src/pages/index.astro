@@ -1,0 +1,352 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import ServiceCard from "../components/ServiceCard.astro";
+
+const steps = [
+  {
+    icon: "📸",
+    title: "Capture it",
+    text: "Snap a photo or scan a barcode. Assetus reads the receipt and fills in the details for you.",
+  },
+  {
+    icon: "🧠",
+    title: "It remembers",
+    text: "What you paid, the serial number, the manual, the warranty — all kept in one place, forever.",
+  },
+  {
+    icon: "🔔",
+    title: "It reminds you",
+    text: "Service due, warranty expiring, insurance to renew, inspection coming up — never caught out.",
+  },
+  {
+    icon: "💷",
+    title: "It pays off",
+    text: "Know what everything's worth today, what it costs to run, and exactly when to act.",
+  },
+];
+
+const why = [
+  { icon: "⏱️", title: "Save time" },
+  { icon: "💷", title: "Know what it's worth" },
+  { icon: "🛡️", title: "Never miss a warranty" },
+  { icon: "🔧", title: "Stay on top of upkeep" },
+  { icon: "👨‍👩‍👧", title: "Share with family or team" },
+  { icon: "🔒", title: "You own your data" },
+];
+
+// The six knowledge layers — these mirror the Assetus product roadmap
+// (documents, maintenance, AI, capture, automation, integrations).
+const soon = [
+  { icon: "📄", title: "Documents & OCR" },
+  { icon: "🔧", title: "Maintenance & service" },
+  { icon: "🤖", title: "AI insights" },
+  { icon: "📷", title: "Scan & search" },
+  { icon: "⚡", title: "Automations & reports" },
+  { icon: "🔗", title: "Sneat integrations" },
+];
+
+const who = [
+  { icon: "🏠", title: "Personal & family", text: "Home, cars, gadgets, jewellery, tools, collections." },
+  { icon: "🧰", title: "Small business", text: "Equipment, vehicles, laptops, fixtures with a long life." },
+  { icon: "🏢", title: "Property managers", text: "Boilers, HVAC, smoke detectors, meters, keys — per unit." },
+  { icon: "🏅", title: "Sports clubs", text: "Kit, balls, goals, nets, scoreboards, first-aid gear." },
+  { icon: "🛎️", title: "Hotels & rentals", text: "Room inventory, appliances, furniture, artwork." },
+];
+---
+
+<BaseLayout>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container">
+      <h1>Know everything about <span class="accent">everything you own.</span></h1>
+      <p class="lede">
+        Every possession becomes a living record — what you paid, where the
+        manual is, when it's serviced, what it's worth today. Assetus is the
+        single source of truth for everything you own, for its whole life.
+      </p>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="/app">Start your inventory free</a>
+        <a class="btn btn-secondary" href="#how-it-works">See how it works</a>
+      </div>
+
+      <p class="microcopy">
+        📦 From a wedding ring to a building's boiler · 📱 Mobile-first · 🔒 Privacy-first · 🆓 Free to start
+      </p>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section id="how-it-works" class="section">
+    <div class="container">
+      <div class="text-center section-head">
+        <p class="eyebrow">How it works</p>
+        <h2>From a photo to a complete record</h2>
+      </div>
+      <div class="grid grid-4">
+        {steps.map((s) => (
+          <div class="step">
+            <span class="step-icon" aria-hidden="true">{s.icon}</span>
+            <h3>{s.title}</h3>
+            <p>{s.text}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- What you'll track -->
+  <section id="track" class="section soft">
+    <div class="container">
+      <div class="text-center section-head">
+        <p class="eyebrow">What you'll track</p>
+        <h2>Start with your things — Assetus grows around them</h2>
+        <p>
+          Your asset records come first. Then each asset accumulates knowledge
+          over time — documents, maintenance, value, insights — layer by layer.
+        </p>
+      </div>
+
+      <div class="grid grid-2 featured">
+        <ServiceCard
+          icon="📦"
+          title="Your assets"
+          examples="Houses, cars, bikes, laptops, cameras, jewellery, appliances, tools, instruments, collections — every asset in one organised place, with photos, value, condition and full history."
+          status="live"
+          href="/app"
+          cta="Start your inventory"
+        />
+        <ServiceCard
+          icon="🧩"
+          title="Knowledge layers"
+          examples="Documents & OCR, maintenance schedules, AI insights, barcode scanning, automations and deep Sneat integrations — arriving as Assetus grows."
+          status="soon"
+        />
+      </div>
+
+      <ul class="soon-grid" aria-label="Coming soon">
+        {soon.map((s) => (
+          <li class="soon-tile">
+            <span aria-hidden="true">{s.icon}</span>
+            <span class="soon-title">{s.title}</span>
+            <span class="pill pill-soon">Soon</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </section>
+
+  <!-- Who it's for -->
+  <section id="who" class="section">
+    <div class="container">
+      <div class="text-center section-head">
+        <p class="eyebrow">Who it's for</p>
+        <h2>One model for every kind of owner</h2>
+        <p>The same Assetus, whether you own a handful of things or thousands.</p>
+      </div>
+      <div class="grid grid-3 who">
+        {who.map((w) => (
+          <div class="who-tile">
+            <span class="who-icon" aria-hidden="true">{w.icon}</span>
+            <h3>{w.title}</h3>
+            <p>{w.text}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Why -->
+  <section id="why" class="section soft">
+    <div class="container">
+      <div class="text-center section-head">
+        <p class="eyebrow">Why Assetus</p>
+        <h2>It's not a list. It's knowledge that pays off.</h2>
+      </div>
+      <div class="grid grid-3 why">
+        {why.map((w) => (
+          <div class="why-tile">
+            <span aria-hidden="true">{w.icon}</span>
+            <h3>{w.title}</h3>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Privacy / trust band -->
+  <section class="section privacy">
+    <div class="container">
+      <div class="text-center section-head">
+        <p class="eyebrow">Your things, your data</p>
+        <h2>Trustworthy by design</h2>
+      </div>
+      <div class="grid grid-3 trust">
+        <div class="trust-tile">
+          <h3>🔒 You own your data</h3>
+          <p>Your assets live in your own Sneat space — one secure place you control and share only with the people you choose.</p>
+        </div>
+        <div class="trust-tile">
+          <h3>🔗 One source of truth</h3>
+          <p>Because Assetus knows your stuff, the rest of Sneat can help: <a href="https://requoter.app" target="_blank" rel="noopener">ReQuoter</a> re-quotes your car insurance, reminders land on your calendar — no re-typing.</p>
+        </div>
+        <div class="trust-tile">
+          <h3>🤖 AI that helps, quietly</h3>
+          <p>AI reads your receipts, spots a model from a photo and estimates value — it always asks before it changes anything.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Final CTA -->
+  <section class="section cta-band">
+    <div class="container text-center">
+      <h2>Stop wondering. Start knowing.</h2>
+      <p>Add your first asset in under a minute — it's free, and it remembers everything so you don't have to.</p>
+      <a class="btn btn-primary" href="/app">Start your inventory free</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .hero {
+    background: linear-gradient(
+      135deg,
+      var(--as-hero-1) 0%,
+      var(--as-hero-2) 100%
+    );
+    padding-block: var(--space-5);
+    text-align: center;
+  }
+  .hero h1 {
+    font-size: clamp(2.2rem, 6vw, 3.4rem);
+  }
+  .hero .accent {
+    color: var(--color-accent);
+  }
+  .lede {
+    font-size: 1.15rem;
+    max-width: 52ch;
+    margin-inline: auto;
+    color: var(--as-ink);
+    opacity: 0.82;
+  }
+  .cta-row {
+    display: flex;
+    gap: var(--space-2);
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: var(--space-3);
+  }
+  .microcopy {
+    margin-top: var(--space-2);
+    margin-bottom: 0;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+  }
+
+  .step {
+    text-align: center;
+    padding: var(--space-2);
+  }
+  .step-icon {
+    font-size: 2rem;
+    display: block;
+  }
+  .step h3 {
+    font-size: 1.1rem;
+    margin-top: 0.4rem;
+  }
+
+  .featured {
+    align-items: stretch;
+    max-width: 880px;
+    margin-inline: auto;
+  }
+
+  .soon-grid {
+    list-style: none;
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    display: grid;
+    gap: var(--space-2);
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .soon-tile {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--as-radius);
+    padding: 0.75rem 1rem;
+    font-size: 0.95rem;
+  }
+  .soon-tile span[aria-hidden] {
+    font-size: 1.25rem;
+  }
+  .soon-tile .soon-title {
+    font-weight: 600;
+    color: var(--color-text);
+  }
+  .soon-tile .pill {
+    margin-left: auto;
+  }
+
+  .who-tile {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--as-radius);
+    padding: var(--space-3);
+    box-shadow: var(--shadow);
+  }
+  .who-icon {
+    font-size: 1.8rem;
+  }
+  .who-tile h3 {
+    font-size: 1.05rem;
+    margin: 0.4rem 0 0.3rem;
+  }
+  .who-tile p {
+    font-size: 0.9rem;
+    margin: 0;
+  }
+
+  .why-tile {
+    background: var(--as-hero-1);
+    border-radius: var(--as-radius);
+    padding: var(--space-3);
+    text-align: center;
+  }
+  .why-tile span {
+    font-size: 1.6rem;
+  }
+  .why-tile h3 {
+    font-size: 1rem;
+    margin: 0.4rem 0 0;
+  }
+
+  .trust-tile {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--as-radius);
+    padding: var(--space-3);
+  }
+  .trust-tile h3 {
+    font-size: 1.05rem;
+  }
+
+  .cta-band {
+    background: var(--as-soft);
+    text-align: center;
+  }
+  .cta-band .btn {
+    margin-top: var(--space-1);
+  }
+
+  @media (min-width: 720px) {
+    .soon-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+</style>

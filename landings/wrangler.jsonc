@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "assetus",
+  "compatibility_date": "2026-06-23",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./dist"
+  },
+  // assetus.app + www are attached to this worker as Cloudflare **Custom
+  // Domains** (Cloudflare manages the proxied DNS record + TLS cert). Declaring
+  // them here keeps repo config matching reality. NOTE: attaching/creating a
+  // custom domain requires the deploy token to have Zone:DNS:Edit — a plain
+  // OAuth/`workers`-only token cannot create them (do it once in the dashboard,
+  // then CI with a scoped CLOUDFLARE_API_TOKEN keeps them in sync).
+  "routes": [
+    { "pattern": "assetus.app", "custom_domain": true },
+    { "pattern": "www.assetus.app", "custom_domain": true }
+  ]
+}
