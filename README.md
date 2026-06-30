@@ -9,6 +9,15 @@ transactions — Assetus never embeds borrow/lend/sell logic.
 
 **License:** [AGPL-3.0](LICENSE)
 
+> ✅ **Ready for ReQuoter integration.** Assetus now captures the car-re-quote
+> artefacts — the **vehicle**, the **driving licence**, and the **insurance
+> policy** (a first-class document type) linked to the car it covers via
+> `extra.insuredAssetID` — and exposes them read-only via
+> `GET /v0/assetus/assets?spaceID=` (membership-gated) or Firestore-direct, with
+> `expiresOn`/`insuredAssetID` indexed for renewal/lookup. The read contract for
+> ReQuoter/FillLess is documented in
+> **[`docs/requoter-integration.md`](docs/requoter-integration.md)**.
+
 ## Repository layout
 
 This repo hosts independent toolchains in subdirectories — neither
