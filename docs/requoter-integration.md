@@ -28,11 +28,19 @@ that is the moment to prompt a re-quote.
 
 Two equivalent paths — use whichever fits the consumer:
 
-1. **Server-side REST** (membership-gated, for a backend consumer):
-   `GET /v0/assetus/assets?spaceID={spaceID}` →
-   `{ "assets": [ { "id": "...", "asset": <AssetDbo> }, ... ] }`
-   (auth required; non-members get `401`/unauthorized). Filter the result by the
-   table above. Single asset: `GET /v0/assetus/asset?spaceID=&assetID=`.
+1. **Server-side REST** (membership-gated, for a backend consumer; auth
+   required, non-members get `401`/unauthorized):
+   - `GET /v0/assetus/assets?spaceID={spaceID}` →
+     `{ "assets": [ { "id": "...", "asset": <AssetDbo> }, ... ] }`. Filter by the
+     table above. Single asset: `GET /v0/assetus/asset?spaceID=&assetID=`.
+   - **`GET /v0/assetus/insurance_for_asset?spaceID=&assetID={vehicleID}`** →
+     `{ "policies": [ { "id", "asset" }, ... ] }` — the insurance documents whose
+     `extra.insuredAssetID == vehicleID`, **latest expiry first** (element 0 is
+     the current policy). The direct ReQuoter car → current-policy lookup.
+   - **`GET /v0/assetus/expiring_documents?spaceID=&withinDays=N`** (default
+     `N=90`) → `{ "documents": [ { "id", "docType", "expiresOn", "asset" }, ... ] }`
+     — document assets whose `expiresOn` is on or before today+N (incl. already
+     expired), **soonest first**. The renewal-reminder / re-quote trigger.
 
 2. **Firestore-direct** (for an in-app/Angular consumer, the same path the
    Assetus web app uses): read the collection

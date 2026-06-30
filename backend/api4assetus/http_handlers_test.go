@@ -87,7 +87,7 @@ var errBoom = errors.New("boom")
 // Routes
 // =============================================================================
 
-func TestRegisterHttpRoutes_registersAllNineEndpointsUnderAssetusPrefix(t *testing.T) {
+func TestRegisterHttpRoutes_registersAllElevenEndpointsUnderAssetusPrefix(t *testing.T) {
 	type reg struct {
 		method, path string
 	}
@@ -110,6 +110,8 @@ func TestRegisterHttpRoutes_registersAllNineEndpointsUnderAssetusPrefix(t *testi
 		{http.MethodPost, "/v0/assetus/transfer_asset"},
 		{http.MethodPost, "/v0/assetus/record_history_event"},
 		{http.MethodGet, "/v0/assetus/asset_history"},
+		{http.MethodGet, "/v0/assetus/expiring_documents"},
+		{http.MethodGet, "/v0/assetus/insurance_for_asset"},
 		{http.MethodPost, "/v0/assetus/create_vehicle_record"},
 	}
 	if len(got) != len(want) {
@@ -658,5 +660,100 @@ func TestHttpGetListAssets_returns401WhenUnauthenticated(t *testing.T) {
 
 	if w.Code != http.StatusUnauthorized {
 		t.Fatalf("status = %d, want 401", w.Code)
+	}
+}
+
+// =============================================================================
+// httpGetExpiringDocuments
+// =============================================================================
+
+func TestHttpGetExpiringDocuments_returns200AndPassesWithinDays(t *testing.T) {
+	authAsUser(t)
+	old := listExpiringDocuments
+	t.Cleanup(func() { listExpiringDocuments = old })
+	var gotRequest dto4assetus.ExpiringDocumentsRequest
+	listExpiringDocuments = func(ctx facade.ContextWithUser, request dto4assetus.ExpiringDocumentsRequest) (dto4assetus.ExpiringDocumentsResponse, error) {
+		gotRequest = request
+		return dto4assetus.ExpiringDocumentsResponse{
+			Documents: []dto4assetus.ExpiringDocument{{ID: "doc-1", ExpiresOn: "2026-09-01"}},
+		}, nil
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/expiring_documents?spaceID=s-7&withinDays=45", nil)
+	w := httptest.NewRecorder()
+	httpGetExpiringDocuments(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body=%s", w.Code, w.Body.String())
+	}
+	if !strings.Contains(w.Body.String(), "doc-1") {
+		t.Errorf("body %q does not contain the expiring doc id", w.Body.String())
+	}
+	if gotRequest.WithinDays != 45 || string(gotRequest.SpaceID) != "s-7" {
+		t.Errorf("facade received %+v, want withinDays=45 spaceID=s-7", gotRequest)
+	}
+}
+
+func TestHttpGetExpiringDocuments_returns400WhenSpaceIDMissing(t *testing.T) {
+	authAsUser(t)
+	old := listExpiringDocuments
+	t.Cleanup(func() { listExpiringDocuments = old })
+	listExpiringDocuments = func(ctx facade.ContextWithUser, request dto4assetus.ExpiringDocumentsRequest) (dto4assetus.ExpiringDocumentsResponse, error) {
+		t.Fatalf("facade must not be reached when request validation fails")
+		return dto4assetus.ExpiringDocumentsResponse{}, nil
+	}
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/expiring_documents", nil)
+	w := httptest.NewRecorder()
+	httpGetExpiringDocuments(w, req)
+	if w.Code == http.StatusOK {
+		t.Fatalf("status = %d, want a non-200 for missing spaceID", w.Code)
+	}
+}
+
+// =============================================================================
+// httpGetInsuranceForAsset
+// =============================================================================
+
+func TestHttpGetInsuranceForAsset_returns200WithPolicies(t *testing.T) {
+	authAsUser(t)
+	old := findInsuranceForAsset
+	t.Cleanup(func() { findInsuranceForAsset = old })
+	var gotRequest dto4assetus.InsuranceForAssetRequest
+	findInsuranceForAsset = func(ctx facade.ContextWithUser, request dto4assetus.InsuranceForAssetRequest) (dto4assetus.InsuranceForAssetResponse, error) {
+		gotRequest = request
+		return dto4assetus.InsuranceForAssetResponse{
+			Policies: []dto4assetus.AssetListItem{{ID: "pol-1"}},
+		}, nil
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/insurance_for_asset?spaceID=s-7&assetID=veh-1", nil)
+	w := httptest.NewRecorder()
+	httpGetInsuranceForAsset(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body=%s", w.Code, w.Body.String())
+	}
+	if !strings.Contains(w.Body.String(), "pol-1") {
+		t.Errorf("body %q does not contain the policy id", w.Body.String())
+	}
+	if gotRequest.AssetID != "veh-1" || string(gotRequest.SpaceID) != "s-7" {
+		t.Errorf("facade received %+v, want assetID=veh-1 spaceID=s-7", gotRequest)
+	}
+}
+
+func TestHttpGetInsuranceForAsset_returns400WhenAssetIDMissing(t *testing.T) {
+	authAsUser(t)
+	old := findInsuranceForAsset
+	t.Cleanup(func() { findInsuranceForAsset = old })
+	findInsuranceForAsset = func(ctx facade.ContextWithUser, request dto4assetus.InsuranceForAssetRequest) (dto4assetus.InsuranceForAssetResponse, error) {
+		t.Fatalf("facade must not be reached when request validation fails")
+		return dto4assetus.InsuranceForAssetResponse{}, nil
+	}
+	// Missing assetID fails InsuranceForAssetRequest.Validate().
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/insurance_for_asset?spaceID=s-7", nil)
+	w := httptest.NewRecorder()
+	httpGetInsuranceForAsset(w, req)
+	if w.Code == http.StatusOK {
+		t.Fatalf("status = %d, want a non-200 for missing assetID", w.Code)
 	}
 }
