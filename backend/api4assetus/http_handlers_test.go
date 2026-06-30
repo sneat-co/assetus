@@ -87,7 +87,7 @@ var errBoom = errors.New("boom")
 // Routes
 // =============================================================================
 
-func TestRegisterHttpRoutes_registersAllEightEndpointsUnderAssetusPrefix(t *testing.T) {
+func TestRegisterHttpRoutes_registersAllNineEndpointsUnderAssetusPrefix(t *testing.T) {
 	type reg struct {
 		method, path string
 	}
@@ -104,6 +104,7 @@ func TestRegisterHttpRoutes_registersAllEightEndpointsUnderAssetusPrefix(t *test
 	want := []reg{
 		{http.MethodPost, "/v0/assetus/create_asset"},
 		{http.MethodGet, "/v0/assetus/asset"},
+		{http.MethodGet, "/v0/assetus/assets"},
 		{http.MethodPost, "/v0/assetus/update_asset"},
 		{http.MethodPost, "/v0/assetus/remove_asset"},
 		{http.MethodPost, "/v0/assetus/transfer_asset"},
@@ -597,5 +598,65 @@ func TestHttpPostCreateVehicleRecord_returns400WhenBodyIsInvalidJSON(t *testing.
 
 	if w.Code != http.StatusBadRequest {
 		t.Fatalf("status = %d, want 400; body=%s", w.Code, w.Body.String())
+	}
+}
+
+// =============================================================================
+// httpGetListAssets
+// =============================================================================
+
+func TestHttpGetListAssets_returns200WithAssetsOnSuccess(t *testing.T) {
+	authAsUser(t)
+	old := listAssets
+	t.Cleanup(func() { listAssets = old })
+	var gotRequest dto4assetus.ListAssetsRequest
+	listAssets = func(ctx facade.ContextWithUser, request dto4assetus.ListAssetsRequest) (dto4assetus.ListAssetsResponse, error) {
+		gotRequest = request
+		return dto4assetus.ListAssetsResponse{
+			Assets: []dto4assetus.AssetListItem{{ID: "a-1"}, {ID: "a-2"}},
+		}, nil
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/assets?spaceID=s-7", nil)
+	w := httptest.NewRecorder()
+	httpGetListAssets(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body=%s", w.Code, w.Body.String())
+	}
+	if !strings.Contains(w.Body.String(), "a-1") || !strings.Contains(w.Body.String(), "a-2") {
+		t.Errorf("body %q does not contain the listed asset ids", w.Body.String())
+	}
+	if string(gotRequest.SpaceID) != "s-7" {
+		t.Errorf("facade received spaceID=%q, want s-7", gotRequest.SpaceID)
+	}
+}
+
+func TestHttpGetListAssets_returns400WhenSpaceIDMissing(t *testing.T) {
+	authAsUser(t)
+	old := listAssets
+	t.Cleanup(func() { listAssets = old })
+	listAssets = func(ctx facade.ContextWithUser, request dto4assetus.ListAssetsRequest) (dto4assetus.ListAssetsResponse, error) {
+		t.Fatalf("facade must not be reached when request validation fails")
+		return dto4assetus.ListAssetsResponse{}, nil
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/assets", nil)
+	w := httptest.NewRecorder()
+	httpGetListAssets(w, req)
+
+	if w.Code == http.StatusOK {
+		t.Fatalf("status = %d, want a non-200 for missing spaceID", w.Code)
+	}
+}
+
+func TestHttpGetListAssets_returns401WhenUnauthenticated(t *testing.T) {
+	authRejected(t)
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/assets?spaceID=s-7", nil)
+	w := httptest.NewRecorder()
+	httpGetListAssets(w, req)
+
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("status = %d, want 401", w.Code)
 	}
 }
