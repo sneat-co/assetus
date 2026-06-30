@@ -30,6 +30,12 @@ Two equivalent paths — use whichever fits the consumer:
 
 1. **Server-side REST** (membership-gated, for a backend consumer; auth
    required, non-members get `401`/unauthorized):
+   - **★ One-call re-quote bundle (recommended):**
+     **`GET /v0/assetus/requote_bundle?spaceID=&vehicleID={vehicleID}`** →
+     `{ "vehicle": { "id", "asset" }, "policies": [...], "licences": [...] }` —
+     the vehicle, the insurance policies covering it (latest expiry first), and
+     the Space's driving licences, in one request. Everything needed to prefill a
+     car re-quote.
    - `GET /v0/assetus/assets?spaceID={spaceID}` →
      `{ "assets": [ { "id": "...", "asset": <AssetDbo> }, ... ] }`. Filter by the
      table above. Single asset: `GET /v0/assetus/asset?spaceID=&assetID=`.

@@ -19,5 +19,6 @@ func RegisterHttpRoutes(handle extension.HTTPHandleFunc) {
 	handle(http.MethodGet, "/v0/assetus/asset_history", httpGetHistory)
 	handle(http.MethodGet, "/v0/assetus/expiring_documents", httpGetExpiringDocuments)
 	handle(http.MethodGet, "/v0/assetus/insurance_for_asset", httpGetInsuranceForAsset)
+	handle(http.MethodGet, "/v0/assetus/requote_bundle", httpGetReQuoteBundle)
 	handle(http.MethodPost, "/v0/assetus/create_vehicle_record", httpPostCreateVehicleRecord)
 }

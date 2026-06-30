@@ -87,7 +87,7 @@ var errBoom = errors.New("boom")
 // Routes
 // =============================================================================
 
-func TestRegisterHttpRoutes_registersAllElevenEndpointsUnderAssetusPrefix(t *testing.T) {
+func TestRegisterHttpRoutes_registersAllTwelveEndpointsUnderAssetusPrefix(t *testing.T) {
 	type reg struct {
 		method, path string
 	}
@@ -112,6 +112,7 @@ func TestRegisterHttpRoutes_registersAllElevenEndpointsUnderAssetusPrefix(t *tes
 		{http.MethodGet, "/v0/assetus/asset_history"},
 		{http.MethodGet, "/v0/assetus/expiring_documents"},
 		{http.MethodGet, "/v0/assetus/insurance_for_asset"},
+		{http.MethodGet, "/v0/assetus/requote_bundle"},
 		{http.MethodPost, "/v0/assetus/create_vehicle_record"},
 	}
 	if len(got) != len(want) {
@@ -755,5 +756,56 @@ func TestHttpGetInsuranceForAsset_returns400WhenAssetIDMissing(t *testing.T) {
 	httpGetInsuranceForAsset(w, req)
 	if w.Code == http.StatusOK {
 		t.Fatalf("status = %d, want a non-200 for missing assetID", w.Code)
+	}
+}
+
+// =============================================================================
+// httpGetReQuoteBundle
+// =============================================================================
+
+func TestHttpGetReQuoteBundle_returns200WithBundle(t *testing.T) {
+	authAsUser(t)
+	old := getReQuoteBundle
+	t.Cleanup(func() { getReQuoteBundle = old })
+	var gotRequest dto4assetus.ReQuoteBundleRequest
+	getReQuoteBundle = func(ctx facade.ContextWithUser, request dto4assetus.ReQuoteBundleRequest) (dto4assetus.ReQuoteBundleResponse, error) {
+		gotRequest = request
+		return dto4assetus.ReQuoteBundleResponse{
+			Vehicle:  &dto4assetus.AssetListItem{ID: "veh-1"},
+			Policies: []dto4assetus.AssetListItem{{ID: "pol-1"}},
+			Licences: []dto4assetus.AssetListItem{{ID: "dl-1"}},
+		}, nil
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/requote_bundle?spaceID=s-7&vehicleID=veh-1", nil)
+	w := httptest.NewRecorder()
+	httpGetReQuoteBundle(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body=%s", w.Code, w.Body.String())
+	}
+	for _, want := range []string{"veh-1", "pol-1", "dl-1"} {
+		if !strings.Contains(w.Body.String(), want) {
+			t.Errorf("body %q does not contain %q", w.Body.String(), want)
+		}
+	}
+	if gotRequest.VehicleID != "veh-1" || string(gotRequest.SpaceID) != "s-7" {
+		t.Errorf("facade received %+v, want vehicleID=veh-1 spaceID=s-7", gotRequest)
+	}
+}
+
+func TestHttpGetReQuoteBundle_returns400WhenVehicleIDMissing(t *testing.T) {
+	authAsUser(t)
+	old := getReQuoteBundle
+	t.Cleanup(func() { getReQuoteBundle = old })
+	getReQuoteBundle = func(ctx facade.ContextWithUser, request dto4assetus.ReQuoteBundleRequest) (dto4assetus.ReQuoteBundleResponse, error) {
+		t.Fatalf("facade must not be reached when request validation fails")
+		return dto4assetus.ReQuoteBundleResponse{}, nil
+	}
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/requote_bundle?spaceID=s-7", nil)
+	w := httptest.NewRecorder()
+	httpGetReQuoteBundle(w, req)
+	if w.Code == http.StatusOK {
+		t.Fatalf("status = %d, want a non-200 for missing vehicleID", w.Code)
 	}
 }
