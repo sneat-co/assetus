@@ -96,29 +96,30 @@ describe('AssetAddDocumentComponent', () => {
     seedSpace();
     const c = internals() as ReturnType<typeof internals> & {
       onDocumentTypeChanged(): void;
-      vehicleItems: { id: string; title: string }[];
-      insuredAssetID: string;
+      coverableItems: { id: string; title: string }[];
+      coveredAssetID: string;
     };
     c.documentType = 'insurance';
-    // selecting insurance loads the space's vehicles for the picker
+    // selecting insurance loads the space's vehicles for the covered-asset picker
     c.onDocumentTypeChanged();
-    expect(c.vehicleItems.length).toBe(1);
-    expect(c.vehicleItems[0].id).toBe('veh1');
+    expect(c.coverableItems.length).toBe(1);
+    expect(c.coverableItems[0].id).toBe('veh1');
     expect(c.isRequired('number')).toBe(true);
     expect(c.isRequired('validTill')).toBe(true);
     expect(c.canSubmit).toBe(false);
     c.number = 'POL-9';
     c.validTill = '2027-01-01';
-    c.insuredAssetID = 'veh1';
+    c.coveredAssetID = 'veh1';
     expect(c.canSubmit).toBe(true);
     c.submitDocumentForm();
     const req = createAsset.mock.calls[0][0] as {
       name: string;
       type: string;
-      extra: { expiresOn?: string; insuredAssetID?: string };
+      extra: { expiresOn?: string; coversAssetID?: string; insuredAssetID?: string };
     };
     expect(req.type).toBe('insurance');
     expect(req.extra.expiresOn).toBe('2027-01-01');
+    expect(req.extra.coversAssetID).toBe('veh1');
     expect(req.extra.insuredAssetID).toBe('veh1');
     // default title derives from the type label + number when no title is given
     expect(req.name).toContain('POL-9');
