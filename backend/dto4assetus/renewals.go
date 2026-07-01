@@ -25,9 +25,9 @@ const (
 
 // RenewalItem is one upcoming renewal/expiry derived from an asset.
 type RenewalItem struct {
-	AssetID   string        `json:"assetID"`
-	AssetName string        `json:"assetName,omitempty"`
-	Category  string        `json:"category,omitempty"`
+	AssetID   string `json:"assetID"`
+	AssetName string `json:"assetName,omitempty"`
+	Category  string `json:"category,omitempty"`
 	// Kind: insurance/home_insurance/life_insurance/warranty/nct/tax/service/
 	// utility/contract/passport/driving_license/…
 	Kind   string        `json:"kind"`

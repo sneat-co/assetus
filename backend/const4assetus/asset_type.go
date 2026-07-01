@@ -59,10 +59,10 @@ const (
 	TypeDocumentPassport       Type = "passport"
 	TypeDocumentIDCard         Type = "id_card"
 	TypeDocumentDrivingLicense Type = "driving_license"
-	TypeDocumentInsurance      Type = "insurance"       // car / general insurance
-	TypeDocumentHomeInsurance  Type = "home_insurance"  // home / contents
-	TypeDocumentLifeInsurance  Type = "life_insurance"  // life / critical illness
-	TypeDocumentWarranty       Type = "warranty"        // covers another asset
+	TypeDocumentInsurance      Type = "insurance"      // car / general insurance
+	TypeDocumentHomeInsurance  Type = "home_insurance" // home / contents
+	TypeDocumentLifeInsurance  Type = "life_insurance" // life / critical illness
+	TypeDocumentWarranty       Type = "warranty"       // covers another asset
 	TypeDocumentMarriageCert   Type = "marriage_cert"
 	TypeDocumentBirthCert      Type = "birth_cert"
 )
@@ -86,19 +86,19 @@ const (
 
 // Appliance subtypes (CategoryAppliances).
 const (
-	TypeApplianceBoiler        Type = "boiler"
+	TypeApplianceBoiler         Type = "boiler"
 	TypeApplianceWashingMachine Type = "washing_machine"
-	TypeApplianceDishwasher    Type = "dishwasher"
-	TypeApplianceFridge        Type = "fridge"
-	TypeApplianceFreezer       Type = "freezer"
-	TypeApplianceOven          Type = "oven"
-	TypeApplianceCooker        Type = "cooker"
-	TypeApplianceHVAC          Type = "hvac"
-	TypeApplianceWaterHeater   Type = "water_heater"
-	TypeApplianceDryer         Type = "dryer"
-	TypeApplianceMicrowave     Type = "microwave"
-	TypeApplianceVacuum        Type = "vacuum"
-	TypeApplianceOther         Type = "other_appliance"
+	TypeApplianceDishwasher     Type = "dishwasher"
+	TypeApplianceFridge         Type = "fridge"
+	TypeApplianceFreezer        Type = "freezer"
+	TypeApplianceOven           Type = "oven"
+	TypeApplianceCooker         Type = "cooker"
+	TypeApplianceHVAC           Type = "hvac"
+	TypeApplianceWaterHeater    Type = "water_heater"
+	TypeApplianceDryer          Type = "dryer"
+	TypeApplianceMicrowave      Type = "microwave"
+	TypeApplianceVacuum         Type = "vacuum"
+	TypeApplianceOther          Type = "other_appliance"
 )
 
 // Utility subtypes (CategoryUtility).
