@@ -19,3 +19,9 @@ dist/
 # Firebase Hosting deploy cache
 .firebase/
 specscore.local.yaml
+
+# Firebase emulator artifacts
+firebase-debug.log
+firestore-debug.log
+ui-debug.log
+auth-debug.log
