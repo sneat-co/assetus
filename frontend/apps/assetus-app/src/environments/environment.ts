@@ -17,14 +17,17 @@ export const assetusAppEnvironmentConfig: IEnvironmentConfig =
       projectId: 'sneat-eur3-1',
       appId: '1:588648831063:web:303af7e0c5f8a7b10d6b12',
       apiKey: 'AIzaSyCeQu1WC182yD0VHrRm4nHUxVf27fY-MLQ',
-      // Pin authDomain to the project's Firebase Hosting domain, which serves
-      // the OAuth handler (/__/auth/handler) with correct continue-URLs. We do
-      // NOT default it to the current origin: assetus.app is served by a
-      // Cloudflare Worker, not Firebase Hosting, so it can't serve the handler
-      // (a reverse-proxy of /__/ made the handler reachable but produced
-      // auth/invalid-continue-uri). The signed-in session is still persisted
-      // first-party on the app origin regardless of authDomain.
-      authDomain: 'sneat-eur3-1.firebaseapp.com',
+      // Pin authDomain to sneat.app — the ecosystem's shared Firebase Hosting
+      // custom domain on this project. It serves the FULL OAuth reserved
+      // namespace (/__/auth/handler AND /__/firebase/init.json). We do NOT use
+      // the current origin (assetus.app is a Cloudflare Worker, not Firebase
+      // Hosting, so it can't serve the handler), and we do NOT use the default
+      // <project>.firebaseapp.com domain: it serves /__/auth/handler but 404s
+      // on /__/firebase/init.json, which the SDK's handler fetches to finalize
+      // sign-in — breaking the Google redirect flow. sneat.app is a Firebase
+      // Hosting custom domain so it's auto-authorized for auth; the signed-in
+      // session is still persisted first-party on the app origin (assetus.app).
+      authDomain: 'sneat.app',
       messagingSenderId: '588648831063',
       measurementId: 'G-TYBDTV738R',
     },
