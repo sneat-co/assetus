@@ -12,6 +12,7 @@ import {
 } from '@ionic/angular/standalone';
 import { ClassName, ISelectItem, SelectFromListComponent } from '@sneat/ui';
 import {
+  AssetCategory,
   AssetDocumentType,
   docTypeSchema,
   IAssetDboBase,
@@ -26,11 +27,24 @@ import { AddAssetBaseComponent } from '../add-asset-base.component';
 
 type DocField = 'title' | 'number' | 'issuedBy' | 'issuedOn' | 'validTill';
 
+// Which asset categories a covered-asset document can point at, and the picker
+// label to use. Insurance covers a vehicle; home insurance a property; a
+// warranty covers a vehicle/appliance/gadget.
+const coveredAssetConfig: Partial<
+  Record<AssetDocumentType, { categories: AssetCategory[]; label: string }>
+> = {
+  insurance: { categories: ['vehicles'], label: 'Covered vehicle' },
+  home_insurance: { categories: ['dwelling'], label: 'Covered property' },
+  warranty: {
+    categories: ['vehicles', 'appliances', 'electronics'],
+    label: 'Covered item',
+  },
+};
+
 // Create a "document" asset (category: 'document', extraType: 'document'),
 // wiring the real IAssetDocumentExtra fields driven by the per-doc-type
-// docTypeSchema(). Driving licence + insurance are offered first: together with
-// the vehicle asset they are the inputs the ReQuoter car re-quote consumes (the
-// insurance expiry drives the renewal reminder / re-quote prompt).
+// docTypeSchema(). Driving licence + insurance are offered first (the ReQuoter
+// car re-quote inputs); warranty/home/life insurance reuse the same machinery.
 @Component({
   selector: 'assetus-asset-add-document',
   templateUrl: './asset-add-document.component.html',
@@ -56,16 +70,15 @@ export class AssetAddDocumentComponent extends AddAssetBaseComponent {
 
   // Order matters: driving licence + insurance first (ReQuoter car re-quote).
   protected readonly documentTypes: ISelectItem[] = [
-    {
-      id: 'driving_license',
-      title: 'Driving licence',
-      iconName: 'car-outline',
-    },
+    { id: 'driving_license', title: 'Driving licence', iconName: 'car-outline' },
     {
       id: 'insurance',
-      title: 'Insurance policy',
+      title: 'Car / general insurance',
       iconName: 'shield-checkmark-outline',
     },
+    { id: 'home_insurance', title: 'Home insurance', iconName: 'home-outline' },
+    { id: 'warranty', title: 'Warranty', iconName: 'ribbon-outline' },
+    { id: 'life_insurance', title: 'Life insurance', iconName: 'heart-circle-outline' },
     { id: 'passport', title: 'Passport', iconName: 'document-text-outline' },
     { id: 'id_card', title: 'ID card', iconName: 'card-outline' },
     {
@@ -83,16 +96,26 @@ export class AssetAddDocumentComponent extends AddAssetBaseComponent {
   protected issuedOn = ''; // ISO 'YYYY-MM-DD'
   protected validTill = ''; // ISO 'YYYY-MM-DD'
 
-  // For an insurance policy: the vehicle it covers (the ReQuoter car → policy
-  // link). Picked from the space's vehicle assets, loaded on demand.
-  protected insuredAssetID = '';
-  protected vehicleItems: ISelectItem[] = [];
+  // The asset this document covers (insurance → vehicle, warranty → item, …),
+  // picked from the space's assets of the relevant categories, loaded on demand.
+  protected coveredAssetID = '';
+  protected coverableItems: ISelectItem[] = [];
 
   protected get documentTypeTitle(): string {
     return (
       this.documentTypes.find((t) => t.id === this.documentType)?.title ??
       'document'
     );
+  }
+
+  protected get coveredAssetLabel(): string {
+    return this.documentType
+      ? (coveredAssetConfig[this.documentType]?.label ?? 'Covered asset')
+      : 'Covered asset';
+  }
+
+  protected get needsCoveredAsset(): boolean {
+    return !!this.documentType && !!coveredAssetConfig[this.documentType];
   }
 
   protected isRequired(field: DocField): boolean {
@@ -131,44 +154,41 @@ export class AssetAddDocumentComponent extends AddAssetBaseComponent {
   }
 
   protected onDocumentTypeChanged(): void {
-    // Clear fields the newly-selected type excludes (e.g. certificates have no
-    // validity), so an excluded value can't leak into the request.
+    // Clear fields the newly-selected type excludes.
     if (this.isExcluded('validTill')) {
       this.validTill = '';
     }
     if (this.isExcluded('issuedOn')) {
       this.issuedOn = '';
     }
-    // Insurance links to the vehicle it covers — load the space's vehicles for
-    // the picker the first time insurance is selected.
-    if (
-      this.documentType === 'insurance' &&
-      this.space &&
-      this.vehicleItems.length === 0
-    ) {
-      this.loadVehicles(this.space.id);
+    // Load the assets this document type can cover (if any) for the picker.
+    this.coveredAssetID = '';
+    this.coverableItems = [];
+    const cfg = this.documentType && coveredAssetConfig[this.documentType];
+    if (cfg && this.space) {
+      this.loadCoverable(this.space.id, cfg.categories);
     }
   }
 
-  private loadVehicles(spaceID: string): void {
+  private loadCoverable(spaceID: string, categories: AssetCategory[]): void {
     this.assetService
       .watchAssets(spaceID)
       .pipe(first())
       .subscribe({
         next: (assets) => {
-          this.vehicleItems = assets
-            .filter((a) => a.dbo?.category === 'vehicles')
-            .map((a) => ({ id: a.id, title: this.vehicleLabel(a) }));
+          this.coverableItems = assets
+            .filter((a) => categories.includes(a.dbo?.category))
+            .map((a) => ({ id: a.id, title: this.assetLabel(a) }));
         },
         error: (err) =>
           this.spaceParams.errorLogger.logError(
             err,
-            'failed to load vehicles for the insurance link',
+            'failed to load coverable assets for the document link',
           ),
       });
   }
 
-  private vehicleLabel(a: IIdAndAssetDbo): string {
+  private assetLabel(a: IIdAndAssetDbo): string {
     const dbo = a.dbo as {
       title?: string;
       name?: string;
@@ -213,6 +233,12 @@ export class AssetAddDocumentComponent extends AddAssetBaseComponent {
       throw new Error('no document type');
     }
     this.isSubmitting = true;
+    const covered = this.needsCoveredAsset
+      ? this.coveredAssetID || undefined
+      : undefined;
+    const isInsurance =
+      this.documentType === 'insurance' ||
+      this.documentType === 'home_insurance';
     const extra: IAssetDocumentExtra = {
       docType: this.documentType,
       number: this.number.trim() || undefined,
@@ -225,10 +251,10 @@ export class AssetAddDocumentComponent extends AddAssetBaseComponent {
       expiresOn: this.isExcluded('validTill')
         ? undefined
         : this.validTill || undefined,
-      insuredAssetID:
-        this.documentType === 'insurance'
-          ? this.insuredAssetID || undefined
-          : undefined,
+      coversAssetID: covered,
+      // Keep the legacy insurance alias in sync so Firestore-direct consumers
+      // reading insuredAssetID still resolve an insurance policy's vehicle.
+      insuredAssetID: isInsurance ? covered : undefined,
     };
     const request = {
       asset: {

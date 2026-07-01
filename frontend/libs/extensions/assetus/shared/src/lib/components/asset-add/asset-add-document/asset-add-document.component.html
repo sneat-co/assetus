@@ -56,12 +56,12 @@
       />
     </ion-item>
 
-    @if (documentType === "insurance") {
+    @if (needsCoveredAsset) {
       <sneat-select-from-list
-        [(ngModel)]="insuredAssetID"
-        [isFilterable]="vehicleItems.length > 6"
-        title="Covered vehicle (optional)"
-        [items]="vehicleItems"
+        [(ngModel)]="coveredAssetID"
+        [isFilterable]="coverableItems.length > 6"
+        [title]="coveredAssetLabel + ' (optional)'"
+        [items]="coverableItems"
       />
     }
 
