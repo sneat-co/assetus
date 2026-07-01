@@ -19,6 +19,17 @@ const (
 	AssetExtraTypeAppliance   extra.Type = "appliance"
 	AssetExtraTypeElectronics extra.Type = "electronics"
 	AssetExtraTypeUtility     extra.Type = "utility"
+
+	// AssetExtraTypeValuable is the typed extra for CategoryValuables assets
+	// (jewelry/watches/art/collectibles).
+	AssetExtraTypeValuable extra.Type = "valuable"
+	// AssetExtraTypeDigitalAsset is the typed extra for CategoryDigitalAsset
+	// assets (domain names, software licences, digital collectibles).
+	AssetExtraTypeDigitalAsset extra.Type = "digital_asset"
+	// AssetExtraTypeSportsEquipment is the typed extra for CategorySportsEquipment
+	// assets — primarily bicycles (make/model/frame number/kind), but the shape
+	// is generic enough for other sports gear too.
+	AssetExtraTypeSportsEquipment extra.Type = "sports_equipment"
 )
 
 // AssetExtra is the interface every typed asset extra implements. It is the

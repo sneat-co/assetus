@@ -1,0 +1,102 @@
+@if (valuableType) {
+  <h1 class="ion-padding">New {{ valuableTypeTitle }}</h1>
+} @else {
+  <h1 class="ion-padding">New valuable</h1>
+}
+
+@if (!valuableType) {
+  <ion-card>
+    <sneat-select-from-list
+      [(ngModel)]="valuableType"
+      [isFilterable]="false"
+      title="Kind"
+      [items]="valuableTypes"
+    />
+  </ion-card>
+}
+
+@if (valuableType) {
+  <ion-card>
+    <ion-item>
+      <ion-input
+        label="Name"
+        labelPlacement="stacked"
+        [(ngModel)]="assetName"
+        [placeholder]="defaultName()"
+      />
+    </ion-item>
+    <ion-item>
+      <ion-input
+        label="Material"
+        labelPlacement="stacked"
+        [(ngModel)]="material"
+        placeholder="e.g. 18k gold, platinum"
+      />
+    </ion-item>
+    <ion-item>
+      <ion-input
+        label="Appraised value"
+        labelPlacement="stacked"
+        type="number"
+        [(ngModel)]="appraisedValue"
+      />
+    </ion-item>
+    <ion-item>
+      <ion-select
+        label="Currency"
+        labelPlacement="stacked"
+        [(ngModel)]="appraisedCurrency"
+      >
+        @for (currency of currencies; track currency) {
+          <ion-select-option [value]="currency">{{ currency }}</ion-select-option>
+        }
+      </ion-select>
+    </ion-item>
+    <ion-item>
+      <ion-input
+        label="Appraisal date"
+        labelPlacement="stacked"
+        readonly="true"
+        [value]="formatDate(appraisalDate)"
+      />
+      <ion-buttons slot="end">
+        <ion-button fill="clear" id="open-appraisal-date">
+          <ion-icon icon="calendar" />
+        </ion-button>
+      </ion-buttons>
+      <ion-popover trigger="open-appraisal-date" show-backdrop="false">
+        <ng-template>
+          <ion-datetime
+            #appraisalDatePicker
+            presentation="date"
+            (ionChange)="onAppraisalDatePicked(appraisalDatePicker.value)"
+          />
+        </ng-template>
+      </ion-popover>
+    </ion-item>
+    <ion-item>
+      <ion-input
+        label="Certificate number"
+        labelPlacement="stacked"
+        [(ngModel)]="certificateNumber"
+      />
+    </ion-item>
+  </ion-card>
+
+  <ion-button
+    color="primary"
+    size="large"
+    class="ion-margin"
+    expand="full"
+    [disabled]="!canSubmit || isSubmitting"
+    (click)="submitValuableForm()"
+  >
+    @if (isSubmitting) {
+      Adding valuable...
+    } @else {
+      Add valuable
+    }
+  </ion-button>
+}
+
+<div style="height: 300px"></div>

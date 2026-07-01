@@ -190,6 +190,37 @@ var UtilityTypes = []Type{
 	TypeUtilityStreaming, TypeUtilityWaste, TypeUtilityOther,
 }
 
+// Valuables subtypes (CategoryValuables) — jewelry/watches/art/collectibles.
+const (
+	TypeValuableJewelry     Type = "jewelry"
+	TypeValuableWatch       Type = "watch"
+	TypeValuableArt         Type = "art"
+	TypeValuableCollectible Type = "collectible"
+	TypeValuableAntique     Type = "antique"
+	TypeValuableOther       Type = "other_valuable"
+)
+
+// ValuableTypes is the closed subtype set for CategoryValuables.
+var ValuableTypes = []Type{
+	TypeValuableJewelry, TypeValuableWatch, TypeValuableArt,
+	TypeValuableCollectible, TypeValuableAntique, TypeValuableOther,
+}
+
+// Digital-asset subtypes (CategoryDigitalAsset) — domain names, software
+// licences, digital collectibles.
+const (
+	TypeDigitalDomain          Type = "domain"
+	TypeDigitalSoftwareLicense Type = "software_license"
+	TypeDigitalCollectible     Type = "digital_collectible"
+	TypeDigitalOther           Type = "other_digital"
+)
+
+// DigitalAssetTypes is the closed subtype set for CategoryDigitalAsset.
+var DigitalAssetTypes = []Type{
+	TypeDigitalDomain, TypeDigitalSoftwareLicense,
+	TypeDigitalCollectible, TypeDigitalOther,
+}
+
 // typesByCategory maps each Category that has a two-level taxonomy to its
 // permitted subtype set. Categories absent from this map have no subtype: a
 // non-empty Type is rejected for them (preserving the legacy per-category Type
@@ -202,6 +233,8 @@ var typesByCategory = map[Category][]Type{
 	CategoryElectronics:     ElectronicsTypes,
 	CategoryAppliances:      ApplianceTypes,
 	CategoryUtility:         UtilityTypes,
+	CategoryValuables:       ValuableTypes,
+	CategoryDigitalAsset:    DigitalAssetTypes,
 }
 
 // TypesForCategory returns the permitted subtype set for a category, or nil if

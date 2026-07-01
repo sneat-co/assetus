@@ -154,6 +154,8 @@ describe('enum unions admit every backend value', () => {
       'document',
       'debt',
       'utility',
+      'valuables',
+      'digital_asset',
     ];
     expect(assetCategories).toEqual(cats);
   });

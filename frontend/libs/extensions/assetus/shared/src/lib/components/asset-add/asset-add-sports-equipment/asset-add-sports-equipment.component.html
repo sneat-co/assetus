@@ -1,0 +1,67 @@
+@if (sportsEquipmentType) {
+  <h1 class="ion-padding">New {{ sportsEquipmentTypeTitle }}</h1>
+} @else {
+  <h1 class="ion-padding">New sports equipment</h1>
+}
+
+@if (!sportsEquipmentType) {
+  <ion-card>
+    <sneat-select-from-list
+      [(ngModel)]="sportsEquipmentType"
+      [isFilterable]="false"
+      title="Kind"
+      [items]="sportsEquipmentTypes"
+    />
+  </ion-card>
+}
+
+@if (sportsEquipmentType) {
+  <ion-card>
+    <ion-item>
+      <ion-input
+        label="Name"
+        labelPlacement="stacked"
+        [(ngModel)]="assetName"
+        [placeholder]="defaultName()"
+      />
+    </ion-item>
+    <ion-item>
+      <ion-input label="Make" labelPlacement="stacked" [(ngModel)]="make" />
+    </ion-item>
+    <ion-item>
+      <ion-input label="Model" labelPlacement="stacked" [(ngModel)]="model" />
+    </ion-item>
+    <ion-item>
+      <ion-input
+        [label]="isBicycle ? 'Frame number' : 'Serial number'"
+        labelPlacement="stacked"
+        [(ngModel)]="frameNumber"
+      />
+    </ion-item>
+    @if (isBicycle) {
+      <sneat-select-from-list
+        [(ngModel)]="bicycleKind"
+        [isFilterable]="false"
+        title="Bicycle kind"
+        [items]="bicycleKindOptions"
+      />
+    }
+  </ion-card>
+
+  <ion-button
+    color="primary"
+    size="large"
+    class="ion-margin"
+    expand="full"
+    [disabled]="!canSubmit || isSubmitting"
+    (click)="submitSportsEquipmentForm()"
+  >
+    @if (isSubmitting) {
+      Adding equipment...
+    } @else {
+      Add equipment
+    }
+  </ion-button>
+}
+
+<div style="height: 300px"></div>

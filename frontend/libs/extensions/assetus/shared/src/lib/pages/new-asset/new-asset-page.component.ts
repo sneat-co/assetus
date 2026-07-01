@@ -6,19 +6,23 @@ import {
   IonCard,
   IonContent,
   IonHeader,
+  IonIcon,
   IonItem,
+  IonItemDivider,
   IonLabel,
   IonList,
-  IonRadio,
   IonTitle,
   IonToolbar,
 } from '@ionic/angular/standalone';
 import {
   AssetAddApplianceComponent,
+  AssetAddDigitalAssetComponent,
   AssetAddDocumentComponent,
   AssetAddDwellingComponent,
   AssetAddElectronicsComponent,
+  AssetAddSportsEquipmentComponent,
   AssetAddUtilityComponent,
+  AssetAddValuableComponent,
   AssetAddVehicleComponent,
 } from '../../components';
 import {
@@ -32,12 +36,18 @@ import { AssetCategory } from '@sneat/extension-assetus-contract';
 interface INewAssetCategory {
   readonly id: AssetCategory;
   readonly title: string;
+  readonly iconName: string;
 }
 
-// "New asset" wizard: pick an asset kind, then render the matching
-// asset-add-* component. Ported from the legacy `new-asset` page; the legacy
-// `legacy mod-assetus-core` `IAssetCategory` is replaced with the MVP
-// `AssetCategory` ids ('vehicles', 'dwelling', 'document').
+interface INewAssetCategoryGroup {
+  readonly title: string;
+  readonly categories: INewAssetCategory[];
+}
+
+// "New asset" wizard: pick an asset kind (grouped icon picker), then render
+// the matching asset-add-* component inline. Ported from the legacy
+// `new-asset` page; the legacy `legacy mod-assetus-core` `IAssetCategory` is
+// replaced with the MVP `AssetCategory` ids ('vehicles', 'dwelling', …).
 @Component({
   imports: [
     FormsModule,
@@ -48,6 +58,9 @@ interface INewAssetCategory {
     AssetAddApplianceComponent,
     AssetAddElectronicsComponent,
     AssetAddUtilityComponent,
+    AssetAddValuableComponent,
+    AssetAddDigitalAssetComponent,
+    AssetAddSportsEquipmentComponent,
     IonHeader,
     IonToolbar,
     IonButtons,
@@ -56,9 +69,10 @@ interface INewAssetCategory {
     IonContent,
     IonCard,
     IonItem,
+    IonItemDivider,
     IonLabel,
     IonList,
-    IonRadio,
+    IonIcon,
   ],
   providers: [
     { provide: ClassName, useValue: 'NewAssetPageComponent' },
@@ -69,16 +83,73 @@ interface INewAssetCategory {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NewAssetPageComponent extends SpaceBaseComponent {
-  protected readonly category = signal<INewAssetCategory | undefined>(undefined);
+  protected readonly category = signal<INewAssetCategory | undefined>(
+    undefined,
+  );
 
-  public categories: INewAssetCategory[] = [
-    { id: 'vehicles', title: 'Vehicle' },
-    { id: 'dwelling', title: 'Real estate' },
-    { id: 'document', title: 'Document' },
-    { id: 'appliances', title: 'Appliance' },
-    { id: 'electronics', title: 'Electronics' },
-    { id: 'utility', title: 'Utility / service' },
+  // Grouped so the picker reads as a short catalogue rather than a flat list.
+  // Each entry routes to its own dedicated asset-add-* form.
+  public groups: INewAssetCategoryGroup[] = [
+    {
+      title: 'Vehicles',
+      categories: [
+        { id: 'vehicles', title: 'Vehicle', iconName: 'car-outline' },
+      ],
+    },
+    {
+      title: 'Property',
+      categories: [
+        { id: 'dwelling', title: 'Real estate', iconName: 'home-outline' },
+      ],
+    },
+    {
+      title: 'Electronics',
+      categories: [
+        {
+          id: 'electronics',
+          title: 'Electronics',
+          iconName: 'hardware-chip-outline',
+        },
+        {
+          id: 'appliances',
+          title: 'Appliance',
+          iconName: 'thermometer-outline',
+        },
+        {
+          id: 'utility',
+          title: 'Utility / service',
+          iconName: 'flash-outline',
+        },
+      ],
+    },
+    {
+      title: 'Valuables',
+      categories: [
+        { id: 'valuables', title: 'Valuable', iconName: 'diamond-outline' },
+        {
+          id: 'sports_equipment',
+          title: 'Sports equipment',
+          iconName: 'bicycle-outline',
+        },
+      ],
+    },
+    {
+      title: 'Other',
+      categories: [
+        { id: 'document', title: 'Document', iconName: 'document-text-outline' },
+        {
+          id: 'digital_asset',
+          title: 'Digital asset',
+          iconName: 'globe-outline',
+        },
+      ],
+    },
   ];
+
+  // Flat list kept for the deep-link (`history.state.assetType`) lookup below.
+  public get categories(): INewAssetCategory[] {
+    return this.groups.flatMap((g) => g.categories);
+  }
 
   constructor() {
     super();

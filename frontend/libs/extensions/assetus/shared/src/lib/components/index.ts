@@ -18,3 +18,6 @@ export * from './asset-add/asset-add-document/asset-add-document.component';
 export * from './asset-add/asset-add-appliance/asset-add-appliance.component';
 export * from './asset-add/asset-add-electronics/asset-add-electronics.component';
 export * from './asset-add/asset-add-utility/asset-add-utility.component';
+export * from './asset-add/asset-add-valuable/asset-add-valuable.component';
+export * from './asset-add/asset-add-digital-asset/asset-add-digital-asset.component';
+export * from './asset-add/asset-add-sports-equipment/asset-add-sports-equipment.component';

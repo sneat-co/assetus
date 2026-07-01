@@ -25,7 +25,9 @@ export type AssetCategory =
   | 'dwelling'
   | 'document'
   | 'debt'
-  | 'utility';
+  | 'utility'
+  | 'valuables'
+  | 'digital_asset';
 
 export type AssetCondition =
   | 'new'
@@ -152,6 +154,18 @@ export type AssetUtilityType =
   | 'streaming'
   | 'waste'
   | 'other_utility';
+export type AssetValuableType =
+  | 'jewelry'
+  | 'watch'
+  | 'art'
+  | 'collectible'
+  | 'antique'
+  | 'other_valuable';
+export type AssetDigitalAssetType =
+  | 'domain'
+  | 'software_license'
+  | 'digital_collectible'
+  | 'other_digital';
 export type AssetType =
   | AssetVehicleType
   | AssetDwellingType
@@ -160,6 +174,8 @@ export type AssetType =
   | AssetElectronicsType
   | AssetApplianceType
   | AssetUtilityType
+  | AssetValuableType
+  | AssetDigitalAssetType
   | string;
 
 // EngineType mirrors backend const4assetus.EngineType ('' = unknown).
@@ -421,7 +437,10 @@ export type AssetExtraType =
   | 'document'
   | 'appliance'
   | 'electronics'
-  | 'utility';
+  | 'utility'
+  | 'valuable'
+  | 'digital_asset'
+  | 'sports_equipment';
 
 // IAssetExtra is the open per-category extra map (legacy
 // legacy mod-assetus-core IAssetExtra). The typed vehicle/dwelling/document
@@ -504,6 +523,8 @@ export const assetCategories: readonly AssetCategory[] = [
   'document',
   'debt',
   'utility',
+  'valuables',
+  'digital_asset',
 ];
 
 export const assetConditions: readonly AssetCondition[] = [
