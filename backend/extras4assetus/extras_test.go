@@ -228,6 +228,9 @@ func TestRegistryResolvesAllExtraTypes(t *testing.T) {
 		{AssetExtraTypeVehicle, &AssetVehicleExtra{}},
 		{AssetExtraTypeDwelling, &AssetDwellingExtra{}},
 		{AssetExtraTypeDocument, &AssetDocumentExtra{}},
+		{AssetExtraTypeAppliance, &AssetApplianceExtra{}},
+		{AssetExtraTypeElectronics, &AssetElectronicsExtra{}},
+		{AssetExtraTypeUtility, &AssetUtilityExtra{}},
 	} {
 		got := NewAssetExtra(tc.t)
 		if got == nil {

@@ -13,9 +13,12 @@ import (
 // Asset extra type identifiers, used as the extraType discriminator on
 // extra.WithExtraField.
 const (
-	AssetExtraTypeVehicle  extra.Type = "vehicle"
-	AssetExtraTypeDwelling extra.Type = "dwelling"
-	AssetExtraTypeDocument extra.Type = "document"
+	AssetExtraTypeVehicle     extra.Type = "vehicle"
+	AssetExtraTypeDwelling    extra.Type = "dwelling"
+	AssetExtraTypeDocument    extra.Type = "document"
+	AssetExtraTypeAppliance   extra.Type = "appliance"
+	AssetExtraTypeElectronics extra.Type = "electronics"
+	AssetExtraTypeUtility     extra.Type = "utility"
 )
 
 // AssetExtra is the interface every typed asset extra implements. It is the
