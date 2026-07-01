@@ -23,6 +23,9 @@ export type { AssetExtraType };
 export const assetExtraTypeVehicle: AssetExtraType = 'vehicle';
 export const assetExtraTypeDwelling: AssetExtraType = 'dwelling';
 export const assetExtraTypeDocument: AssetExtraType = 'document';
+export const assetExtraTypeAppliance: AssetExtraType = 'appliance';
+export const assetExtraTypeElectronics: AssetExtraType = 'electronics';
+export const assetExtraTypeUtility: AssetExtraType = 'utility';
 
 // --- Value objects ---
 
@@ -63,6 +66,46 @@ export interface IAssetVehicleExtra extends IWithMakeAndModel, IEngine {
   nctExpires?: string; // ISO 'YYYY-MM-DD'
   taxExpires?: string; // ISO 'YYYY-MM-DD'
   nextServiceDue?: string; // ISO 'YYYY-MM-DD'
+  warrantyExpiresOn?: string; // ISO 'YYYY-MM-DD'
+}
+
+// --- Appliance extra (extras4assetus.AssetApplianceExtra) ---
+
+// IAssetApplianceExtra mirrors extras4assetus.AssetApplianceExtra — identity +
+// the service/warranty dates that feed maintenance and renewals.
+export interface IAssetApplianceExtra {
+  make?: string;
+  model?: string;
+  serialNumber?: string;
+  installedOn?: string; // ISO 'YYYY-MM-DD'
+  warrantyExpiresOn?: string; // ISO
+  nextServiceDue?: string; // ISO
+  energyRating?: string;
+}
+
+// --- Electronics extra (extras4assetus.AssetElectronicsExtra) ---
+
+// IAssetElectronicsExtra mirrors extras4assetus.AssetElectronicsExtra.
+export interface IAssetElectronicsExtra {
+  make?: string;
+  model?: string;
+  serialNumber?: string;
+  imei?: string;
+  storageCapacity?: string;
+  warrantyExpiresOn?: string; // ISO 'YYYY-MM-DD'
+}
+
+// --- Utility extra (extras4assetus.AssetUtilityExtra) ---
+
+// IAssetUtilityExtra mirrors extras4assetus.AssetUtilityExtra — a utility/
+// service account/contract; renewalDate drives the (annual) renewal.
+export interface IAssetUtilityExtra {
+  provider?: string;
+  accountNumber?: string;
+  tariff?: string;
+  monthlyCost?: IMoney;
+  renewalDate?: string; // ISO 'YYYY-MM-DD'
+  contractEndsOn?: string; // ISO
 }
 
 // --- Vehicle records (dbo4assetus.VehicleRecordDbo) ---
@@ -136,8 +179,10 @@ export interface IAssetDocumentExtra {
   effectiveFrom?: string; // ISO 'YYYY-MM-DD'
   expiresOn?: string; // ISO 'YYYY-MM-DD'
   regNumber?: string; // legacy alias for `number`
-  // The asset (e.g. the vehicle) this document covers — set for an insurance
-  // policy to link it to the car it insures (the ReQuoter car → policy link).
+  // The asset this document covers — the vehicle/dwelling an insurance policy
+  // insures, or the appliance/electronics/vehicle a warranty covers. General
+  // link; `insuredAssetID` is the legacy insurance-specific alias.
+  coversAssetID?: string;
   insuredAssetID?: string;
 }
 
@@ -209,6 +254,31 @@ export const standardDocTypesByID: Record<string, IDocTypeDef> = {
       issuedBy: {},
       validTill: { required: true },
       members: { max: 1 },
+    },
+  },
+  // Home / contents insurance — covers a dwelling (coversAssetID). Yearly renewal.
+  home_insurance: {
+    id: 'home_insurance',
+    fields: {
+      number: { required: true },
+      issuedBy: {},
+      validTill: { required: true },
+    },
+  },
+  // Life / critical-illness — covers a person; validity optional (whole-life).
+  life_insurance: {
+    id: 'life_insurance',
+    fields: {
+      number: { required: true },
+      issuedBy: {},
+    },
+  },
+  // Warranty — covers another asset (coversAssetID); the end date is required.
+  warranty: {
+    id: 'warranty',
+    fields: {
+      issuedBy: {},
+      validTill: { required: true },
     },
   },
   birth_cert: {
