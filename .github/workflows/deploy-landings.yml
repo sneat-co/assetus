@@ -1,14 +1,18 @@
-name: Deploy landings (Cloudflare)
+name: Deploy landings + app (Cloudflare)
 
-# Manual deploy of the Astro landing site (landings/) to Cloudflare
-# (Workers static assets, worker "assetus") at the assetus.app root.
+# Manual deploy of the single assetus.app origin to Cloudflare (Workers static
+# assets + a worker "assetus" that splits landing vs the root-mounted Angular
+# app). `landings/pnpm build` now builds BOTH the Astro landing and the Angular
+# app, then assembles them into one dist/ (see landings/scripts/assemble-app.mjs
+# and worker.js). So this job installs deps for BOTH frontend/ and landings/.
 # Manual (workflow_dispatch) on purpose: it requires the CLOUDFLARE_*
 # repository secrets, so it must not run automatically until those are set.
 # Once the secrets exist, switch the trigger to `push: branches: [main]`
-# (with `paths: [landings/**]`) if you want auto-deploy.
+# (with `paths: [landings/**, frontend/**]`) if you want auto-deploy.
 #
 # Standalone (not the shared cf-deploy.yml): that reusable workflow builds with
-# `nx build`, but landings is an Astro project built with `pnpm build`.
+# a single `nx build`, but landings is an Astro project whose `pnpm build`
+# orchestrates the app build + assembly.
 #
 # NOTE: the worker's routes (assetus.app, www.assetus.app) are declared in
 # landings/wrangler.jsonc. The CLOUDFLARE_API_TOKEN must include Workers Scripts
@@ -27,12 +31,17 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup pnpm + Node
+      - name: Setup pnpm + Node (frontend — for the Angular app build)
+        uses: sneat-co/cicd/actions/setup-pnpm-node@main
+        with:
+          working-directory: frontend
+
+      - name: Setup pnpm + Node (landings)
         uses: sneat-co/cicd/actions/setup-pnpm-node@main
         with:
           working-directory: landings
 
-      - name: Build
+      - name: Build combined distribution (landing + root-mounted app)
         working-directory: landings
         run: pnpm build
 
