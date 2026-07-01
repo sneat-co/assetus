@@ -34,12 +34,25 @@ type AssetDocumentExtra struct {
 	EffectiveFrom string             `json:"effectiveFrom,omitempty" firestore:"effectiveFrom,omitempty"`
 	ExpiresOn     string             `json:"expiresOn,omitempty" firestore:"expiresOn,omitempty"`
 
-	// InsuredAssetID is the asset (e.g. the vehicle, or the dwelling) this
-	// document covers — set for an insurance policy to link it to the car it
-	// insures. It is the explicit Assetus-side link the ReQuoter car re-quote
-	// follows (car → current policy). Optional; indexed so policies covering a
-	// given asset are queryable.
+	// CoversAssetID is the asset this document covers — the vehicle/dwelling an
+	// insurance policy insures, or the appliance/electronics/vehicle a warranty
+	// covers. It is the general Assetus-side link; InsuredAssetID is the legacy
+	// insurance-specific alias kept for backward compatibility. Optional;
+	// indexed so documents covering a given asset are queryable. Use
+	// CoveredAssetID() to read (it falls back to InsuredAssetID).
+	CoversAssetID string `json:"coversAssetID,omitempty" firestore:"coversAssetID,omitempty"`
+
+	// InsuredAssetID is the legacy insurance-specific alias for CoversAssetID.
 	InsuredAssetID string `json:"insuredAssetID,omitempty" firestore:"insuredAssetID,omitempty"`
+}
+
+// CoveredAssetID returns the asset this document covers, preferring the general
+// CoversAssetID and falling back to the legacy InsuredAssetID alias.
+func (v *AssetDocumentExtra) CoveredAssetID() string {
+	if v.CoversAssetID != "" {
+		return v.CoversAssetID
+	}
+	return v.InsuredAssetID
 }
 
 // RequiredFields implements extra.Data.
@@ -51,7 +64,7 @@ func (v *AssetDocumentExtra) RequiredFields() []string {
 // insuredAssetID is indexed so policies covering a given asset are queryable
 // (the ReQuoter car → current-policy lookup).
 func (v *AssetDocumentExtra) IndexedFields() []string {
-	return []string{"expiresOn", "effectiveFrom", "insuredAssetID"}
+	return []string{"expiresOn", "effectiveFrom", "coversAssetID", "insuredAssetID"}
 }
 
 // GetBrief implements extra.Data.
@@ -63,6 +76,7 @@ func (v *AssetDocumentExtra) GetBrief() extra.Data {
 		IssuedOn:                   v.IssuedOn,
 		EffectiveFrom:              v.EffectiveFrom,
 		ExpiresOn:                  v.ExpiresOn,
+		CoversAssetID:              v.CoversAssetID,
 		InsuredAssetID:             v.InsuredAssetID,
 	}
 }

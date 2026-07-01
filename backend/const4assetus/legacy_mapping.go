@@ -84,6 +84,9 @@ var LegacyTypeToUnified = map[string]Type{
 	"id_card":         TypeDocumentIDCard,
 	"driving_license": TypeDocumentDrivingLicense,
 	"insurance":       TypeDocumentInsurance,
+	"home_insurance":  TypeDocumentHomeInsurance,
+	"life_insurance":  TypeDocumentLifeInsurance,
+	"warranty":        TypeDocumentWarranty,
 	"marriage_cert":   TypeDocumentMarriageCert,
 	"birth_cert":      TypeDocumentBirthCert,
 }

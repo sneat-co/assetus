@@ -40,7 +40,7 @@ func GetReQuoteBundle(ctx facade.ContextWithUser, request dto4assetus.ReQuoteBun
 		}
 		switch item.Asset.Type {
 		case const4assetus.TypeDocumentInsurance:
-			if doc, ok := documentExtra(item.Asset); ok && doc.InsuredAssetID == request.VehicleID {
+			if doc, ok := documentExtra(item.Asset); ok && doc.CoveredAssetID() == request.VehicleID {
 				policies = append(policies, policy{item: item, expiresOn: doc.ExpiresOn})
 			}
 		case const4assetus.TypeDocumentDrivingLicense:

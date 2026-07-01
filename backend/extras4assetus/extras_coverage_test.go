@@ -15,7 +15,7 @@ func TestAssetDocumentExtra_RequiredFields_isNil(t *testing.T) {
 
 func TestAssetDocumentExtra_IndexedFields_listsValidityDates(t *testing.T) {
 	got := (&AssetDocumentExtra{}).IndexedFields()
-	want := []string{"expiresOn", "effectiveFrom", "insuredAssetID"}
+	want := []string{"expiresOn", "effectiveFrom", "coversAssetID", "insuredAssetID"}
 	if len(got) != len(want) {
 		t.Fatalf("IndexedFields() = %v, want %v", got, want)
 	}
