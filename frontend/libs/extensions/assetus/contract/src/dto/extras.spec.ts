@@ -1,11 +1,18 @@
 import {
+  assetExtraTypeDigitalAsset,
   assetExtraTypeDocument,
   assetExtraTypeDwelling,
+  assetExtraTypeSportsEquipment,
+  assetExtraTypeValuable,
   assetExtraTypeVehicle,
+  bicycleKinds,
   docTypeSchema,
   standardDocTypesByID,
+  type IAssetDigitalAssetExtra,
   type IAssetDocumentExtra,
   type IAssetDwellingExtra,
+  type IAssetSportsEquipmentExtra,
+  type IAssetValuableExtra,
   type IAssetVehicleExtra,
   type IVehicleRecord,
 } from './extras';
@@ -207,5 +214,90 @@ describe('extraType discriminator', () => {
     expect(assetExtraTypeVehicle).toBe('vehicle');
     expect(assetExtraTypeDwelling).toBe('dwelling');
     expect(assetExtraTypeDocument).toBe('document');
+    expect(assetExtraTypeValuable).toBe('valuable');
+    expect(assetExtraTypeDigitalAsset).toBe('digital_asset');
+    expect(assetExtraTypeSportsEquipment).toBe('sports_equipment');
+  });
+});
+
+// AC: boat/aircraft vehicle fields (additive to IAssetVehicleExtra)
+describe('IAssetVehicleExtra boat/aircraft fields', () => {
+  it('round-trips lengthM and hullOrTailNumber alongside make/model', () => {
+    const boat: IAssetVehicleExtra = {
+      make: 'Beneteau',
+      model: 'Oceanis',
+      regNumber: 'IE-1234',
+      lengthM: 12.5,
+      hullOrTailNumber: 'HIN-12345',
+    };
+    const roundTripped: IAssetVehicleExtra = JSON.parse(JSON.stringify(boat));
+    expect(roundTripped).toEqual(boat);
+    expect(roundTripped.lengthM).toBe(12.5);
+    expect(roundTripped.hullOrTailNumber).toBe('HIN-12345');
+  });
+});
+
+// AC: valuable extra (jewelry/watches/art/collectibles)
+describe('IAssetValuableExtra', () => {
+  it('round-trips material, appraisedValue/appraisalDate, certificateNumber', () => {
+    const valuable: IAssetValuableExtra = {
+      material: 'gold',
+      appraisedValue: { currency: 'USD', value: 5000 },
+      appraisalDate: '2026-01-15',
+      certificateNumber: 'CERT-1',
+    };
+    const roundTripped: IAssetValuableExtra = JSON.parse(
+      JSON.stringify(valuable),
+    );
+    expect(roundTripped).toEqual(valuable);
+    expect(roundTripped.appraisedValue).toEqual({
+      currency: 'USD',
+      value: 5000,
+    });
+  });
+});
+
+// AC: digital asset extra (domain/software licence/digital collectible)
+describe('IAssetDigitalAssetExtra', () => {
+  it('round-trips registrar/identifier/renewalDate/autoRenew/renewalCost', () => {
+    const digitalAsset: IAssetDigitalAssetExtra = {
+      registrar: 'Namecheap',
+      identifier: 'example.com',
+      renewalDate: '2027-05-01',
+      autoRenew: true,
+      renewalCost: { currency: 'EUR', value: 15 },
+    };
+    const roundTripped: IAssetDigitalAssetExtra = JSON.parse(
+      JSON.stringify(digitalAsset),
+    );
+    expect(roundTripped).toEqual(digitalAsset);
+  });
+});
+
+// AC: sports-equipment extra (bicycle make/model/frame number + bicycleKind)
+describe('IAssetSportsEquipmentExtra', () => {
+  it('round-trips make/model/frameNumber/bicycleKind', () => {
+    const bike: IAssetSportsEquipmentExtra = {
+      make: 'Trek',
+      model: 'Domane',
+      frameNumber: 'FR-123',
+      bicycleKind: 'road',
+    };
+    const roundTripped: IAssetSportsEquipmentExtra = JSON.parse(
+      JSON.stringify(bike),
+    );
+    expect(roundTripped).toEqual(bike);
+  });
+
+  it('bicycleKinds covers road/mountain/e_bike/kids/hybrid/gravel/other', () => {
+    expect(bicycleKinds).toEqual([
+      'road',
+      'mountain',
+      'e_bike',
+      'kids',
+      'hybrid',
+      'gravel',
+      'other',
+    ]);
   });
 });

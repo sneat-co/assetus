@@ -1,0 +1,106 @@
+@if (digitalAssetType) {
+  <h1 class="ion-padding">New {{ digitalAssetTypeTitle }}</h1>
+} @else {
+  <h1 class="ion-padding">New digital asset</h1>
+}
+
+@if (!digitalAssetType) {
+  <ion-card>
+    <sneat-select-from-list
+      [(ngModel)]="digitalAssetType"
+      [isFilterable]="false"
+      title="Kind"
+      [items]="digitalAssetTypes"
+    />
+  </ion-card>
+}
+
+@if (digitalAssetType) {
+  <ion-card>
+    <ion-item>
+      <ion-input
+        label="Name"
+        labelPlacement="stacked"
+        [(ngModel)]="assetName"
+        [placeholder]="defaultName()"
+      />
+    </ion-item>
+    <ion-item>
+      <ion-input
+        label="Identifier"
+        labelPlacement="stacked"
+        [(ngModel)]="identifier"
+        placeholder="e.g. example.com, licence key"
+      />
+    </ion-item>
+    <ion-item>
+      <ion-input
+        label="Registrar / provider"
+        labelPlacement="stacked"
+        [(ngModel)]="registrar"
+      />
+    </ion-item>
+    <ion-item>
+      <ion-input
+        label="Renewal date"
+        labelPlacement="stacked"
+        readonly="true"
+        [value]="formatDate(renewalDate)"
+      />
+      <ion-buttons slot="end">
+        <ion-button fill="clear" id="open-renewal-date" aria-label="Pick renewal date">
+          <ion-icon icon="calendar" />
+        </ion-button>
+      </ion-buttons>
+      <ion-popover trigger="open-renewal-date" show-backdrop="false">
+        <ng-template>
+          <ion-datetime
+            #renewalDatePicker
+            presentation="date"
+            (ionChange)="onRenewalDatePicked(renewalDatePicker.value)"
+          />
+        </ng-template>
+      </ion-popover>
+    </ion-item>
+    <ion-item>
+      <ion-label>Auto-renew</ion-label>
+      <ion-toggle [(ngModel)]="autoRenew" slot="end" />
+    </ion-item>
+    <ion-item>
+      <ion-input
+        label="Renewal cost"
+        labelPlacement="stacked"
+        type="number"
+        [(ngModel)]="renewalCost"
+      />
+    </ion-item>
+    <ion-item>
+      <ion-select
+        label="Currency"
+        labelPlacement="stacked"
+        [(ngModel)]="renewalCurrency"
+      >
+        @for (currency of currencies; track currency) {
+          <ion-select-option [value]="currency">{{ currency }}</ion-select-option>
+        }
+      </ion-select>
+    </ion-item>
+  </ion-card>
+
+  <ion-button
+    color="primary"
+    size="large"
+    class="ion-margin"
+    expand="full"
+    [disabled]="!canSubmit || isSubmitting"
+    (click)="submitDigitalAssetForm()"
+  >
+    @if (isSubmitting) {
+      Adding digital asset...
+    } @else {
+      Add digital asset
+    }
+  </ion-button>
+}
+
+<div style="height: 300px"></div>

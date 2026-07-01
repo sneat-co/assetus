@@ -14,16 +14,20 @@
         <ion-label>Select asset kind</ion-label>
       </ion-item>
       <ion-list>
-        @for (c of categories; track c.id; let last = $last) {
-          <ion-item
-            [lines]="last ? 'none' : 'full'"
-            tappable="true"
-            (click)="selectCategory(c)"
-          >
-            <ion-radio slot="start" labelPlacement="end">
-              {{ c.title }}
-            </ion-radio>
-          </ion-item>
+        @for (group of groups; track group.title; let lastGroup = $last) {
+          <ion-item-divider>
+            <ion-label>{{ group.title }}</ion-label>
+          </ion-item-divider>
+          @for (c of group.categories; track c.id; let last = $last) {
+            <ion-item
+              [lines]="last && lastGroup ? 'none' : 'full'"
+              button="true"
+              (click)="selectCategory(c)"
+            >
+              <ion-icon slot="start" [name]="c.iconName" color="medium" />
+              <ion-label>{{ c.title }}</ion-label>
+            </ion-item>
+          }
         }
       </ion-list>
     </ion-card>
@@ -46,6 +50,15 @@
       }
       @case ("utility") {
         <assetus-asset-add-utility />
+      }
+      @case ("valuables") {
+        <assetus-asset-add-valuable />
+      }
+      @case ("digital_asset") {
+        <assetus-asset-add-digital-asset />
+      }
+      @case ("sports_equipment") {
+        <assetus-asset-add-sports-equipment />
       }
       @default {
         unknown category {{ category()?.id }}

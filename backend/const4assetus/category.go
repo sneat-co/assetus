@@ -41,6 +41,16 @@ const (
 	// CategoryDebt is retained from the legacy model as a first-class category
 	// value (debts/liabilities tracked alongside assets).
 	CategoryDebt Category = "debt"
+
+	// CategoryValuables is for jewelry, watches, art, and other appraised
+	// valuables/collectibles — high-value small items tracked by material and
+	// appraisal, not by make/model like electronics or vehicles.
+	CategoryValuables Category = "valuables"
+
+	// CategoryDigitalAsset is for domain names, software licences and other
+	// digital/online assets with a registrar and a renewal date — feeds
+	// renewals & ReQuoter the same way CategoryUtility does.
+	CategoryDigitalAsset Category = "digital_asset"
 )
 
 // Categories is the closed set of valid categories. It is the union of the MVP
@@ -62,6 +72,8 @@ var Categories = []Category{
 	CategoryDocument,
 	CategoryDebt,
 	CategoryUtility,
+	CategoryValuables,
+	CategoryDigitalAsset,
 }
 
 // IsValidCategory reports whether v is a member of the closed category set.

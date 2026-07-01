@@ -26,6 +26,9 @@ export const assetExtraTypeDocument: AssetExtraType = 'document';
 export const assetExtraTypeAppliance: AssetExtraType = 'appliance';
 export const assetExtraTypeElectronics: AssetExtraType = 'electronics';
 export const assetExtraTypeUtility: AssetExtraType = 'utility';
+export const assetExtraTypeValuable: AssetExtraType = 'valuable';
+export const assetExtraTypeDigitalAsset: AssetExtraType = 'digital_asset';
+export const assetExtraTypeSportsEquipment: AssetExtraType = 'sports_equipment';
 
 // --- Value objects ---
 
@@ -67,6 +70,10 @@ export interface IAssetVehicleExtra extends IWithMakeAndModel, IEngine {
   taxExpires?: string; // ISO 'YYYY-MM-DD'
   nextServiceDue?: string; // ISO 'YYYY-MM-DD'
   warrantyExpiresOn?: string; // ISO 'YYYY-MM-DD'
+  // lengthM/hullOrTailNumber are primarily used for boats/aircraft (regNumber/
+  // vin alone don't capture size or the hull/tail identifier).
+  lengthM?: number;
+  hullOrTailNumber?: string;
 }
 
 // --- Appliance extra (extras4assetus.AssetApplianceExtra) ---
@@ -106,6 +113,63 @@ export interface IAssetUtilityExtra {
   monthlyCost?: IMoney;
   renewalDate?: string; // ISO 'YYYY-MM-DD'
   contractEndsOn?: string; // ISO
+}
+
+// --- Valuable extra (extras4assetus.AssetValuableExtra) ---
+
+// IAssetValuableExtra mirrors extras4assetus.AssetValuableExtra. The kind
+// (jewelry/watch/art/collectible/antique) is carried by the asset's `type`,
+// not this extra.
+export interface IAssetValuableExtra {
+  material?: string;
+  appraisedValue?: IMoney;
+  appraisalDate?: string; // ISO 'YYYY-MM-DD'
+  certificateNumber?: string;
+  insuredValue?: IMoney;
+}
+
+// --- Digital asset extra (extras4assetus.AssetDigitalAssetExtra) ---
+
+// IAssetDigitalAssetExtra mirrors extras4assetus.AssetDigitalAssetExtra — a
+// domain name / software licence / other digital asset; renewalDate drives
+// renewals & the ReQuoter switch prompt, like IAssetUtilityExtra.
+export interface IAssetDigitalAssetExtra {
+  registrar?: string;
+  identifier?: string; // domain name / account handle / licence key
+  renewalDate?: string; // ISO 'YYYY-MM-DD'
+  autoRenew?: boolean;
+  renewalCost?: IMoney;
+}
+
+// --- Sports-equipment extra (extras4assetus.AssetSportsEquipmentExtra) ---
+
+// BicycleKind mirrors extras4assetus.BicycleKind — only meaningful when the
+// asset's `type` is 'bicycle'.
+export type BicycleKind =
+  | 'road'
+  | 'mountain'
+  | 'e_bike'
+  | 'kids'
+  | 'hybrid'
+  | 'gravel'
+  | 'other';
+
+export const bicycleKinds: readonly BicycleKind[] = [
+  'road',
+  'mountain',
+  'e_bike',
+  'kids',
+  'hybrid',
+  'gravel',
+  'other',
+];
+
+// IAssetSportsEquipmentExtra mirrors extras4assetus.AssetSportsEquipmentExtra.
+export interface IAssetSportsEquipmentExtra {
+  make?: string;
+  model?: string;
+  frameNumber?: string;
+  bicycleKind?: BicycleKind;
 }
 
 // --- Vehicle records (dbo4assetus.VehicleRecordDbo) ---
