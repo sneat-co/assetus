@@ -25,6 +25,7 @@ import {
   SpaceBaseComponent,
   SpaceComponentBaseParams,
 } from '@sneat/space-components';
+import { SpaceServiceModule } from '@sneat/space-services';
 import { ClassName } from '@sneat/ui';
 import { AssetCategory } from '@sneat/extension-assetus-contract';
 
@@ -40,6 +41,7 @@ interface INewAssetCategory {
 @Component({
   imports: [
     FormsModule,
+    SpaceServiceModule,
     AssetAddDocumentComponent,
     AssetAddVehicleComponent,
     AssetAddDwellingComponent,

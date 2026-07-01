@@ -15,11 +15,13 @@ export class AssetPossessionCardComponent {
   @Input() public asset?: IAssetContext;
   @Output() public readonly assetChange = new EventEmitter<IAssetContext>();
 
+  // No iconName: select-from-list renders the item's iconName as a start-icon
+  // on the selected value too, so a 'radio-button-off' here shows up as a stray
+  // radio circle next to the chosen possession.
   protected readonly possessionOptions: ISelectItem[] = AssetPossessions.map(
     (p) => ({
       id: p,
       title: p,
-      iconName: 'radio-button-off',
     }),
   );
 

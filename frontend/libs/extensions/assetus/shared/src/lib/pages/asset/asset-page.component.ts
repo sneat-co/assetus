@@ -18,7 +18,7 @@ import {
   SpaceComponentBaseParams,
 } from '@sneat/space-components';
 import { ClassName } from '@sneat/ui';
-import { Subscription } from 'rxjs';
+import { combineLatest, Subscription } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import {
   ASSET_SERVICE,
@@ -78,11 +78,19 @@ export class AssetPageComponent extends SpaceBaseComponent {
 
   constructor() {
     super();
-    this.route.paramMap.pipe(takeUntil(this.destroyed$)).subscribe((params) => {
-      const assetID = params.get('assetID') ?? undefined;
-      this.$assetID.set(assetID);
-      this.loadAsset(assetID);
-    });
+    // Load once BOTH the route param and the space context are ready. Keying off
+    // paramMap alone races the space on a cold navigation (e.g. the redirect
+    // straight after create), leaving loadAsset to bail on a missing space and
+    // never retry — a blank details page. spaceIDChanged$ gates that away.
+    combineLatest([this.route.paramMap, this.spaceIDChanged$])
+      .pipe(takeUntil(this.destroyed$))
+      .subscribe(([params, spaceID]) => {
+        const assetID = params.get('assetID') ?? undefined;
+        this.$assetID.set(assetID);
+        if (spaceID) {
+          this.loadAsset(assetID);
+        }
+      });
   }
 
   private labelFor(

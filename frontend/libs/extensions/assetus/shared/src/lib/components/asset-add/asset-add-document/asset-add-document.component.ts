@@ -256,9 +256,14 @@ export class AssetAddDocumentComponent extends AddAssetBaseComponent {
       // reading insuredAssetID still resolve an insurance policy's vehicle.
       insuredAssetID: isInsurance ? covered : undefined,
     };
+    // The backend requires a non-empty `name` for every category (see
+    // dto4assetus.CreateAssetRequest.Validate); the document form collects a
+    // free-text title, so mirror it into `name`.
+    const title = this.docTitle.trim() || this.defaultTitle();
     const request = {
       asset: {
-        title: this.docTitle.trim() || this.defaultTitle(),
+        name: title,
+        title,
         status: 'active',
         category: 'document',
         type: this.documentType,
