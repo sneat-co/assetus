@@ -85,14 +85,16 @@ make the harness real work.
    write to the Firestore emulator (so `watchAssets` reflects it) and `fulfill`
    the expected JSON. (This substitutes for running the Go backend + a TLS proxy;
    the create/delete **facades** are already covered by the API-layer e2e.)
-4. **Spec** (`apps/assetus-app-e2e/src/asset-crud.spec.ts`): data-driven over the
-   six types — open the new-asset wizard → pick the category → fill the form →
-   submit → assert redirect to the asset details page → assert it appears in the
-   space assets list → delete → assert it's gone.
+4. **Spec** (`apps/assetus-app-e2e/src/asset-crud.crud.spec.ts`): data-driven over
+   the six categories — a seeded-read test (all six seeded assets visible) plus a
+   `create → list → details → delete` lifecycle per category. Create uses the
+   list page's New-asset dialog; delete uses the asset edit page's "Delete
+   permanently".
 5. **CI** — a **separate, manual** workflow (`.github/workflows/e2e-crud.yml`,
    `workflow_dispatch`) that boots the emulators, seeds, and runs
-   `nx e2e assetus-app-e2e --grep @crud`. Kept off the default `ci.yml` e2e job
-   (which only serves the frontend) until it is green, so it never reddens `main`.
+   `playwright test -c playwright.crud.config.ts`. Kept off the default `ci.yml`
+   e2e job (whose default `playwright.config.ts` `testIgnore`s `**/*.crud.spec.ts`)
+   so it never reddens `main`.
 
 ## De-risking notes
 
