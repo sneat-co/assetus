@@ -17,13 +17,15 @@ export type AssetCategory =
   | 'sports_equipment'
   | 'tools'
   | 'electronics'
+  | 'appliances'
   | 'clothing'
   | 'vehicles'
   | 'camping_equipment'
   | 'other'
   | 'dwelling'
   | 'document'
-  | 'debt';
+  | 'debt'
+  | 'utility';
 
 export type AssetCondition =
   | 'new'
@@ -107,13 +109,57 @@ export type AssetDocumentType =
   | 'id_card'
   | 'driving_license'
   | 'insurance'
+  | 'home_insurance'
+  | 'life_insurance'
+  | 'warranty'
   | 'marriage_cert'
   | 'birth_cert';
+export type AssetElectronicsType =
+  | 'laptop'
+  | 'desktop'
+  | 'phone'
+  | 'tablet'
+  | 'camera'
+  | 'tv'
+  | 'monitor'
+  | 'console'
+  | 'audio'
+  | 'wearable'
+  | 'printer'
+  | 'networking'
+  | 'other_electronics';
+export type AssetApplianceType =
+  | 'boiler'
+  | 'washing_machine'
+  | 'dishwasher'
+  | 'fridge'
+  | 'freezer'
+  | 'oven'
+  | 'cooker'
+  | 'hvac'
+  | 'water_heater'
+  | 'dryer'
+  | 'microwave'
+  | 'vacuum'
+  | 'other_appliance';
+export type AssetUtilityType =
+  | 'electricity'
+  | 'gas'
+  | 'water'
+  | 'broadband'
+  | 'mobile'
+  | 'tv'
+  | 'streaming'
+  | 'waste'
+  | 'other_utility';
 export type AssetType =
   | AssetVehicleType
   | AssetDwellingType
   | AssetSportsEquipmentType
   | AssetDocumentType
+  | AssetElectronicsType
+  | AssetApplianceType
+  | AssetUtilityType
   | string;
 
 // EngineType mirrors backend const4assetus.EngineType ('' = unknown).
@@ -369,7 +415,13 @@ export interface IAssetDbo extends IAssetBrief, IWithSpaceIDs, IWithAssetSpaces 
 // (backend extras4assetus.AssetExtraType*). Defined here (the foundational dto
 // module) so IAssetDboBase can reference it without importing dto/extras.ts
 // (which itself imports from this module); dto/extras.ts re-exports it.
-export type AssetExtraType = 'vehicle' | 'dwelling' | 'document';
+export type AssetExtraType =
+  | 'vehicle'
+  | 'dwelling'
+  | 'document'
+  | 'appliance'
+  | 'electronics'
+  | 'utility';
 
 // IAssetExtra is the open per-category extra map (legacy
 // legacy mod-assetus-core IAssetExtra). The typed vehicle/dwelling/document
@@ -443,6 +495,7 @@ export const assetCategories: readonly AssetCategory[] = [
   'sports_equipment',
   'tools',
   'electronics',
+  'appliances',
   'clothing',
   'vehicles',
   'camping_equipment',
@@ -450,6 +503,7 @@ export const assetCategories: readonly AssetCategory[] = [
   'dwelling',
   'document',
   'debt',
+  'utility',
 ];
 
 export const assetConditions: readonly AssetCondition[] = [

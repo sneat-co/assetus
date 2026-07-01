@@ -145,6 +145,7 @@ describe('enum unions admit every backend value', () => {
       'sports_equipment',
       'tools',
       'electronics',
+      'appliances',
       'clothing',
       'vehicles',
       'camping_equipment',
@@ -152,6 +153,7 @@ describe('enum unions admit every backend value', () => {
       'dwelling',
       'document',
       'debt',
+      'utility',
     ];
     expect(assetCategories).toEqual(cats);
   });

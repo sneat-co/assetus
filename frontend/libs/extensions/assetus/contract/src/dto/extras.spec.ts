@@ -147,14 +147,29 @@ describe('IAssetDocumentExtra', () => {
     expect(schema?.fields?.members?.max).toBe(1);
   });
 
+  it('warranty requires validity, home_insurance requires number + validity, life_insurance requires only number', () => {
+    expect(docTypeSchema('warranty')?.fields?.validTill?.required).toBe(true);
+    expect(docTypeSchema('home_insurance')?.fields?.number?.required).toBe(true);
+    expect(docTypeSchema('home_insurance')?.fields?.validTill?.required).toBe(
+      true,
+    );
+    expect(docTypeSchema('life_insurance')?.fields?.number?.required).toBe(true);
+    expect(
+      docTypeSchema('life_insurance')?.fields?.validTill?.required,
+    ).toBeFalsy();
+  });
+
   it('covers the backend AssetDocumentType taxonomy', () => {
     expect(Object.keys(standardDocTypesByID).sort()).toEqual([
       'birth_cert',
       'driving_license',
+      'home_insurance',
       'insurance',
+      'life_insurance',
       'marriage_cert',
       'other',
       'passport',
+      'warranty',
     ]);
   });
 
