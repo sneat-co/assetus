@@ -69,7 +69,8 @@ async function signUpUser(email) {
 const now = '2026-01-01T00:00:00Z';
 
 // One asset per type, with the fields the app read-model + renewals expect.
-export const seedAssets = (uid) => [
+// (uid isn't needed to build the asset bodies; seed() stamps created/updatedBy.)
+export const seedAssets = () => [
   {
     id: 'a-vehicle', name: 'Test Car', category: 'vehicles', type: 'car',
     status: 'active', visibility: 'family', extraType: 'vehicle',
@@ -118,7 +119,7 @@ export async function seed() {
     updatedBy: uid,
   });
 
-  for (const a of seedAssets(uid)) {
+  for (const a of seedAssets()) {
     const { id, ...dbo } = a;
     await writeDoc(`spaces/${SPACE_ID}/ext/assetus/assets/${id}`, {
       ...dbo,
@@ -133,9 +134,30 @@ export async function seed() {
 }
 
 // Run directly: `node src/support/seed.mjs`
+// When SEED_STATE_OUT is set, write the full seeded state (incl. tokens) there
+// so a Playwright global-setup can spawn this and read the result (avoids
+// importing this ESM module from the TS test project).
 if (import.meta.url === `file://${process.argv[1]}`) {
   seed()
-    .then((r) => {
+    .then(async (r) => {
+      const out = process.env.SEED_STATE_OUT;
+      if (out) {
+        const { writeFile } = await import('node:fs/promises');
+        await writeFile(
+          out,
+          JSON.stringify(
+            {
+              uid: r.uid,
+              email: TEST_EMAIL,
+              idToken: r.idToken,
+              refreshToken: r.refreshToken,
+              spaceID: r.spaceID,
+            },
+            null,
+            2,
+          ),
+        );
+      }
       console.log('✅ seeded', JSON.stringify({ uid: r.uid, spaceID: r.spaceID }));
     })
     .catch((e) => {

@@ -1,0 +1,58 @@
+name: E2E CRUD (emulators)
+
+# Authenticated, emulator-backed browser CRUD e2e for every asset category
+# (create → list → details → delete). Runs SEPARATELY from the default e2e job
+# in ci.yml (the unauthenticated smoke) so it never reddens the required CI while
+# it stabilises. Manual (workflow_dispatch) on purpose.
+#
+# It boots the Firebase auth + firestore emulators (firebase emulators:exec),
+# seeds a user + space + one asset per type, then drives the real app UI. The
+# app is served by Playwright's own webServer (nx serve); create/delete backend
+# POSTs are intercepted and applied to the Firestore emulator. See
+# frontend/apps/assetus-app-e2e/playwright.crud.config.ts and
+# docs/e2e-crud-harness.md.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e-crud:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup pnpm + Node
+        uses: sneat-co/cicd/actions/setup-pnpm-node@main
+        with:
+          working-directory: frontend
+
+      - name: Setup Java (Firestore emulator)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Install Playwright browsers (chromium)
+        working-directory: frontend
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run CRUD e2e under emulators
+        working-directory: frontend/apps/assetus-app-e2e
+        run: |
+          pnpm exec firebase emulators:exec \
+            --only auth,firestore \
+            --project demo-local-sneat-app \
+            "pnpm exec playwright test -c playwright.crud.config.ts --project=chromium --reporter=list"
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-crud-report
+          path: frontend/dist/.playwright/apps/assetus-app-e2e
+          retention-days: 7
