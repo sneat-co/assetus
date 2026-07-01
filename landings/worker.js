@@ -15,6 +15,13 @@
 // must stay an application route.
 const RESERVED_LOCALES = ['en'];
 
+// Firebase Auth serves its sign-in handler + helpers under /__/ (e.g.
+// /__/auth/handler, /__/auth/iframe, /__/firebase/init.json). The app keeps
+// authDomain = the current origin (assetus.app) for same-origin sign-in, but
+// assetus.app is served by this Worker, not Firebase Hosting — so reverse-proxy
+// /__/ to the project's Firebase Hosting origin, which serves the real handler.
+const FIREBASE_HOSTING_HOST = 'sneat-eur3-1.firebaseapp.com';
+
 function isReservedPublicPath(pathname) {
   let p = pathname || '/';
   if (p.length > 1 && p.endsWith('/')) p = p.replace(/\/+$/, '') || '/';
@@ -33,6 +40,26 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const p = url.pathname;
+
+    // Firebase Auth handler + helpers (/__/*) -> reverse-proxy to Firebase
+    // Hosting, which serves them. Keeps sign-in same-origin on assetus.app.
+    if (p === '/__' || p.startsWith('/__/')) {
+      const upstream = new URL(url);
+      upstream.protocol = 'https:';
+      upstream.hostname = FIREBASE_HOSTING_HOST;
+      upstream.port = '';
+      const headers = new Headers(request.headers);
+      headers.delete('host'); // let fetch set Host from the upstream URL
+      return fetch(upstream.toString(), {
+        method: request.method,
+        headers,
+        body:
+          request.method === 'GET' || request.method === 'HEAD'
+            ? undefined
+            : request.body,
+        redirect: 'manual',
+      });
+    }
 
     // Legacy /pwa/* backward compatibility -> root-mounted route (permanent).
     if (p === '/pwa' || p.startsWith('/pwa/')) {
