@@ -5,6 +5,13 @@ consented-view layer) reads the artefacts Assetus owns to assemble a **car
 re-quote**. Assetus is the *source of truth*; ReQuoter reads, it never writes
 Assetus's records.
 
+> **Requires `github.com/sneat-co/assetus/backend` `v0.2.0`+** (tag
+> `backend/v0.2.0`) — the `insurance` document type, `AssetDocumentExtra.InsuredAssetID`
+> and the read endpoints below were added after `v0.1.0`. Depend on the published
+> version (`go get github.com/sneat-co/assetus/backend@v0.2.0`), not a local
+> `replace`. Cut new backend releases with the **Release backend module** workflow
+> (`.github/workflows/release-backend.yml`).
+
 ## The car-re-quote artefacts
 
 A car re-quote needs three Assetus artefacts, all stored as **assets** under

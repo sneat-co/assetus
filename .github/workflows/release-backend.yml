@@ -1,0 +1,96 @@
+name: Release backend module
+
+# Manually cut a new `github.com/sneat-co/assetus/backend` release by tagging
+# `backend/vX.Y.Z` on `main`. There is no auto-release; run this from the Actions
+# tab (or `gh workflow run release-backend.yml -f bump=minor`) when the backend
+# API changes and a consumer (e.g. ReQuoter) needs a published version instead of
+# a local `replace`. Go resolves the sub-directory module via the `backend/vX.Y.Z`
+# tag; consumers request it as `@vX.Y.Z`.
+
+on:
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: "Semver bump (ignored if 'version' is set)"
+        type: choice
+        options: [patch, minor, major]
+        default: minor
+      version:
+        description: "Explicit version like 0.2.1 (optional; overrides 'bump')"
+        type: string
+        default: ""
+
+permissions:
+  contents: write # create tags + releases
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (full history + tags)
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Ensure running on main
+        run: |
+          test "${{ github.ref }}" = "refs/heads/main" \
+            || { echo "::error::Release only from main (got ${{ github.ref }})"; exit 1; }
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+
+      - name: Verify backend builds and tests
+        working-directory: backend
+        run: |
+          go build ./...
+          go vet ./...
+          go test ./...
+
+      - name: Compute next version
+        id: ver
+        run: |
+          set -euo pipefail
+          input="${{ inputs.version }}"
+          if [ -n "$input" ]; then
+            v="${input#v}"
+          else
+            latest="$(git tag -l 'backend/v*' | sed 's#backend/v##' | sort -V | tail -1)"
+            latest="${latest:-0.0.0}"
+            IFS=. read -r MA MI PA <<< "$latest"
+            case "${{ inputs.bump }}" in
+              major) MA=$((MA + 1)); MI=0; PA=0 ;;
+              minor) MI=$((MI + 1)); PA=0 ;;
+              patch) PA=$((PA + 1)) ;;
+            esac
+            v="$MA.$MI.$PA"
+          fi
+          if ! printf '%s' "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Computed version '$v' is not X.Y.Z"; exit 1
+          fi
+          echo "tag=backend/v$v" >> "$GITHUB_OUTPUT"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "Releasing backend/v$v"
+
+      - name: Fail if tag already exists
+        run: |
+          if git rev-parse -q --verify "refs/tags/${{ steps.ver.outputs.tag }}" >/dev/null; then
+            echo "::error::Tag ${{ steps.ver.outputs.tag }} already exists"; exit 1
+          fi
+
+      - name: Create and push tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "${{ steps.ver.outputs.tag }}" -m "assetus/backend v${{ steps.ver.outputs.version }}"
+          git push origin "${{ steps.ver.outputs.tag }}"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${{ steps.ver.outputs.tag }}" \
+            --title "assetus/backend v${{ steps.ver.outputs.version }}" \
+            --generate-notes
