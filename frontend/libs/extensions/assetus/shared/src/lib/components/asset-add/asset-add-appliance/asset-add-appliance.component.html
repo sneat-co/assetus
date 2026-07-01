@@ -1,0 +1,105 @@
+@if (applianceType) {
+  <h1 class="ion-padding">New {{ applianceTypeTitle }}</h1>
+} @else {
+  <h1 class="ion-padding">New appliance</h1>
+}
+
+@if (!applianceType) {
+  <ion-card>
+    <sneat-select-from-list
+      [(ngModel)]="applianceType"
+      [isFilterable]="false"
+      title="Appliance type"
+      [items]="applianceTypes"
+    />
+  </ion-card>
+}
+
+@if (applianceType) {
+  <ion-card>
+    <ion-item>
+      <ion-input
+        label="Name"
+        labelPlacement="stacked"
+        [(ngModel)]="assetName"
+        [placeholder]="defaultName()"
+      />
+    </ion-item>
+    <ion-item>
+      <ion-input label="Make" labelPlacement="stacked" [(ngModel)]="make" />
+    </ion-item>
+    <ion-item>
+      <ion-input label="Model" labelPlacement="stacked" [(ngModel)]="model" />
+    </ion-item>
+    <ion-item>
+      <ion-input
+        label="Serial number"
+        labelPlacement="stacked"
+        [(ngModel)]="serialNumber"
+      />
+    </ion-item>
+
+    <ion-item>
+      <ion-input
+        label="Warranty expires"
+        labelPlacement="stacked"
+        readonly="true"
+        [value]="formatDate(warrantyExpiresOn)"
+      />
+      <ion-buttons slot="end">
+        <ion-button fill="clear" id="open-warranty">
+          <ion-icon icon="calendar" />
+        </ion-button>
+      </ion-buttons>
+      <ion-popover trigger="open-warranty" show-backdrop="false">
+        <ng-template>
+          <ion-datetime
+            #warrantyPicker
+            presentation="date"
+            (ionChange)="onDatePicked('warrantyExpiresOn', warrantyPicker.value)"
+          />
+        </ng-template>
+      </ion-popover>
+    </ion-item>
+
+    <ion-item>
+      <ion-input
+        label="Next service due"
+        labelPlacement="stacked"
+        readonly="true"
+        [value]="formatDate(nextServiceDue)"
+      />
+      <ion-buttons slot="end">
+        <ion-button fill="clear" id="open-service">
+          <ion-icon icon="calendar" />
+        </ion-button>
+      </ion-buttons>
+      <ion-popover trigger="open-service" show-backdrop="false">
+        <ng-template>
+          <ion-datetime
+            #servicePicker
+            presentation="date"
+            (ionChange)="onDatePicked('nextServiceDue', servicePicker.value)"
+          />
+        </ng-template>
+      </ion-popover>
+    </ion-item>
+  </ion-card>
+
+  <ion-button
+    color="primary"
+    size="large"
+    class="ion-margin"
+    expand="full"
+    [disabled]="!canSubmit || isSubmitting"
+    (click)="submitApplianceForm()"
+  >
+    @if (isSubmitting) {
+      Adding appliance...
+    } @else {
+      Add appliance
+    }
+  </ion-button>
+}
+
+<div style="height: 300px"></div>

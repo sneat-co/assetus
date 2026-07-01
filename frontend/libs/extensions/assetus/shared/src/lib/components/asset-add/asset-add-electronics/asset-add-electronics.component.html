@@ -1,0 +1,93 @@
+@if (electronicsType) {
+  <h1 class="ion-padding">New {{ electronicsTypeTitle }}</h1>
+} @else {
+  <h1 class="ion-padding">New device</h1>
+}
+
+@if (!electronicsType) {
+  <ion-card>
+    <sneat-select-from-list
+      [(ngModel)]="electronicsType"
+      [isFilterable]="false"
+      title="Device type"
+      [items]="electronicsTypes"
+    />
+  </ion-card>
+}
+
+@if (electronicsType) {
+  <ion-card>
+    <ion-item>
+      <ion-input
+        label="Name"
+        labelPlacement="stacked"
+        [(ngModel)]="assetName"
+        [placeholder]="defaultName()"
+      />
+    </ion-item>
+    <ion-item>
+      <ion-input label="Make" labelPlacement="stacked" [(ngModel)]="make" />
+    </ion-item>
+    <ion-item>
+      <ion-input label="Model" labelPlacement="stacked" [(ngModel)]="model" />
+    </ion-item>
+    <ion-item>
+      <ion-input
+        label="Serial number"
+        labelPlacement="stacked"
+        [(ngModel)]="serialNumber"
+      />
+    </ion-item>
+    <ion-item>
+      <ion-input label="IMEI" labelPlacement="stacked" [(ngModel)]="imei" />
+    </ion-item>
+    <ion-item>
+      <ion-input
+        label="Storage"
+        labelPlacement="stacked"
+        [(ngModel)]="storageCapacity"
+        placeholder="e.g. 512GB"
+      />
+    </ion-item>
+
+    <ion-item>
+      <ion-input
+        label="Warranty expires"
+        labelPlacement="stacked"
+        readonly="true"
+        [value]="formatDate(warrantyExpiresOn)"
+      />
+      <ion-buttons slot="end">
+        <ion-button fill="clear" id="open-warranty-el">
+          <ion-icon icon="calendar" />
+        </ion-button>
+      </ion-buttons>
+      <ion-popover trigger="open-warranty-el" show-backdrop="false">
+        <ng-template>
+          <ion-datetime
+            #warrantyPicker
+            presentation="date"
+            (ionChange)="onWarrantyPicked(warrantyPicker.value)"
+          />
+        </ng-template>
+      </ion-popover>
+    </ion-item>
+  </ion-card>
+
+  <ion-button
+    color="primary"
+    size="large"
+    class="ion-margin"
+    expand="full"
+    [disabled]="!canSubmit || isSubmitting"
+    (click)="submitElectronicsForm()"
+  >
+    @if (isSubmitting) {
+      Adding device...
+    } @else {
+      Add device
+    }
+  </ion-button>
+}
+
+<div style="height: 300px"></div>
