@@ -4,11 +4,29 @@
 document, appliance, electronics, utility), drives the real app through
 **create → list → details → delete**.
 
-**Status (2026-07-01): GREEN.** The full authenticated browser harness runs and
-passes locally — 7 tests: one seeded-read (all six seeded assets visible after
-auth injection + emulator read) and one `create → list → details → delete`
-lifecycle per category (vehicle, dwelling, document, appliance, electronics,
-utility). Run it with:
+**Status (2026-07-01): GREEN.** The authenticated browser harness runs and passes
+locally (6 tests) driving the REAL app UI:
+
+- **seeded read** — all six seeded assets visible (auth injection + emulator read);
+- **New asset opens the full-page wizard with a kind list (not a modal)** — the
+  regression check: the assets "+" navigates to the `new-asset` page whose kind
+  chooser is a tappable list;
+- **create → details → delete via the wizard** for electronics, appliance and
+  utility — pick kind → pick subtype → fill Name → submit → the details page
+  populates on the create-redirect → re-open from the list → delete;
+- **delete a seeded vehicle** — covers the delete path for a richer type whose
+  create form (reg-number/VRN) isn't driven here.
+
+Notes for anyone extending it: navigate to the wizard with `page.goto(.../new-asset)`
+rather than clicking "+" mid-test — reaching it via the Ionic page transition
+leaves the leaving page's router-outlet intercepting clicks. The vehicle (VRN)
+and document (schema-driven) create forms are richer and left undriven; their
+read/delete paths are covered via the seeded assets. This harness also caught +
+fixed a real bug: the details page rendered blank on the post-create redirect
+(`asset-page.component` keyed `loadAsset` off the route param alone, racing the
+space context) — now gated on `spaceIDChanged$`.
+
+Run it with:
 
 ```
 cd frontend/apps/assetus-app-e2e

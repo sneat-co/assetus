@@ -67,54 +67,64 @@ export class AssetAddVehicleComponent
   protected nextServiceDue = ''; // ISO date string 'YYYY-MM-DD'
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['space'] && this.space) {
-      const a: IAssetVehicleContext = this.vehicleAsset ?? ({
-        id: '',
-        space: this.space ?? { id: '' },
-        dbo: {
-          status: 'draft',
-          category: 'vehicles',
-          extraType: 'vehicle',
-          extra: {
-            make: '',
-            model: '',
-            engineFuel: FuelTypes.unknown,
-            engineType: EngineTypes.unknown,
-          },
-          type: this.vehicleType,
-          possession: 'owning',
-          createdAt: new Date().toISOString() as unknown as timestamp,
-          createdBy: '-',
-          updatedAt: new Date().toISOString() as unknown as timestamp,
-          updatedBy: '-',
-        },
-      } as unknown as IAssetVehicleContext);
-      this.vehicleAsset = { ...a, space: this.space };
+    if (changes['space'] && this.space && !this.vehicleAsset) {
+      this.vehicleAsset = this.newVehicleAsset();
     }
+  }
+
+  // Build a fresh draft vehicle asset. `space` is provided by the base component
+  // (SpaceComponentBaseParams), not necessarily as an @Input, so this must not
+  // depend on an @Input `space` change having fired.
+  private newVehicleAsset(): IAssetVehicleContext {
+    return {
+      id: '',
+      space: this.space ?? { id: '' },
+      dbo: {
+        status: 'draft',
+        category: 'vehicles',
+        extraType: 'vehicle',
+        extra: {
+          make: '',
+          model: '',
+          engineFuel: FuelTypes.unknown,
+          engineType: EngineTypes.unknown,
+        },
+        type: this.vehicleType,
+        possession: 'owning',
+        createdAt: new Date().toISOString() as unknown as timestamp,
+        createdBy: '-',
+        updatedAt: new Date().toISOString() as unknown as timestamp,
+        updatedBy: '-',
+      },
+    } as unknown as IAssetVehicleContext;
   }
 
   protected onAssetChanged(asset: IAssetContext): void {
     this.vehicleAsset = asset as IAssetVehicleContext;
   }
 
+  // Called when the user picks the vehicle type. Creates the draft asset if it
+  // doesn't exist yet (the new-asset wizard renders this component without a
+  // bound [space], so ngOnChanges' space-change path never fires) and applies
+  // the chosen type with a fresh extra.
   onVehicleTypeChanged(): void {
-    if (this.vehicleAsset?.dbo) {
-      this.vehicleAsset = {
-        ...this.vehicleAsset,
-        dbo: {
-          ...this.vehicleAsset.dbo,
-          type: this.vehicleType,
-          extraType: 'vehicle',
-          extra: {
-            make: '',
-            model: '',
-            regNumber: '',
-            engineType: '',
-            engineFuel: '',
-          },
-        } as unknown as IAssetVehicleContext['dbo'],
-      };
-    }
+    const base = this.vehicleAsset ?? this.newVehicleAsset();
+    this.vehicleAsset = {
+      ...base,
+      space: this.space ?? base.space,
+      dbo: {
+        ...base.dbo,
+        type: this.vehicleType,
+        extraType: 'vehicle',
+        extra: {
+          make: '',
+          model: '',
+          regNumber: '',
+          engineType: '',
+          engineFuel: '',
+        },
+      } as unknown as IAssetVehicleContext['dbo'],
+    };
   }
 
   formatDate(value?: string | string[] | null): string {
@@ -135,12 +145,21 @@ export class AssetAddVehicleComponent
       throw new Error('no asset');
     }
     this.isSubmitting = true;
+    // The backend requires a non-empty name, but the vehicle form collects
+    // make/model/reg-number rather than a free-text name — derive one.
+    const extra = assetDto.extra as IAssetVehicleExtra | undefined;
+    const name =
+      [extra?.make, extra?.model].filter(Boolean).join(' ').trim() ||
+      extra?.regNumber ||
+      this.vehicleTypes.find((t) => t.id === this.vehicleType)?.title ||
+      'Vehicle';
     let request: {
       asset: IAssetDboBase<'vehicle', IAssetVehicleExtra & IAssetExtra>;
       spaceID: string;
     } = {
       asset: {
         ...assetDto,
+        name,
         status: 'active',
         category: 'vehicles',
       } as unknown as IAssetDboBase<'vehicle', IAssetVehicleExtra & IAssetExtra>,

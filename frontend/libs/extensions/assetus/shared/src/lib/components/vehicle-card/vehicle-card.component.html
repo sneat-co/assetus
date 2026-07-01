@@ -1,9 +1,8 @@
 <ion-card>
   <ion-list>
-    <sneat-country-selector
-      [countryID]="vehicleAsset?.dbo?.countryID"
-      [readonly]="!!vehicleAsset?.dbo?.countryID"
-      [defaultCountryID]="space?.dbo?.countryID"
+    <sneat-country-input
+      mode="list"
+      [countryID]="vehicleAsset?.dbo?.countryID || ''"
       label="Country of registration"
       (countryIDChange)="countryChanged($event)"
     />

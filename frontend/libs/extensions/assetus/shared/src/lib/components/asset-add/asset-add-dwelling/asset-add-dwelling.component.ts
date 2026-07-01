@@ -50,39 +50,50 @@ export class AssetAddDwellingComponent
   ];
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['space'] && this.space) {
-      this.dwellingAsset = this.dwellingAsset ?? ({
-        id: '',
-        space: this.space ?? { id: '' },
-        dbo: {
-          status: 'draft',
-          category: 'dwelling',
-          extraType: 'dwelling',
-          extra: {
-            rent_price: { value: 0, currency: 'USD' },
-          },
-          type: this.dwellingType,
-          title: 'My dwelling',
-          possession: 'owning',
-          createdAt: new Date().toISOString() as unknown as timestamp,
-          createdBy: '-',
-          updatedAt: new Date().toISOString() as unknown as timestamp,
-          updatedBy: '-',
-        },
-      } as unknown as IAssetDwellingContext);
+    if (changes['space'] && this.space && !this.dwellingAsset) {
+      this.dwellingAsset = this.newDwellingAsset();
     }
   }
 
-  protected onDwellingTypeChanged(): void {
-    if (this.dwellingAsset?.dbo) {
-      this.dwellingAsset = {
-        ...this.dwellingAsset,
-        dbo: {
-          ...this.dwellingAsset.dbo,
-          type: this.dwellingType,
+  // Build a fresh draft dwelling asset. `space` comes from the base component
+  // (SpaceComponentBaseParams), not necessarily as an @Input, so this must not
+  // depend on an @Input `space` change having fired.
+  private newDwellingAsset(): IAssetDwellingContext {
+    return {
+      id: '',
+      space: this.space ?? { id: '' },
+      dbo: {
+        status: 'draft',
+        category: 'dwelling',
+        extraType: 'dwelling',
+        extra: {
+          rent_price: { value: 0, currency: 'USD' },
         },
-      };
-    }
+        type: this.dwellingType,
+        title: 'My dwelling',
+        possession: 'owning',
+        createdAt: new Date().toISOString() as unknown as timestamp,
+        createdBy: '-',
+        updatedAt: new Date().toISOString() as unknown as timestamp,
+        updatedBy: '-',
+      },
+    } as unknown as IAssetDwellingContext;
+  }
+
+  // Called when the user picks the dwelling type. Creates the draft asset if it
+  // doesn't exist yet (the new-asset wizard renders this component without a
+  // bound [space], so ngOnChanges' space-change path never fires) and applies
+  // the chosen type.
+  protected onDwellingTypeChanged(): void {
+    const base = this.dwellingAsset ?? this.newDwellingAsset();
+    this.dwellingAsset = {
+      ...base,
+      space: this.space ?? base.space,
+      dbo: {
+        ...base.dbo,
+        type: this.dwellingType,
+      } as unknown as IAssetDwellingContext['dbo'],
+    };
   }
 
   protected onAssetChanged(asset: IAssetContext): void {

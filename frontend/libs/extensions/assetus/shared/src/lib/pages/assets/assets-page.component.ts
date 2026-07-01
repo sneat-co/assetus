@@ -16,7 +16,6 @@ import {
   IonSegmentButton,
   IonTitle,
   IonToolbar,
-  ModalController,
 } from '@ionic/angular/standalone';
 import { ContactusServicesModule } from '@sneat/extension-contactus-internal';
 import { SpaceServiceModule } from '@sneat/space-services';
@@ -32,7 +31,6 @@ import {
   IAssetDbo,
   IAssetService,
 } from '@sneat/extension-assetus-contract';
-import { NewAssetDialogComponent } from './new-asset-dialog.component';
 
 interface IAssetRow {
   id: string;
@@ -74,7 +72,6 @@ type AssetsFilter = 'active' | 'archived';
 })
 export class AssetsPageComponent extends SpaceBaseComponent {
   private readonly assetService: IAssetService = inject(ASSET_SERVICE);
-  private readonly modalCtrl = inject(ModalController);
 
   protected readonly $assets = signal<IAssetRow[]>([]);
   protected readonly $filter = signal<AssetsFilter>('active');
@@ -124,18 +121,13 @@ export class AssetsPageComponent extends SpaceBaseComponent {
     }).catch(this.errorLogger.logErrorHandler('Failed to navigate to asset'));
   }
 
-  protected async newAsset(): Promise<void> {
-    if (!this.space) {
-      return;
-    }
-    const modal = await this.modalCtrl.create({
-      component: NewAssetDialogComponent,
-      componentProps: {
-        spaceID: this.space.id,
-        spaceType: this.space.type,
-      },
-    });
-    await modal.present();
-    await modal.onDidDismiss();
+  // Open the full-page "New asset" wizard (kind chooser → specialized form),
+  // NOT a modal: the flow needs room for rich, type-specific forms (e.g. the
+  // vehicle form's reg-number/VRN lookup) and may grow into a multi-step wizard.
+  // Mirrors real-estates-page.goNew().
+  protected newAsset(): void {
+    this.navigateForwardToSpacePage('new-asset').catch(
+      this.errorLogger.logErrorHandler('Failed to navigate to new asset page'),
+    );
   }
 }

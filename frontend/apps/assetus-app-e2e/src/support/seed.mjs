@@ -53,15 +53,32 @@ async function writeDoc(path, obj) {
   return res.json();
 }
 
-async function signUpUser(email) {
-  const url = `http://${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signUp?key=fake-api-key`;
+const PASSWORD = 'e2e-password';
+
+async function authCall(endpoint, email) {
+  const url = `http://${AUTH}/identitytoolkit.googleapis.com/v1/accounts:${endpoint}?key=fake-api-key`;
   const res = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password: 'e2e-password', returnSecureToken: true }),
+    body: JSON.stringify({ email, password: PASSWORD, returnSecureToken: true }),
   });
+  return res;
+}
+
+// Idempotent: create the test user, or (if it already exists in a re-used
+// emulator) sign in to get fresh tokens.
+async function signUpUser(email) {
+  let res = await authCall('signUp', email);
   if (!res.ok) {
-    throw new Error(`signUp → ${res.status}: ${await res.text()}`);
+    const text = await res.text();
+    if (text.includes('EMAIL_EXISTS')) {
+      res = await authCall('signInWithPassword', email);
+      if (!res.ok) {
+        throw new Error(`signIn → ${res.status}: ${await res.text()}`);
+      }
+    } else {
+      throw new Error(`signUp → ${res.status}: ${text}`);
+    }
   }
   return res.json(); // { localId, idToken, refreshToken, email, ... }
 }

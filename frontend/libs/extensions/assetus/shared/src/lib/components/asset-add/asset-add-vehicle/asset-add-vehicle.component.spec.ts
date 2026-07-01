@@ -59,10 +59,14 @@ describe('AssetAddVehicleComponent', () => {
     ).toBe('car');
   });
 
-  it('onVehicleTypeChanged is a no-op when there is no asset dbo', () => {
-    component.vehicleAsset = undefined;
-    expect(() => component.onVehicleTypeChanged()).not.toThrow();
-    expect(component.vehicleAsset).toBeUndefined();
+  it('onVehicleTypeChanged creates a draft asset when none exists yet', () => {
+    // Fresh component: no vehicleAsset bound (the wizard renders it without a
+    // [space] binding, so ngOnChanges never seeds the draft). Picking a type
+    // must create the draft.
+    (component as unknown as { vehicleType: string }).vehicleType = 'car';
+    component.onVehicleTypeChanged();
+    expect(component.vehicleAsset?.dbo?.type).toBe('car');
+    expect(component.vehicleAsset?.dbo?.category).toBe('vehicles');
   });
 
   it('onAssetChanged replaces the current vehicle asset', () => {

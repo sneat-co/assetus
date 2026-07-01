@@ -14,11 +14,11 @@ import {
   IonLabel,
   IonList,
 } from '@ionic/angular/standalone';
-import { CountrySelectorComponent } from '@sneat/components';
 import { carMakes } from '@sneat/extension-assetus-contract';
 import { IAssetContext, IAssetVehicleContext } from '@sneat/extension-assetus-contract';
 import { IAssetVehicleExtra } from '@sneat/extension-assetus-contract';
 import { ISpaceContext } from '@sneat/space-models';
+import { CountryInputComponent } from '@sneat/components';
 import { AssetPossessionCardComponent } from '../asset-possession-card/asset-possession-card.component';
 import { AssetRegNumberInputComponent } from '../asset-reg-number-input/asset-reg-number-input.component';
 import { MakeModelCardComponent } from '../make-model-card/make-model-card.component';
@@ -31,7 +31,7 @@ import { VehicleEngineComponent } from '../vehicle-engine/vehicle-engine.compone
   imports: [
     FormsModule,
     ReactiveFormsModule,
-    CountrySelectorComponent,
+    CountryInputComponent,
     MakeModelCardComponent,
     AssetPossessionCardComponent,
     VehicleEngineComponent,
