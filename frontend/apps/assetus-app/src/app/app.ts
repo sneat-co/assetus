@@ -29,7 +29,7 @@ import { filter, map } from 'rxjs';
         <ion-menu menuId="mainMenu" contentId="main" #menu>
           <ion-header>
             <ion-toolbar color="light">
-              <ion-title [routerLink]="'/'" tappable (click)="menu.close()">
+              <ion-title [routerLink]="'/assets'" tappable (click)="menu.close()">
                 Assetus.app
               </ion-title>
             </ion-toolbar>

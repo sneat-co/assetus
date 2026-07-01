@@ -1,20 +1,35 @@
 import { Route } from '@angular/router';
 import { AuthGuard } from '@angular/fire/auth-guard';
 import { redirectToLoginIfNotSignedIn } from '@sneat/auth-core';
+import { spaceAssetsRedirectGuard } from './space-assets-redirect.guard';
 
 export const appRoutes: Route[] = [
   {
-    // Authenticated landing: lists the user's spaces. Unauthenticated visitors
-    // are redirected to /login by the auth guard. Replaces the previous
-    // redirectTo:'login', which bounced signed-in users back to the login page.
+    // The app is mounted at the site root, but `/` itself is served by the
+    // marketing landing (see landings/worker.js). So the app's home lives at a
+    // real path — `/assets` — giving it a stable, reloadable URL. `''` (reached
+    // e.g. by @sneat/auth-ui's post-login navigateRoot('/')) redirects there
+    // client-side, so signed-in users land on /assets and refreshing stays in
+    // the app instead of falling back to the landing.
     path: '',
     pathMatch: 'full',
+    redirectTo: 'assets',
+  },
+  {
+    // The app "home". Unauthenticated visitors -> /login (AuthGuard). Signed-in
+    // visitors are redirected to their active space's assets (or their family
+    // space's assets) by spaceAssetsRedirectGuard; the spaces-list component
+    // here only renders as a fallback for users with no space yet.
+    path: 'assets',
     loadComponent: () =>
       import('./home/assetus-home-page.component').then(
         (m) => m.AssetusHomePageComponent,
       ),
-    canActivate: [AuthGuard],
-    data: { authGuardPipe: () => redirectToLoginIfNotSignedIn },
+    canActivate: [AuthGuard, spaceAssetsRedirectGuard],
+    data: {
+      title: 'My assets',
+      authGuardPipe: () => redirectToLoginIfNotSignedIn,
+    },
   },
   {
     // Space-scoped routes host the assetus pages, mirroring sneat-app's
