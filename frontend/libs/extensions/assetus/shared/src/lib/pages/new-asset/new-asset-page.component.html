@@ -38,6 +38,15 @@
       @case ("document") {
         <assetus-asset-add-document />
       }
+      @case ("appliances") {
+        <assetus-asset-add-appliance />
+      }
+      @case ("electronics") {
+        <assetus-asset-add-electronics />
+      }
+      @case ("utility") {
+        <assetus-asset-add-utility />
+      }
       @default {
         unknown category {{ category()?.id }}
       }

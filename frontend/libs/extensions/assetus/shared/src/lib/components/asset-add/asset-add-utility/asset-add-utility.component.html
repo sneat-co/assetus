@@ -1,0 +1,109 @@
+@if (utilityType) {
+  <h1 class="ion-padding">New {{ utilityTypeTitle }} account</h1>
+} @else {
+  <h1 class="ion-padding">New utility / service</h1>
+}
+
+@if (!utilityType) {
+  <ion-card>
+    <sneat-select-from-list
+      [(ngModel)]="utilityType"
+      [isFilterable]="false"
+      title="Service type"
+      [items]="utilityTypes"
+    />
+  </ion-card>
+}
+
+@if (utilityType) {
+  <ion-card>
+    <ion-item>
+      <ion-input
+        label="Name"
+        labelPlacement="stacked"
+        [(ngModel)]="assetName"
+        [placeholder]="defaultName()"
+      />
+    </ion-item>
+    <ion-item>
+      <ion-input
+        label="Provider"
+        labelPlacement="stacked"
+        [(ngModel)]="provider"
+      />
+    </ion-item>
+    <ion-item>
+      <ion-input
+        label="Account number"
+        labelPlacement="stacked"
+        [(ngModel)]="accountNumber"
+      />
+    </ion-item>
+    <ion-item>
+      <ion-input label="Tariff / plan" labelPlacement="stacked" [(ngModel)]="tariff" />
+    </ion-item>
+
+    <ion-item>
+      <ion-input
+        label="Renewal date"
+        labelPlacement="stacked"
+        readonly="true"
+        [value]="formatDate(renewalDate)"
+      />
+      <ion-buttons slot="end">
+        <ion-button fill="clear" id="open-renewal">
+          <ion-icon icon="calendar" />
+        </ion-button>
+      </ion-buttons>
+      <ion-popover trigger="open-renewal" show-backdrop="false">
+        <ng-template>
+          <ion-datetime
+            #renewalPicker
+            presentation="date"
+            (ionChange)="onDatePicked('renewalDate', renewalPicker.value)"
+          />
+        </ng-template>
+      </ion-popover>
+    </ion-item>
+
+    <ion-item>
+      <ion-input
+        label="Contract ends"
+        labelPlacement="stacked"
+        readonly="true"
+        [value]="formatDate(contractEndsOn)"
+      />
+      <ion-buttons slot="end">
+        <ion-button fill="clear" id="open-contract-end">
+          <ion-icon icon="calendar" />
+        </ion-button>
+      </ion-buttons>
+      <ion-popover trigger="open-contract-end" show-backdrop="false">
+        <ng-template>
+          <ion-datetime
+            #contractPicker
+            presentation="date"
+            (ionChange)="onDatePicked('contractEndsOn', contractPicker.value)"
+          />
+        </ng-template>
+      </ion-popover>
+    </ion-item>
+  </ion-card>
+
+  <ion-button
+    color="primary"
+    size="large"
+    class="ion-margin"
+    expand="full"
+    [disabled]="!canSubmit || isSubmitting"
+    (click)="submitUtilityForm()"
+  >
+    @if (isSubmitting) {
+      Adding...
+    } @else {
+      Add utility
+    }
+  </ion-button>
+}
+
+<div style="height: 300px"></div>

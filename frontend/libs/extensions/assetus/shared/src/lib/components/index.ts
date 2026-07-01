@@ -15,3 +15,6 @@ export * from './asset-add/add-asset-base.component';
 export * from './asset-add/asset-add-vehicle/asset-add-vehicle.component';
 export * from './asset-add/asset-add-dwelling/asset-add-dwelling.component';
 export * from './asset-add/asset-add-document/asset-add-document.component';
+export * from './asset-add/asset-add-appliance/asset-add-appliance.component';
+export * from './asset-add/asset-add-electronics/asset-add-electronics.component';
+export * from './asset-add/asset-add-utility/asset-add-utility.component';

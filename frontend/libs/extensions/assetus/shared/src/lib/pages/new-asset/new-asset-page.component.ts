@@ -14,8 +14,11 @@ import {
   IonToolbar,
 } from '@ionic/angular/standalone';
 import {
+  AssetAddApplianceComponent,
   AssetAddDocumentComponent,
   AssetAddDwellingComponent,
+  AssetAddElectronicsComponent,
+  AssetAddUtilityComponent,
   AssetAddVehicleComponent,
 } from '../../components';
 import {
@@ -40,6 +43,9 @@ interface INewAssetCategory {
     AssetAddDocumentComponent,
     AssetAddVehicleComponent,
     AssetAddDwellingComponent,
+    AssetAddApplianceComponent,
+    AssetAddElectronicsComponent,
+    AssetAddUtilityComponent,
     IonHeader,
     IonToolbar,
     IonButtons,
@@ -67,6 +73,9 @@ export class NewAssetPageComponent extends SpaceBaseComponent {
     { id: 'vehicles', title: 'Vehicle' },
     { id: 'dwelling', title: 'Real estate' },
     { id: 'document', title: 'Document' },
+    { id: 'appliances', title: 'Appliance' },
+    { id: 'electronics', title: 'Electronics' },
+    { id: 'utility', title: 'Utility / service' },
   ];
 
   constructor() {
