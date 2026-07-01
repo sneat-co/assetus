@@ -1,7 +1,7 @@
 import { Route } from '@angular/router';
 import { AuthGuard } from '@angular/fire/auth-guard';
 import { redirectToLoginIfNotSignedIn } from '@sneat/auth-core';
-import { spaceAssetsRedirectGuard } from './space-assets-redirect.guard';
+import { spaceHomeRedirectGuard } from '@sneat/space-services';
 
 export const appRoutes: Route[] = [
   {
@@ -18,14 +18,15 @@ export const appRoutes: Route[] = [
   {
     // The app "home". Unauthenticated visitors -> /login (AuthGuard). Signed-in
     // visitors are redirected to their active space's assets (or their family
-    // space's assets) by spaceAssetsRedirectGuard; the spaces-list component
+    // space's assets) by the shared spaceHomeRedirectGuard('assets'); the
+    // spaces-list component
     // here only renders as a fallback for users with no space yet.
     path: 'assets',
     loadComponent: () =>
       import('./home/assetus-home-page.component').then(
         (m) => m.AssetusHomePageComponent,
       ),
-    canActivate: [AuthGuard, spaceAssetsRedirectGuard],
+    canActivate: [AuthGuard, spaceHomeRedirectGuard('assets')],
     data: {
       title: 'My assets',
       authGuardPipe: () => redirectToLoginIfNotSignedIn,
