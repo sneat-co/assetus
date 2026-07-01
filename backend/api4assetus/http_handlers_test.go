@@ -87,7 +87,7 @@ var errBoom = errors.New("boom")
 // Routes
 // =============================================================================
 
-func TestRegisterHttpRoutes_registersAllTwelveEndpointsUnderAssetusPrefix(t *testing.T) {
+func TestRegisterHttpRoutes_registersAllThirteenEndpointsUnderAssetusPrefix(t *testing.T) {
 	type reg struct {
 		method, path string
 	}
@@ -111,6 +111,7 @@ func TestRegisterHttpRoutes_registersAllTwelveEndpointsUnderAssetusPrefix(t *tes
 		{http.MethodPost, "/v0/assetus/record_history_event"},
 		{http.MethodGet, "/v0/assetus/asset_history"},
 		{http.MethodGet, "/v0/assetus/expiring_documents"},
+		{http.MethodGet, "/v0/assetus/renewals"},
 		{http.MethodGet, "/v0/assetus/insurance_for_asset"},
 		{http.MethodGet, "/v0/assetus/requote_bundle"},
 		{http.MethodPost, "/v0/assetus/create_vehicle_record"},
@@ -706,6 +707,53 @@ func TestHttpGetExpiringDocuments_returns400WhenSpaceIDMissing(t *testing.T) {
 	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/expiring_documents", nil)
 	w := httptest.NewRecorder()
 	httpGetExpiringDocuments(w, req)
+	if w.Code == http.StatusOK {
+		t.Fatalf("status = %d, want a non-200 for missing spaceID", w.Code)
+	}
+}
+
+// =============================================================================
+// httpGetRenewals
+// =============================================================================
+
+func TestHttpGetRenewals_returns200AndPassesWithinDays(t *testing.T) {
+	authAsUser(t)
+	old := listRenewals
+	t.Cleanup(func() { listRenewals = old })
+	var gotRequest dto4assetus.RenewalsRequest
+	listRenewals = func(ctx facade.ContextWithUser, request dto4assetus.RenewalsRequest) (dto4assetus.RenewalsResponse, error) {
+		gotRequest = request
+		return dto4assetus.RenewalsResponse{
+			Renewals: []dto4assetus.RenewalItem{{AssetID: "a-1", Kind: "insurance", DueOn: "2027-01-01", Period: "yearly"}},
+		}, nil
+	}
+
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/renewals?spaceID=s-7&withinDays=400", nil)
+	w := httptest.NewRecorder()
+	httpGetRenewals(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body=%s", w.Code, w.Body.String())
+	}
+	if !strings.Contains(w.Body.String(), "yearly") {
+		t.Errorf("body %q does not contain the renewal period", w.Body.String())
+	}
+	if gotRequest.WithinDays != 400 || string(gotRequest.SpaceID) != "s-7" {
+		t.Errorf("facade received %+v, want withinDays=400 spaceID=s-7", gotRequest)
+	}
+}
+
+func TestHttpGetRenewals_returns400WhenSpaceIDMissing(t *testing.T) {
+	authAsUser(t)
+	old := listRenewals
+	t.Cleanup(func() { listRenewals = old })
+	listRenewals = func(ctx facade.ContextWithUser, request dto4assetus.RenewalsRequest) (dto4assetus.RenewalsResponse, error) {
+		t.Fatalf("facade must not be reached when request validation fails")
+		return dto4assetus.RenewalsResponse{}, nil
+	}
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/renewals", nil)
+	w := httptest.NewRecorder()
+	httpGetRenewals(w, req)
 	if w.Code == http.StatusOK {
 		t.Fatalf("status = %d, want a non-200 for missing spaceID", w.Code)
 	}
