@@ -1,19 +1,20 @@
 import { appRoutes } from './app.routes';
 
 describe('appRoutes', () => {
-  it('serves an authenticated home component at the root path', () => {
+  it('redirects the root path to the assets home', () => {
+    // `/` on the origin is the marketing landing; the app root redirects to the
+    // app home at /assets (which itself resolves the active/family space).
     const root = appRoutes.find((r) => r.path === '');
     expect(root?.pathMatch).toBe('full');
-    // Root must render a landing component, NOT redirect to login (which would
-    // bounce signed-in users straight back to the login page).
-    expect(root?.redirectTo).toBeUndefined();
-    expect(typeof root?.loadComponent).toBe('function');
+    expect(root?.redirectTo).toBe('assets');
   });
 
-  it('guards the root path so unauthenticated users go to login', () => {
-    const root = appRoutes.find((r) => r.path === '');
-    expect(root?.canActivate?.length).toBeGreaterThan(0);
-    expect(typeof root?.data?.['authGuardPipe']).toBe('function');
+  it('guards /assets so unauthenticated users go to login and resolves the space', () => {
+    const assets = appRoutes.find((r) => r.path === 'assets');
+    expect(typeof assets?.loadComponent).toBe('function');
+    // AuthGuard (login redirect) + the space-assets redirect guard.
+    expect(assets?.canActivate?.length).toBe(2);
+    expect(typeof assets?.data?.['authGuardPipe']).toBe('function');
   });
 
   it('mounts the space-scoped routes lazily', () => {

@@ -29,7 +29,7 @@ import { UserCountryComponent } from '@sneat/components';
     <ion-header>
       <ion-toolbar color="light">
         <ion-buttons slot="start">
-          <ion-back-button defaultHref="/" />
+          <ion-back-button defaultHref="/assets" />
         </ion-buttons>
         <ion-title>My profile @ Assetus.app</ion-title>
       </ion-toolbar>
