@@ -31,7 +31,12 @@ export const assetusAppEnvironmentConfig: IEnvironmentConfig =
       messagingSenderId: '588648831063',
       measurementId: 'G-TYBDTV738R',
     },
-    // Full-page redirect sign-in is the robust default for a freshly-deployed
-    // domain. BaseAppComponent completes it via getRedirectResult().
-    signInMethod: 'redirect',
+    // Popup sign-in — REQUIRED because authDomain (sneat.app) differs from the
+    // app origin (assetus.app). signInWithRedirect finalizes the credential on
+    // the authDomain and relies on reading it back across origins on return;
+    // browsers now block that third-party storage, so getRedirectResult() came
+    // back empty and the user bounced to sneat.app/ then back to /login still
+    // signed out. Popup returns the credential to the opener via postMessage —
+    // no cross-origin storage, session persists first-party on assetus.app.
+    signInMethod: 'popup',
   });
