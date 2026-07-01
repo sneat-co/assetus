@@ -3,6 +3,8 @@ import {
   assetusRoutes,
   AssetusSpaceMenuComponent,
 } from '@sneat/extension-assetus-shared';
+import { contactusRoutes } from '@sneat/extension-contactus-internal';
+import { calendariusRoutes } from '@sneat/extension-calendarius-internal';
 import { SpaceComponentBaseParams } from '@sneat/space-components';
 
 // Thin, assetus-only space shell. It provides SpaceComponentBaseParams (which
@@ -29,6 +31,13 @@ export const assetusSpaceRoutes: Route[] = [
         redirectTo: 'assets',
       },
       ...assetusRoutes,
+      // Reuse the published contactus (Contacts) and calendarius (Calendar)
+      // extensions so assetus spaces get the same shared people + scheduling
+      // pages as sneat-app, without re-implementing them here. Both are
+      // contract-only extensions; the app wires their implementations in
+      // main.ts via provideContactusInternal() / provideCalendariusInternal().
+      ...contactusRoutes,
+      ...calendariusRoutes,
     ],
   },
 ];
