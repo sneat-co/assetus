@@ -5,9 +5,9 @@ import { spacePageTestProviders } from '../../../testing/test-providers';
 import { OptimizationPageComponent } from './optimization-page.component';
 
 // Render spec for the OptimizationPageComponent. The page extends
-// SpaceBaseComponent and reads expiring documents via AssetService, so the
-// standard Sneat DI chain plus an ASSET_SERVICE mock must resolve for it to
-// create and render its "Renewals" card.
+// SpaceBaseComponent and reads renewals via AssetService, so the standard Sneat
+// DI chain plus an ASSET_SERVICE mock must resolve for it to create and render
+// its "Renewals" card.
 describe('OptimizationPageComponent', () => {
   beforeEach(() =>
     TestBed.configureTestingModule({
@@ -17,7 +17,7 @@ describe('OptimizationPageComponent', () => {
         {
           provide: ASSET_SERVICE,
           useValue: {
-            listExpiringDocuments: () => of({ documents: [] }),
+            getRenewals: () => of({ renewals: [] }),
           },
         },
       ],

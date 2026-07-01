@@ -6,6 +6,7 @@ import {
   IAssetDbo,
   IExpiringDocumentsResponse,
   IInsuranceForAssetResponse,
+  IRenewalsResponse,
   IReQuoteBundle,
 } from '../dto';
 import {
@@ -75,6 +76,14 @@ export interface IAssetService {
     spaceID: string,
     vehicleID: string,
   ): Observable<IReQuoteBundle>;
+
+  // All upcoming renewals across every asset type (documents, utilities,
+  // warranties, vehicle NCT/tax/service …), soonest first — each carrying a
+  // recurrence period ('yearly' | 'once').
+  getRenewals(
+    spaceID: string,
+    withinDays?: number,
+  ): Observable<IRenewalsResponse>;
 }
 
 export const ASSET_SERVICE = new InjectionToken<IAssetService>('AssetService');
