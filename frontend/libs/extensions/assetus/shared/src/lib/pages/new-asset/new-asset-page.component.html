@@ -21,7 +21,7 @@
           @for (c of group.categories; track c.id; let last = $last) {
             <ion-item
               [lines]="last && lastGroup ? 'none' : 'full'"
-              tappable="true"
+              button="true"
               (click)="selectCategory(c)"
             >
               <ion-icon slot="start" [name]="c.iconName" color="medium" />
