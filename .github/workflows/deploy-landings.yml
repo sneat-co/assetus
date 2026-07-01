@@ -43,3 +43,7 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           workingDirectory: landings
           command: deploy --config wrangler.jsonc
+
+      - name: Post-deploy smoke (assetus.app)
+        working-directory: landings
+        run: node scripts/post-deploy-smoke.mjs https://assetus.app
