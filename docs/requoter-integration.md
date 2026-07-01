@@ -5,12 +5,15 @@ consented-view layer) reads the artefacts Assetus owns to assemble a **car
 re-quote**. Assetus is the *source of truth*; ReQuoter reads, it never writes
 Assetus's records.
 
-> **Requires `github.com/sneat-co/assetus/backend` `v0.2.0`+** (tag
-> `backend/v0.2.0`) — the `insurance` document type, `AssetDocumentExtra.InsuredAssetID`
-> and the read endpoints below were added after `v0.1.0`. Depend on the published
-> version (`go get github.com/sneat-co/assetus/backend@v0.2.0`), not a local
-> `replace`. Cut new backend releases with the **Release backend module** workflow
-> (`.github/workflows/release-backend.yml`).
+> **Requires `github.com/sneat-co/assetus/backend` `v0.3.0`+.** `v0.2.0` added the
+> `insurance` document type + the read endpoints; **`v0.3.0`** adds the generalized
+> **`coversAssetID`** link (with `insuredAssetID` kept as a legacy alias),
+> **home/life insurance + warranty** document types, appliance/electronics/utility
+> typed extras, and the unified **`renewals`** feed. Depend on the published
+> version (`go get github.com/sneat-co/assetus/backend@v0.3.0`), not a local
+> `replace`. Cut releases with the **Release backend module** workflow
+> (`.github/workflows/release-backend.yml`, or `gh workflow run
+> release-backend.yml -f bump=minor`).
 
 ## The car-re-quote artefacts
 
@@ -23,10 +26,14 @@ A car re-quote needs three Assetus artefacts, all stored as **assets** under
 | **Insurance policy** | `dbo.category == 'document' && dbo.type == 'insurance'` | `extra` (`IAssetDocumentExtra`): `number` (policy no.), `issuedBy` (insurer), `expiresOn` (renewal), **`insuredAssetID`** (→ the vehicle's asset id) |
 | **Driving licence** | `dbo.category == 'document' && dbo.type == 'driving_license'` | `extra` (`IAssetDocumentExtra`): `number`, `countryID`, `expiresOn` |
 
-**The join:** an insurance policy points at the car it covers via
-`extra.insuredAssetID == <vehicle assetID>`. So "the current policy for this car"
-= the `insurance` document whose `insuredAssetID` equals the vehicle's id (pick
-the one with the latest `expiresOn` if several).
+**The join:** a document points at the asset it covers via
+**`extra.coversAssetID`** (`v0.3.0`; `extra.insuredAssetID` is the legacy
+insurance-specific alias, kept in sync for insurance). So "the current policy for
+this car" = the `insurance`/`home_insurance` document whose `coversAssetID` (or
+`insuredAssetID`) equals the vehicle's id (pick the latest `expiresOn` if
+several). A `warranty` document covers a vehicle/appliance/electronics the same
+way. The `insurance_for_asset` + `requote_bundle` endpoints match on either
+field.
 
 `expiresOn` is the **renewal trigger**: when a policy's `expiresOn` approaches,
 that is the moment to prompt a re-quote.
@@ -53,7 +60,14 @@ Two equivalent paths — use whichever fits the consumer:
    - **`GET /v0/assetus/expiring_documents?spaceID=&withinDays=N`** (default
      `N=90`) → `{ "documents": [ { "id", "docType", "expiresOn", "asset" }, ... ] }`
      — document assets whose `expiresOn` is on or before today+N (incl. already
-     expired), **soonest first**. The renewal-reminder / re-quote trigger.
+     expired), **soonest first**.
+   - **★ `GET /v0/assetus/renewals?spaceID=&withinDays=N`** (default `N=365`) →
+     `{ "renewals": [ { "assetID", "assetName", "category", "kind", "dueOn",
+     "period" }, ... ] }` — the **unified** upcoming renewals across *all* asset
+     types (documents, utilities, warranties, vehicle NCT/tax/service, appliance
+     service), soonest first. `period` is `"yearly"` (insurance/utility/NCT/tax/
+     service — a Calendarius **recurring yearly** happening) or `"once"`
+     (passport/warranty). This is the renewal-happening source.
 
 2. **Firestore-direct** (for an in-app/Angular consumer, the same path the
    Assetus web app uses): read the collection
@@ -80,7 +94,10 @@ these rather than re-declaring them:
   `standardDocTypesByID` — per-doc-type field rules.
 - **Response shapes** for the read endpoints above: `IReQuoteBundle`,
   `IAssetListItem`, `IListAssetsResponse`, `IInsuranceForAssetResponse`,
-  `IExpiringDocument`, `IExpiringDocumentsResponse`.
+  `IExpiringDocument`, `IExpiringDocumentsResponse`, `IRenewalItem`,
+  `IRenewalsResponse`.
+- **New asset-type extras** (`v0.3.0`): `IAssetApplianceExtra`,
+  `IAssetElectronicsExtra`, `IAssetUtilityExtra`; `IAssetVehicleExtra.warrantyExpiresOn`.
 
 Backend equivalents live in `backend/dbo4assetus`, `backend/extras4assetus`,
 `backend/const4assetus`.
