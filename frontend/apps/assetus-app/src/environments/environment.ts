@@ -17,10 +17,14 @@ export const assetusAppEnvironmentConfig: IEnvironmentConfig =
       projectId: 'sneat-eur3-1',
       appId: '1:588648831063:web:303af7e0c5f8a7b10d6b12',
       apiKey: 'AIzaSyCeQu1WC182yD0VHrRm4nHUxVf27fY-MLQ',
-      // authDomain intentionally omitted: appEnvironmentConfig defaults it to the
-      // current origin, so sign-in stays same-origin whether the app is served at
-      // assetus.app, assetus-app.web.app, or a preview channel. (assetus.app is a
-      // Firebase Auth authorized domain serving /__/auth/handler.)
+      // Pin authDomain to the project's Firebase Hosting domain, which serves
+      // the OAuth handler (/__/auth/handler) with correct continue-URLs. We do
+      // NOT default it to the current origin: assetus.app is served by a
+      // Cloudflare Worker, not Firebase Hosting, so it can't serve the handler
+      // (a reverse-proxy of /__/ made the handler reachable but produced
+      // auth/invalid-continue-uri). The signed-in session is still persisted
+      // first-party on the app origin regardless of authDomain.
+      authDomain: 'sneat-eur3-1.firebaseapp.com',
       messagingSenderId: '588648831063',
       measurementId: 'G-TYBDTV738R',
     },
