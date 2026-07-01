@@ -85,7 +85,7 @@ func FindInsuranceForAsset(ctx facade.ContextWithUser, request dto4assetus.Insur
 			continue
 		}
 		doc, ok := documentExtra(item.Asset)
-		if !ok || doc.InsuredAssetID != request.AssetID {
+		if !ok || doc.CoveredAssetID() != request.AssetID {
 			continue
 		}
 		policies = append(policies, policy{

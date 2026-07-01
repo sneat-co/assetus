@@ -19,10 +19,16 @@ const (
 	CategorySportsEquipment  Category = "sports_equipment"
 	CategoryTools            Category = "tools"
 	CategoryElectronics      Category = "electronics"
+	CategoryAppliances       Category = "appliances"
 	CategoryClothing         Category = "clothing"
 	CategoryVehicles         Category = "vehicles"
 	CategoryCampingEquipment Category = "camping_equipment"
 	CategoryOther            Category = "other"
+
+	// CategoryUtility is an ongoing utility/service account or contract
+	// (electricity, gas, broadband, mobile, …) with a provider and a renewal
+	// date — a "thing you own the contract for", feeding renewals & ReQuoter.
+	CategoryUtility Category = "utility"
 
 	// CategoryDwelling is the unified category for real estate / dwellings,
 	// ported from the legacy AssetCategoryDwelling.
@@ -47,6 +53,7 @@ var Categories = []Category{
 	CategorySportsEquipment,
 	CategoryTools,
 	CategoryElectronics,
+	CategoryAppliances,
 	CategoryClothing,
 	CategoryVehicles,
 	CategoryCampingEquipment,
@@ -54,6 +61,7 @@ var Categories = []Category{
 	CategoryDwelling,
 	CategoryDocument,
 	CategoryDebt,
+	CategoryUtility,
 }
 
 // IsValidCategory reports whether v is a member of the closed category set.

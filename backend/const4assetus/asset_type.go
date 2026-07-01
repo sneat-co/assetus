@@ -59,9 +59,59 @@ const (
 	TypeDocumentPassport       Type = "passport"
 	TypeDocumentIDCard         Type = "id_card"
 	TypeDocumentDrivingLicense Type = "driving_license"
-	TypeDocumentInsurance      Type = "insurance"
+	TypeDocumentInsurance      Type = "insurance"       // car / general insurance
+	TypeDocumentHomeInsurance  Type = "home_insurance"  // home / contents
+	TypeDocumentLifeInsurance  Type = "life_insurance"  // life / critical illness
+	TypeDocumentWarranty       Type = "warranty"        // covers another asset
 	TypeDocumentMarriageCert   Type = "marriage_cert"
 	TypeDocumentBirthCert      Type = "birth_cert"
+)
+
+// Electronics subtypes (CategoryElectronics).
+const (
+	TypeElectronicsLaptop     Type = "laptop"
+	TypeElectronicsDesktop    Type = "desktop"
+	TypeElectronicsPhone      Type = "phone"
+	TypeElectronicsTablet     Type = "tablet"
+	TypeElectronicsCamera     Type = "camera"
+	TypeElectronicsTV         Type = "tv"
+	TypeElectronicsMonitor    Type = "monitor"
+	TypeElectronicsConsole    Type = "console"
+	TypeElectronicsAudio      Type = "audio"
+	TypeElectronicsWearable   Type = "wearable"
+	TypeElectronicsPrinter    Type = "printer"
+	TypeElectronicsNetworking Type = "networking"
+	TypeElectronicsOther      Type = "other_electronics"
+)
+
+// Appliance subtypes (CategoryAppliances).
+const (
+	TypeApplianceBoiler        Type = "boiler"
+	TypeApplianceWashingMachine Type = "washing_machine"
+	TypeApplianceDishwasher    Type = "dishwasher"
+	TypeApplianceFridge        Type = "fridge"
+	TypeApplianceFreezer       Type = "freezer"
+	TypeApplianceOven          Type = "oven"
+	TypeApplianceCooker        Type = "cooker"
+	TypeApplianceHVAC          Type = "hvac"
+	TypeApplianceWaterHeater   Type = "water_heater"
+	TypeApplianceDryer         Type = "dryer"
+	TypeApplianceMicrowave     Type = "microwave"
+	TypeApplianceVacuum        Type = "vacuum"
+	TypeApplianceOther         Type = "other_appliance"
+)
+
+// Utility subtypes (CategoryUtility).
+const (
+	TypeUtilityElectricity Type = "electricity"
+	TypeUtilityGas         Type = "gas"
+	TypeUtilityWater       Type = "water"
+	TypeUtilityBroadband   Type = "broadband"
+	TypeUtilityMobile      Type = "mobile"
+	TypeUtilityTV          Type = "tv"
+	TypeUtilityStreaming   Type = "streaming"
+	TypeUtilityWaste       Type = "waste"
+	TypeUtilityOther       Type = "other_utility"
 )
 
 // VehicleTypes is the closed subtype set for CategoryVehicles.
@@ -108,8 +158,36 @@ var DocumentTypes = []Type{
 	TypeDocumentIDCard,
 	TypeDocumentDrivingLicense,
 	TypeDocumentInsurance,
+	TypeDocumentHomeInsurance,
+	TypeDocumentLifeInsurance,
+	TypeDocumentWarranty,
 	TypeDocumentMarriageCert,
 	TypeDocumentBirthCert,
+}
+
+// ElectronicsTypes is the closed subtype set for CategoryElectronics.
+var ElectronicsTypes = []Type{
+	TypeElectronicsLaptop, TypeElectronicsDesktop, TypeElectronicsPhone,
+	TypeElectronicsTablet, TypeElectronicsCamera, TypeElectronicsTV,
+	TypeElectronicsMonitor, TypeElectronicsConsole, TypeElectronicsAudio,
+	TypeElectronicsWearable, TypeElectronicsPrinter, TypeElectronicsNetworking,
+	TypeElectronicsOther,
+}
+
+// ApplianceTypes is the closed subtype set for CategoryAppliances.
+var ApplianceTypes = []Type{
+	TypeApplianceBoiler, TypeApplianceWashingMachine, TypeApplianceDishwasher,
+	TypeApplianceFridge, TypeApplianceFreezer, TypeApplianceOven,
+	TypeApplianceCooker, TypeApplianceHVAC, TypeApplianceWaterHeater,
+	TypeApplianceDryer, TypeApplianceMicrowave, TypeApplianceVacuum,
+	TypeApplianceOther,
+}
+
+// UtilityTypes is the closed subtype set for CategoryUtility.
+var UtilityTypes = []Type{
+	TypeUtilityElectricity, TypeUtilityGas, TypeUtilityWater,
+	TypeUtilityBroadband, TypeUtilityMobile, TypeUtilityTV,
+	TypeUtilityStreaming, TypeUtilityWaste, TypeUtilityOther,
 }
 
 // typesByCategory maps each Category that has a two-level taxonomy to its
@@ -121,6 +199,9 @@ var typesByCategory = map[Category][]Type{
 	CategoryDwelling:        DwellingTypes,
 	CategorySportsEquipment: SportsEquipmentTypes,
 	CategoryDocument:        DocumentTypes,
+	CategoryElectronics:     ElectronicsTypes,
+	CategoryAppliances:      ApplianceTypes,
+	CategoryUtility:         UtilityTypes,
 }
 
 // TypesForCategory returns the permitted subtype set for a category, or nil if

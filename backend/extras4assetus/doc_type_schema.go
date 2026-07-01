@@ -67,6 +67,35 @@ var standardDocTypesByID = map[const4assetus.Type]DocTypeDef{
 			Members:   &DocTypeField{Max: 1},
 		},
 	},
+	// Home / contents insurance — like car insurance, covers a dwelling (link
+	// via coversAssetID). Renewal driven by validTill.
+	const4assetus.TypeDocumentHomeInsurance: {
+		ID: const4assetus.TypeDocumentHomeInsurance,
+		Fields: DocTypeStandardFields{
+			Number:    &DocTypeField{Required: true},
+			IssuedBy:  &DocTypeField{},
+			ValidTill: &DocTypeField{Required: true},
+		},
+	},
+	// Life / critical-illness insurance — covers a person, not an asset, so no
+	// coversAssetID and validity is optional (whole-life has no end date).
+	const4assetus.TypeDocumentLifeInsurance: {
+		ID: const4assetus.TypeDocumentLifeInsurance,
+		Fields: DocTypeStandardFields{
+			Number:   &DocTypeField{Required: true},
+			IssuedBy: &DocTypeField{},
+		},
+	},
+	// Warranty — covers another asset (electronics/appliance/vehicle) via
+	// coversAssetID. The warranty end date (validTill) is required and drives the
+	// renewal/replace prompt; a warranty may have no reference number.
+	const4assetus.TypeDocumentWarranty: {
+		ID: const4assetus.TypeDocumentWarranty,
+		Fields: DocTypeStandardFields{
+			IssuedBy:  &DocTypeField{},
+			ValidTill: &DocTypeField{Required: true},
+		},
+	},
 	const4assetus.TypeDocumentBirthCert: {
 		ID: const4assetus.TypeDocumentBirthCert,
 		Fields: DocTypeStandardFields{
