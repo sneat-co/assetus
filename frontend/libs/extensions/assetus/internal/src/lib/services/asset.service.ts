@@ -16,13 +16,19 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import {
   IAssetContext,
+  IAssetApplianceExtra,
   IAssetDbo,
   IAssetDocumentExtra,
+  IAssetElectronicsExtra,
+  IAssetUtilityExtra,
+  IAssetVehicleExtra,
   AssetDocumentType,
   IExpiringDocumentsResponse,
   IHistoryEvent,
   IIdAndAssetDbo,
   IInsuranceForAssetResponse,
+  IRenewalItem,
+  IRenewalsResponse,
   IReQuoteBundle,
   ICreateVehicleRecordRequest,
   ICreateVehicleRecordResponse,
@@ -240,6 +246,25 @@ export class AssetService {
     );
   }
 
+  // All upcoming renewals across every asset type, soonest first, live —
+  // mirrors the backend facade4assetus.ListRenewals collectRenewals logic.
+  public getRenewals(
+    spaceID: string,
+    withinDays = 365,
+  ): Observable<IRenewalsResponse> {
+    const cutoff = new Date(Date.now() + withinDays * 86_400_000)
+      .toISOString()
+      .slice(0, 10);
+    return this.watchAssets(spaceID).pipe(
+      map((items) => ({
+        renewals: items
+          .flatMap((it) => renewalsForAsset(it.id, it.dbo))
+          .filter((r) => r.dueOn !== '' && r.dueOn <= cutoff)
+          .sort((a, b) => a.dueOn.localeCompare(b.dueOn)),
+      })),
+    );
+  }
+
   private assetsCollection(spaceID: string): CollectionReference<IAssetDbo> {
     return collection(
       this.afs,
@@ -265,5 +290,63 @@ function docExpiry(dbo: IAssetDbo): string {
 }
 
 function isPolicyFor(dbo: IAssetDbo, assetID: string): boolean {
-  return dbo.type === 'insurance' && docExtra(dbo)?.insuredAssetID === assetID;
+  const covered =
+    docExtra(dbo)?.coversAssetID ?? docExtra(dbo)?.insuredAssetID;
+  return (
+    (dbo.type === 'insurance' || dbo.type === 'home_insurance') &&
+    covered === assetID
+  );
+}
+
+// renewalsForAsset extracts every renewal/expiry date an asset carries, mirroring
+// the backend facade4assetus collectRenewals.
+function renewalsForAsset(id: string, dbo: IAssetDbo): IRenewalItem[] {
+  const mk = (
+    kind: string,
+    dueOn: string | undefined,
+    period: 'once' | 'yearly',
+  ): IRenewalItem[] =>
+    dueOn
+      ? [{ assetID: id, assetName: dbo.name, category: dbo.category, kind, dueOn, period }]
+      : [];
+
+  switch (dbo.extraType) {
+    case 'document': {
+      const d = dbo.extra as IAssetDocumentExtra | undefined;
+      const period =
+        dbo.type === 'insurance' || dbo.type === 'home_insurance'
+          ? 'yearly'
+          : 'once';
+      return mk(String(dbo.type ?? 'document'), d?.expiresOn, period);
+    }
+    case 'utility': {
+      const u = dbo.extra as IAssetUtilityExtra | undefined;
+      return [
+        ...mk('utility', u?.renewalDate, 'yearly'),
+        ...mk('contract', u?.contractEndsOn, 'once'),
+      ];
+    }
+    case 'vehicle': {
+      const v = dbo.extra as IAssetVehicleExtra | undefined;
+      return [
+        ...mk('nct', v?.nctExpires, 'yearly'),
+        ...mk('tax', v?.taxExpires, 'yearly'),
+        ...mk('service', v?.nextServiceDue, 'yearly'),
+        ...mk('warranty', v?.warrantyExpiresOn, 'once'),
+      ];
+    }
+    case 'appliance': {
+      const a = dbo.extra as IAssetApplianceExtra | undefined;
+      return [
+        ...mk('warranty', a?.warrantyExpiresOn, 'once'),
+        ...mk('service', a?.nextServiceDue, 'yearly'),
+      ];
+    }
+    case 'electronics': {
+      const e = dbo.extra as IAssetElectronicsExtra | undefined;
+      return mk('warranty', e?.warrantyExpiresOn, 'once');
+    }
+    default:
+      return [];
+  }
 }

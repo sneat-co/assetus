@@ -14,22 +14,24 @@
 <ion-content class="cardy">
   <ion-card>
     <ion-card-header>
-      <ion-card-title>Expiring soon</ion-card-title>
+      <ion-card-title>Upcoming renewals</ion-card-title>
     </ion-card-header>
 
-    @if ($expiring().length) {
+    @if ($renewals().length) {
       <ion-list>
-        @for (doc of $expiring(); track doc.id) {
+        @for (r of $renewals(); track r.assetID + r.kind + r.dueOn) {
           <ion-item>
             <ion-label>
-              <h2>{{ docLabel(doc) }}</h2>
-              <ion-note>{{ doc.docType }} · expires {{ doc.expiresOn }}</ion-note>
+              <h2>{{ label(r) }}</h2>
+              <ion-note>
+                {{ r.kind }} · {{ r.dueOn }}
+                @if (r.period === "yearly") {
+                  · renews yearly
+                }
+              </ion-note>
             </ion-label>
-            <ion-badge
-              slot="end"
-              [color]="isExpired(doc) ? 'danger' : 'warning'"
-            >
-              {{ isExpired(doc) ? "Expired" : "Renew soon" }}
+            <ion-badge slot="end" [color]="isOverdue(r) ? 'danger' : 'warning'">
+              {{ isOverdue(r) ? "Overdue" : "Due soon" }}
             </ion-badge>
           </ion-item>
         }
@@ -37,9 +39,9 @@
     } @else {
       <ion-card-content>
         <p>
-          Nothing expiring in the next few months. Add your licence and
-          insurance documents and we'll remind you when they're due — and help
-          you re-quote.
+          Nothing due in the coming months. Add your insurance, warranties,
+          utilities, licence and vehicle documents and we'll remind you before
+          they're due — and help you renew or re-quote.
         </p>
       </ion-card-content>
     }

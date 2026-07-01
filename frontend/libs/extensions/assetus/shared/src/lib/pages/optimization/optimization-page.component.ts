@@ -22,16 +22,13 @@ import {
   SpaceComponentBaseParams,
 } from '@sneat/space-components';
 import { ClassName } from '@sneat/ui';
-import {
-  ASSET_SERVICE,
-  IExpiringDocument,
-} from '@sneat/extension-assetus-contract';
+import { ASSET_SERVICE, IRenewalItem } from '@sneat/extension-assetus-contract';
 import { of } from 'rxjs';
 import { map, switchMap } from 'rxjs/operators';
 
-// Savings / renewals page. Surfaces the real documents (licence, insurance, …)
-// that are expiring soon — the renewal-reminder / ReQuoter re-quote prompt —
-// using the live AssetService.listExpiringDocuments read.
+// Renewals page — the user-facing end of the renewal loop. Surfaces every
+// upcoming renewal/expiry across all asset types (insurance, warranty, NCT/tax,
+// utility, passport/licence, …) via the live AssetService.getRenewals read.
 @Component({
   selector: 'assetus-optimization-page',
   templateUrl: './optimization-page.component.html',
@@ -60,28 +57,28 @@ import { map, switchMap } from 'rxjs/operators';
 export class OptimizationPageComponent extends SpaceBaseComponent {
   private readonly assetService = inject(ASSET_SERVICE);
 
-  // Documents expiring within ~4 months, soonest first, kept live as the space
-  // (and its assets) change.
-  protected readonly $expiring: Signal<IExpiringDocument[]> = toSignal(
+  // Renewals due within ~13 months (covers a full annual cycle), soonest first,
+  // kept live as the space's assets change.
+  protected readonly $renewals: Signal<IRenewalItem[]> = toSignal(
     toObservable(this.$spaceRef).pipe(
       switchMap((space) =>
         space?.id
           ? this.assetService
-              .listExpiringDocuments(space.id, 120)
-              .pipe(map((r) => r.documents))
-          : of<IExpiringDocument[]>([]),
+              .getRenewals(space.id, 400)
+              .pipe(map((r) => r.renewals))
+          : of<IRenewalItem[]>([]),
       ),
     ),
     { initialValue: [] },
   );
 
-  protected docLabel(doc: IExpiringDocument): string {
-    return doc.asset?.name || doc.docType || 'Document';
+  protected label(r: IRenewalItem): string {
+    return r.assetName || r.kind;
   }
 
-  // True once the validity date is in the past (already expired).
-  protected isExpired(doc: IExpiringDocument): boolean {
-    return doc.expiresOn !== '' && doc.expiresOn < this.today();
+  // True once the due date is in the past (already overdue).
+  protected isOverdue(r: IRenewalItem): boolean {
+    return r.dueOn !== '' && r.dueOn < this.today();
   }
 
   private today(): string {
