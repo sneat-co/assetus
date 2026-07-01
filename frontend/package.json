@@ -33,6 +33,7 @@
     "@sneat/ext-assetus-components": "0.9.0",
     "@sneat/extension-calendarius-contract": "0.12.1",
     "@sneat/extension-contactus-contract": "0.12.1",
+    "@sneat/contactus-services": "npm:@sneat/extension-contactus-internal@0.12.2",
     "@sneat/extension-contactus-internal": "0.12.2",
     "@sneat/extension-contactus-shared": "0.12.2",
     "@sneat/extensions-schedulus-main": "0.9.0",

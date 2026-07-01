@@ -4,11 +4,42 @@
 document, appliance, electronics, utility), drives the real app through
 **create → list → details → delete**.
 
-**Status (2026-07-01):** foundation laid + verified; the authenticated browser
-layer is the remaining iterative work (see "Hard parts"). In the meantime, the
-**API-layer** CRUD lifecycle e2e for all six types is merged and green
-(`backend/facade4assetus/asset_lifecycle_e2e_test.go`), and the unauthenticated
-app smoke (`apps/assetus-app-e2e/src/smoke.spec.ts`) runs in CI.
+**Status (2026-07-01): GREEN.** The full authenticated browser harness runs and
+passes locally — 7 tests: one seeded-read (all six seeded assets visible after
+auth injection + emulator read) and one `create → list → details → delete`
+lifecycle per category (vehicle, dwelling, document, appliance, electronics,
+utility). Run it with:
+
+```
+cd frontend/apps/assetus-app-e2e
+firebase emulators:exec --only auth,firestore --project demo-local-sneat-app \
+  "pnpm exec playwright test -c playwright.crud.config.ts --project=chromium"
+```
+
+It is wired as a **manual** GitHub workflow (`.github/workflows/e2e-crud.yml`,
+`workflow_dispatch`) kept OFF the default CI e2e job — the default
+`playwright.config.ts` `testIgnore`s `**/*.crud.spec.ts`, so this never reddens
+required CI. The **API-layer** CRUD lifecycle e2e for all six types is also
+merged and green (`backend/facade4assetus/asset_lifecycle_e2e_test.go`), and the
+unauthenticated app smoke (`apps/assetus-app-e2e/src/smoke.spec.ts`) runs in CI.
+
+### Prerequisite fix: the `@sneat/contactus-services` alias
+
+Serving the app on localhost (the harness webServer, `nx serve`) failed until we
+added a pnpm **aliased dependency** in `frontend/package.json`:
+
+```
+"@sneat/contactus-services": "npm:@sneat/extension-contactus-internal@0.12.2",
+```
+
+The published `@sneat/space-components@0.9.0` still imports `ContactusServicesModule`
+from the pre-rename package name `@sneat/contactus-services`, which isn't in the
+workspace — so esbuild's dev-server dependency-optimization couldn't resolve it
+and `nx serve` crashed. A tsconfig `paths` alias does **not** fix this (the
+dep-optimizer prebundles node_modules with esbuild's own resolver, ignoring
+tsconfig paths); the aliased install makes the module resolvable on disk under
+the old name. This also unblocks the existing smoke e2e's webServer. Remove the
+alias once `@sneat/space-components` is republished against the new name.
 
 ## Why this is non-trivial (no sibling app has it yet)
 
@@ -54,14 +85,16 @@ make the harness real work.
    write to the Firestore emulator (so `watchAssets` reflects it) and `fulfill`
    the expected JSON. (This substitutes for running the Go backend + a TLS proxy;
    the create/delete **facades** are already covered by the API-layer e2e.)
-4. **Spec** (`apps/assetus-app-e2e/src/asset-crud.spec.ts`): data-driven over the
-   six types — open the new-asset wizard → pick the category → fill the form →
-   submit → assert redirect to the asset details page → assert it appears in the
-   space assets list → delete → assert it's gone.
+4. **Spec** (`apps/assetus-app-e2e/src/asset-crud.crud.spec.ts`): data-driven over
+   the six categories — a seeded-read test (all six seeded assets visible) plus a
+   `create → list → details → delete` lifecycle per category. Create uses the
+   list page's New-asset dialog; delete uses the asset edit page's "Delete
+   permanently".
 5. **CI** — a **separate, manual** workflow (`.github/workflows/e2e-crud.yml`,
    `workflow_dispatch`) that boots the emulators, seeds, and runs
-   `nx e2e assetus-app-e2e --grep @crud`. Kept off the default `ci.yml` e2e job
-   (which only serves the frontend) until it is green, so it never reddens `main`.
+   `playwright test -c playwright.crud.config.ts`. Kept off the default `ci.yml`
+   e2e job (whose default `playwright.config.ts` `testIgnore`s `**/*.crud.spec.ts`)
+   so it never reddens `main`.
 
 ## De-risking notes
 

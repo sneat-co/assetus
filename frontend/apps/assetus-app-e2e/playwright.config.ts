@@ -16,6 +16,12 @@ const baseURL = process.env['BASE_URL'] || 'http://localhost:4200';
  */
 export default defineConfig({
   ...nxE2EPreset(__filename, { testDir: './src' }),
+  // The authenticated CRUD harness (*.crud.spec.ts) needs the Firebase emulators
+  // + a seeded session and runs under playwright.crud.config.ts via
+  // `firebase emulators:exec`. Exclude it here so the default (unauthenticated)
+  // e2e job never runs it — it would fail with no emulator. See
+  // docs/e2e-crud-harness.md.
+  testIgnore: '**/*.crud.spec.ts',
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     baseURL,

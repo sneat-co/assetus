@@ -47,6 +47,9 @@ Thumbs.db
 .claude
 .playwright-mcp
 
+# CRUD e2e harness: seeded session tokens written by global-setup (never commit).
+apps/assetus-app-e2e/src/support/.auth-state.json
+
 vite.config.*.timestamp*
 vitest.config.*.timestamp*
 
