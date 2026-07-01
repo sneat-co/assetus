@@ -61,14 +61,16 @@ describe('AssetAddDwellingComponent', () => {
     ).toBe('house');
   });
 
-  it('onDwellingTypeChanged is a no-op when there is no asset dbo', () => {
-    component.dwellingAsset = undefined;
-    expect(() =>
-      (
-        component as unknown as { onDwellingTypeChanged(): void }
-      ).onDwellingTypeChanged(),
-    ).not.toThrow();
-    expect(component.dwellingAsset).toBeUndefined();
+  it('onDwellingTypeChanged creates a draft dwelling when none exists yet', () => {
+    // Fresh component: no dwellingAsset bound (the wizard renders it without a
+    // [space] binding, so ngOnChanges never seeds the draft). Picking a type
+    // must create the draft.
+    (component as unknown as { dwellingType: string }).dwellingType = 'house';
+    (
+      component as unknown as { onDwellingTypeChanged(): void }
+    ).onDwellingTypeChanged();
+    expect(component.dwellingAsset?.dbo?.type).toBe('house');
+    expect(component.dwellingAsset?.dbo?.category).toBe('dwelling');
   });
 
   it('onAssetChanged replaces the current dwelling asset', () => {
