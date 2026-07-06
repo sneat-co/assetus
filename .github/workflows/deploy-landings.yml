@@ -37,6 +37,8 @@ jobs:
             url: https://assetus.app
           - dir: landings-motorius
             url: https://motorius.app
+          - dir: landings-yachtius
+            url: https://yachtius.app
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
