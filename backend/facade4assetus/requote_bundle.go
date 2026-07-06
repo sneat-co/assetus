@@ -12,7 +12,7 @@ import (
 // vehicle: the vehicle asset, the insurance policies covering it (matched via
 // extra.insuredAssetID, latest expiry first), and the Space's driving licences.
 // Membership is enforced (via ListAssets). Assetus is the read-only source;
-// ReQuoter/FillLess consume this and never write back.
+// ReQuoter/Formius consume this and never write back.
 func GetReQuoteBundle(ctx facade.ContextWithUser, request dto4assetus.ReQuoteBundleRequest) (response dto4assetus.ReQuoteBundleResponse, err error) {
 	if err = request.Validate(); err != nil {
 		return

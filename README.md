@@ -15,7 +15,7 @@ transactions — Assetus never embeds borrow/lend/sell logic.
 > `extra.insuredAssetID` — and exposes them read-only via
 > `GET /v0/assetus/assets?spaceID=` (membership-gated) or Firestore-direct, with
 > `expiresOn`/`insuredAssetID` indexed for renewal/lookup. The read contract for
-> ReQuoter/FillLess is documented in
+> ReQuoter/Formius is documented in
 > **[`docs/requoter-integration.md`](docs/requoter-integration.md)**.
 
 ## Repository layout

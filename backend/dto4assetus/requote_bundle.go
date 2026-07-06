@@ -26,7 +26,7 @@ func (v ReQuoteBundleRequest) Validate() error {
 
 // ReQuoteBundleResponse is the one-call car re-quote bundle: the vehicle, the
 // insurance policies covering it (latest expiry first), and the Space's driving
-// licences. ReQuoter (via FillLess) reads this to prefill a fresh quote.
+// licences. ReQuoter (via Formius) reads this to prefill a fresh quote.
 type ReQuoteBundleResponse struct {
 	Vehicle  *AssetListItem  `json:"vehicle,omitempty"`
 	Policies []AssetListItem `json:"policies"`
