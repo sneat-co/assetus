@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Motorius">
+  <rect width="64" height="64" rx="14" fill="#2563eb"/>
+  <!-- speedometer arc: the vehicle cockpit / dashboard -->
+  <path d="M16 42 A16 16 0 0 1 48 42" fill="none" stroke="#93c5fd" stroke-width="5" stroke-linecap="round"/>
+  <!-- needle sweeping up to the accent -->
+  <path d="M32 42 L42 26" fill="none" stroke="#f97316" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="32" cy="42" r="4.5" fill="#f97316"/>
+</svg>

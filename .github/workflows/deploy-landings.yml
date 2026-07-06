@@ -1,10 +1,11 @@
 name: Deploy landings + app (Cloudflare)
 
-# Manual deploy of the single assetus.app origin to Cloudflare (Workers static
-# assets + a worker "assetus" that splits landing vs the root-mounted Angular
-# app). `landings/pnpm build` now builds BOTH the Astro landing and the Angular
-# app, then assembles them into one dist/ (see landings/scripts/assemble-app.mjs
-# and worker.js). So this job installs deps for BOTH frontend/ and landings/.
+# Manual deploy of the branded origins hosted from this repo to Cloudflare
+# (Workers static assets + a worker that splits landing vs the root-mounted
+# Angular app). One matrix leg per origin (assetus.app, motorius.app, …); each
+# `<dir>/pnpm build` builds BOTH the Astro landing and its Angular app, then
+# assembles them into one dist/ (see <dir>/scripts/assemble-app.mjs and
+# worker.js). Each leg installs deps for BOTH frontend/ and its landing dir.
 # Manual (workflow_dispatch) on purpose: it requires the CLOUDFLARE_*
 # repository secrets, so it must not run automatically until those are set.
 # Once the secrets exist, switch the trigger to `push: branches: [main]`
@@ -25,6 +26,17 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # One origin per branded surface hosted from this repo. Each dir is a
+        # self-contained Astro landing + root-mount worker whose `pnpm build`
+        # builds the matching Angular app from ../frontend and assembles one dist.
+        include:
+          - dir: landings
+            url: https://assetus.app
+          - dir: landings-motorius
+            url: https://motorius.app
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -36,13 +48,13 @@ jobs:
         with:
           working-directory: frontend
 
-      - name: Setup pnpm + Node (landings)
+      - name: Setup pnpm + Node (landing)
         uses: sneat-co/cicd/actions/setup-pnpm-node@main
         with:
-          working-directory: landings
+          working-directory: ${{ matrix.dir }}
 
       - name: Build combined distribution (landing + root-mounted app)
-        working-directory: landings
+        working-directory: ${{ matrix.dir }}
         run: pnpm build
 
       - name: Deploy to Cloudflare
@@ -50,9 +62,9 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: landings
+          workingDirectory: ${{ matrix.dir }}
           command: deploy --config wrangler.jsonc
 
-      - name: Post-deploy smoke (assetus.app)
-        working-directory: landings
-        run: node scripts/post-deploy-smoke.mjs https://assetus.app
+      - name: Post-deploy smoke
+        working-directory: ${{ matrix.dir }}
+        run: node scripts/post-deploy-smoke.mjs ${{ matrix.url }}

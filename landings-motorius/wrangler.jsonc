@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "motorius",
+  "compatibility_date": "2026-06-23",
+  "workers_dev": true,
+  // Edge router: reserved public paths -> Astro landing; everything else -> the
+  // root-mounted Angular SPA (index.app.html). run_worker_first makes the Worker
+  // authoritative for the split (see worker.js). Mirrors assetus/landings.
+  "main": "worker.js",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "none"
+  },
+  // motorius.app is attached to this worker as a Cloudflare **Custom Domain**
+  // (Cloudflare manages the proxied DNS record + TLS cert). www -> apex is a
+  // zone-level Redirect Rule, NOT a worker route: the imported www record is
+  // proxied and attaching www as a 2nd custom domain conflicts with it (error
+  // 100117). The worker owns the apex only. Attaching/creating a custom domain
+  // requires the deploy token to carry Zone:DNS:Edit for the motorius.app zone.
+  "routes": [
+    { "pattern": "motorius.app", "custom_domain": true }
+  ]
+}

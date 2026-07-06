@@ -1,0 +1,205 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const steps = [
+  { icon: "🚗", title: "Add your vehicle", text: "Make, model, plate, VIN — or snap the logbook. Every vehicle in the household gets its own home." },
+  { icon: "🔔", title: "Set your renewals", text: "NCT/MOT, road tax, insurance, warranty. Motorius reminds you before they're due — not after." },
+  { icon: "⛽", title: "Log as you go", text: "Fuel, charging, mileage, tyres, a service or a repair — a few taps, and the history builds itself." },
+  { icon: "📊", title: "See what it costs", text: "Running costs per vehicle, what's due next, and the whole household on one dashboard." },
+];
+
+const keeps = [
+  { icon: "🪪", title: "Profiles & ownership", text: "Every vehicle with its details, ownership and full history." },
+  { icon: "🔧", title: "Service history", text: "Every service and repair, who did it and what it cost — portable and yours." },
+  { icon: "📅", title: "Renewal reminders", text: "NCT/MOT, tax, insurance and warranty dates, flagged in time." },
+  { icon: "📄", title: "Documents", text: "Reg cert, insurance, NCT/MOT certs and invoices, filed per vehicle." },
+  { icon: "⛽", title: "Fuel & charging", text: "Every fill and charge — economy and cost over time." },
+  { icon: "🛞", title: "Mileage & tyres", text: "Odometer, tyre changes and pressures, tracked without a spreadsheet." },
+  { icon: "💶", title: "Expenses & running costs", text: "What each vehicle really costs to keep on the road." },
+  { icon: "👨‍👩‍👧‍👦", title: "Multi-vehicle household", text: "Two cars, a bike and a caravan — one shared view for the whole family." },
+];
+
+const why = [
+  { icon: "🔔", title: "Never miss a renewal" },
+  { icon: "🧾", title: "History that follows the car" },
+  { icon: "📉", title: "Know the true cost" },
+  { icon: "🔒", title: "You own your data" },
+  { icon: "🧠", title: "Less glovebox, less guesswork" },
+  { icon: "🆓", title: "Free to start" },
+];
+---
+
+<BaseLayout>
+  <!-- Hero -->
+  <section class="hero">
+    <div class="container">
+      <h1>Everything about your vehicles <span class="accent">in one place.</span></h1>
+      <p class="lede">
+        Cars, motorcycles, vans, campers — Motorius keeps every service, renewal,
+        document and cost in one home per vehicle, and one dashboard for the whole
+        household. Never be ambushed by an <em>NCT/MOT</em>, tax or insurance date again.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#waitlist">Join the waitlist</a>
+        <a class="btn btn-secondary" href="#how-it-works">How it works</a>
+      </div>
+      <p class="microcopy">🔔 Renewal reminders · 🔒 Privacy-first · 🆓 Free to start</p>
+    </div>
+  </section>
+
+  <!-- Problem framing -->
+  <section class="section problem">
+    <div class="container text-center section-head">
+      <p class="eyebrow">The car is simple. Owning it isn't.</p>
+      <h2>Your vehicle's life is scattered across a glovebox, a spreadsheet and ten apps.</h2>
+      <p>
+        The reg cert is in the glovebox, the insurance is in an email, the service
+        history is on paper somewhere, and the MOT reminder never came. Motorius
+        gathers all of it into one clear place — so nothing lapses, nothing is lost,
+        and you can finally answer "what does this car cost me, and what's due next?".
+      </p>
+    </div>
+  </section>
+
+  <!-- How it works -->
+  <section id="how-it-works" class="section soft">
+    <div class="container">
+      <div class="text-center section-head">
+        <p class="eyebrow">How it works</p>
+        <h2>From glovebox chaos to one clear cockpit</h2>
+      </div>
+      <div class="grid grid-4">
+        {steps.map((s) => (
+          <article class="step">
+            <span class="icon" aria-hidden="true">{s.icon}</span>
+            <h3>{s.title}</h3>
+            <p>{s.text}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- What it keeps -->
+  <section id="keeps" class="section">
+    <div class="container">
+      <div class="text-center section-head">
+        <p class="eyebrow">What it keeps together</p>
+        <h2>One home for the whole life of the vehicle</h2>
+      </div>
+      <div class="grid grid-4">
+        {keeps.map((k) => (
+          <article class="feature">
+            <span class="icon" aria-hidden="true">{k.icon}</span>
+            <h3>{k.title}</h3>
+            <p>{k.text}</p>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Why -->
+  <section id="why" class="section soft">
+    <div class="container">
+      <div class="text-center section-head">
+        <p class="eyebrow">Why Motorius</p>
+        <h2>Ownership, handled</h2>
+      </div>
+      <div class="grid grid-3 why-grid">
+        {why.map((w) => (
+          <div class="why-item">
+            <span class="icon" aria-hidden="true">{w.icon}</span>
+            <span class="why-title">{w.title}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <!-- Ecosystem -->
+  <section id="ecosystem" class="section">
+    <div class="container text-center section-head">
+      <p class="eyebrow">Part of Sneat</p>
+      <h2>Not another silo — it plugs into everything you already own</h2>
+      <p>
+        A vehicle in Motorius is a real Sneat asset, so it works with the rest of
+        the platform: documents, calendars, contacts and cost forecasting are
+        shared, not re-typed. Serviced at a Motorius-powered garage? Your vehicle
+        and its history come straight to your own Motorius — you own the car, and
+        the record. And when insurance is due, get fresh quotes with
+        <a href="https://requoter.app" target="_blank" rel="noopener">ReQuoter</a>.
+      </p>
+      <p class="ecosystem-links">
+        <a href="https://yachtius.app" target="_blank" rel="noopener">Own a boat too? → Yachtius</a>
+        &nbsp;·&nbsp;
+        <a href="https://sneat.co" target="_blank" rel="noopener">Explore the Sneat platform →</a>
+      </p>
+    </div>
+  </section>
+
+  <!-- Waitlist CTA -->
+  <section id="waitlist" class="section soft">
+    <div class="container text-center section-head">
+      <p class="eyebrow">Early access</p>
+      <h2>Be first behind the wheel</h2>
+      <p>
+        Motorius is being built now. Join the waitlist and we'll let you know the
+        moment you can add your first vehicle — free.
+      </p>
+      <div class="cta-row center">
+        <a class="btn btn-primary" href="mailto:hello@sneat.co?subject=Join%20the%20Motorius%20waitlist&body=Count%20me%20in%20for%20early%20access%20to%20Motorius.">Join the waitlist</a>
+        <a class="btn btn-secondary" href="https://sneat.co" target="_blank" rel="noopener">About Sneat</a>
+      </div>
+      <p class="microcopy">We'll only email you about Motorius. No spam, ever.</p>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .hero {
+    background: linear-gradient(160deg, var(--hero-1), var(--hero-2));
+    padding-block: var(--space-5);
+    text-align: center;
+  }
+  .hero h1 { font-size: clamp(2.1rem, 6vw, 3.4rem); max-width: 15ch; margin-inline: auto; }
+  .accent { color: var(--color-accent); }
+  .lede {
+    max-width: 60ch;
+    margin: var(--space-2) auto var(--space-3);
+    font-size: clamp(1.05rem, 2.2vw, 1.25rem);
+    color: var(--color-text-muted);
+  }
+  .cta-row { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; }
+  .cta-row.center { margin-top: var(--space-2); }
+  .microcopy { margin-top: var(--space-2); font-size: 0.9rem; font-weight: 600; color: var(--color-text-muted); }
+
+  .step, .feature {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: var(--space-3);
+    box-shadow: var(--shadow);
+    height: 100%;
+  }
+  .step .icon, .feature .icon { font-size: 2rem; }
+  .step h3, .feature h3 { font-size: 1.1rem; margin: 0.5rem 0 0.3rem; }
+  .step p, .feature p { font-size: 0.9rem; margin: 0; }
+
+  .why-grid { gap: var(--space-2); }
+  .why-item {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-pill);
+    padding: 0.7rem 1.1rem;
+    font-weight: 700;
+    box-shadow: var(--shadow);
+  }
+  .why-item .icon { font-size: 1.3rem; }
+  .why-title { font-size: 0.95rem; }
+
+  .ecosystem-links { margin-top: var(--space-2); font-weight: 600; }
+</style>
