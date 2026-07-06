@@ -36,9 +36,25 @@ function isReservedPublicPath(pathname) {
   return false;
 }
 
+// Primary domain: yachtius.com is canonical. yachtius.app is a redirect-only
+// alias.
+const PRIMARY_HOST = 'yachtius.com';
+const ALIAS_HOSTS = ['yachtius.app', 'www.yachtius.app'];
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    // Canonical-host redirect: send the .app alias (and its www) to the same
+    // path+query on yachtius.com (301, permanent). Runs before everything —
+    // including the /__/ auth proxy — so there is a single canonical origin for
+    // SEO and Firebase auth. Preview hosts (localhost, *.workers.dev) are left
+    // alone for development.
+    if (ALIAS_HOSTS.includes(url.hostname)) {
+      url.hostname = PRIMARY_HOST;
+      return Response.redirect(url.toString(), 301);
+    }
+
     const p = url.pathname;
 
     // Firebase Auth handler + helpers (/__/*) -> reverse-proxy to Firebase

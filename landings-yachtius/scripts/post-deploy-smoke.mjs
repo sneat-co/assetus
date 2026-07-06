@@ -5,9 +5,9 @@
 // users see it. See backstage ADR 0001 / the landings worker.js.
 //
 // Usage: node scripts/post-deploy-smoke.mjs [baseUrl]
-//   baseUrl defaults to https://yachtius.app
+//   baseUrl defaults to https://yachtius.com (the canonical origin)
 
-const base = (process.argv[2] || 'https://yachtius.app').replace(/\/$/, '');
+const base = (process.argv[2] || 'https://yachtius.com').replace(/\/$/, '');
 
 const failures = [];
 const check = (cond, msg) => {
@@ -61,6 +61,23 @@ check(
   /\/my\/boats$/.test(new URL(pwa.url).pathname) && isAppShell(pwa.body),
   '/pwa/my/boats should redirect to /my/boats and serve the app shell',
 );
+
+// --- Canonical-host policy: the yachtius.app alias 301s to yachtius.com. Only
+// checked when smoking the canonical origin (skipped for ad-hoc base URLs). ---
+if (base === 'https://yachtius.com') {
+  const alias = await fetch('https://yachtius.app/en/privacy/', {
+    redirect: 'manual',
+  });
+  check(
+    alias.status === 301,
+    `yachtius.app should 301 → yachtius.com (got ${alias.status})`,
+  );
+  const loc = alias.headers.get('location') || '';
+  check(
+    loc === 'https://yachtius.com/en/privacy/',
+    `yachtius.app redirect Location should be the same path on yachtius.com (got ${loc})`,
+  );
+}
 
 if (failures.length) {
   console.error(`\n❌ SMOKE FAILED (${failures.length}):`);
