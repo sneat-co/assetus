@@ -6,7 +6,7 @@
   "sourceRoot": "apps/motorius-app/src",
   "tags": [
     "type:app",
-    "scope:assetus"
+    "scope:motorius"
   ],
   "targets": {
     "build": {

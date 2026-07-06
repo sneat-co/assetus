@@ -6,7 +6,6 @@ import {
   provideAppInfo,
   provideRolesByType,
 } from '@sneat/app';
-import { SneatApp } from '@sneat/core';
 import { authRoutes } from '@sneat/auth-ui';
 import { provideAssetusInternal } from '@sneat/extension-assetus-internal';
 import { provideContactusInternal } from '@sneat/extension-contactus-internal';
@@ -24,9 +23,7 @@ bootstrapApplication(App, {
     // Reused Contacts + Calendar pages need their contract tokens wired too.
     ...provideContactusInternal(),
     ...provideCalendariusInternal(),
-    // 'motorius' is not yet a member of @sneat/core's SneatApp union; cast
-    // until registered upstream (tracked follow-up).
-    provideAppInfo({ appId: 'motorius' as SneatApp, appTitle: 'Motorius.app' }),
+    provideAppInfo({ appId: 'motorius', appTitle: 'Motorius.app' }),
     provideRouter([...appRoutes, ...authRoutes]),
     provideRolesByType(undefined),
   ],

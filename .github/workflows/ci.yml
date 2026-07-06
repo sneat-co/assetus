@@ -25,10 +25,18 @@ jobs:
       working-directory: frontend
       targets: "lint test build"
 
-  # E2E runs only after both backend and frontend succeed.
+  # E2E (unauthenticated smoke) runs only after both backend and frontend
+  # succeed. One job per branded surface over assetus.
   e2e:
     needs: [backend, frontend]
     uses: sneat-co/cicd/.github/workflows/playwright-e2e.yml@main
     with:
       working-directory: frontend
       e2e-project-directory: frontend/apps/assetus-app-e2e
+
+  e2e-motorius:
+    needs: [backend, frontend]
+    uses: sneat-co/cicd/.github/workflows/playwright-e2e.yml@main
+    with:
+      working-directory: frontend
+      e2e-project-directory: frontend/apps/motorius-app-e2e

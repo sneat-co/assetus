@@ -25,6 +25,29 @@ export default [
               onlyDependOnLibsWithTags: ['scope:assetus'],
             },
             {
+              // Branded apps (motorius.app, yachtius.app) are composition roots
+              // that consume the assetus extension — they are NOT part of the
+              // assetus boundary, so they carry their own scope and are allowed
+              // to depend on assetus + foundation libs (plus any sibling
+              // vehicle-app scope).
+              sourceTag: 'scope:motorius',
+              onlyDependOnLibsWithTags: [
+                'scope:motorius',
+                'scope:yachtius',
+                'scope:assetus',
+                'scope:foundation',
+              ],
+            },
+            {
+              sourceTag: 'scope:yachtius',
+              onlyDependOnLibsWithTags: [
+                'scope:yachtius',
+                'scope:motorius',
+                'scope:assetus',
+                'scope:foundation',
+              ],
+            },
+            {
               sourceTag: 'type:contract',
               onlyDependOnLibsWithTags: ['type:contract', 'scope:foundation'],
             },
