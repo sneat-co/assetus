@@ -1,0 +1,50 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-menu-button />
+    </ion-buttons>
+    <ion-title>Vehicles</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="newVehicle()">
+        <ion-icon name="add" slot="icon-only" />
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if ($renewals().length) {
+    <ion-list>
+      <ion-list-header>What's due</ion-list-header>
+      @for (r of $renewals(); track r.assetID + r.kind + r.dueOn) {
+        <ion-item button (click)="goRenewal(r)">
+          <ion-label>
+            <h3>{{ r.assetName || 'Vehicle' }}</h3>
+            <p>{{ r.kind }}</p>
+          </ion-label>
+          <ion-note slot="end">{{ r.dueOn }}</ion-note>
+        </ion-item>
+      }
+    </ion-list>
+  }
+
+  <ion-list>
+    <ion-list-header>My vehicles</ion-list-header>
+    @for (v of $vehicles(); track v.id) {
+      <ion-item button (click)="goVehicle(v)">
+        <ion-label>
+          <h3>{{ v.dbo.name }}</h3>
+          <p>{{ v.dbo.type }}</p>
+        </ion-label>
+        <ion-badge slot="end">{{ v.dbo.condition }}</ion-badge>
+      </ion-item>
+    } @empty {
+      <ion-item>
+        <ion-label>
+          <p>No vehicles yet.</p>
+        </ion-label>
+        <ion-button slot="end" (click)="newVehicle()">Add vehicle</ion-button>
+      </ion-item>
+    }
+  </ion-list>
+</ion-content>
