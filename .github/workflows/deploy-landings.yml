@@ -1,70 +1,19 @@
-name: Deploy landings + app (Cloudflare)
+name: Deploy landing (Cloudflare)
 
-# Manual deploy of the branded origins hosted from this repo to Cloudflare
-# (Workers static assets + a worker that splits landing vs the root-mounted
-# Angular app). One matrix leg per origin (assetus.app, motorius.app, …); each
-# `<dir>/pnpm build` builds BOTH the Astro landing and its Angular app, then
-# assembles them into one dist/ (see <dir>/scripts/assemble-app.mjs and
-# worker.js). Each leg installs deps for BOTH frontend/ and its landing dir.
-# Manual (workflow_dispatch) on purpose: it requires the CLOUDFLARE_*
-# repository secrets, so it must not run automatically until those are set.
-# Once the secrets exist, switch the trigger to `push: branches: [main]`
-# (with `paths: [landings/**, frontend/**]`) if you want auto-deploy.
-#
-# Standalone (not the shared cf-deploy.yml): that reusable workflow builds with
-# a single `nx build`, but landings is an Astro project whose `pnpm build`
-# orchestrates the app build + assembly.
-#
-# NOTE: the worker's routes (assetus.app, www.assetus.app) are declared in
-# landings/wrangler.jsonc. The CLOUDFLARE_API_TOKEN must include Workers Scripts
-# + Workers Routes edit (and Zone:DNS:Edit to attach the custom domains).
-
+# Landing deploys via the shared reusable cf-deploy workflow so every Sneat
+# landing deploys the same way. Manual (workflow_dispatch) until the org-level
+# CLOUDFLARE_API_TOKEN + CLOUDFLARE_ACCOUNT_ID secrets exist; then switch to:
+#   on: { push: { branches: [main], paths: [landings/**] } }
 on:
   workflow_dispatch:
 
 jobs:
   deploy:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        # One origin per branded surface hosted from this repo. Each dir is a
-        # self-contained Astro landing + root-mount worker whose `pnpm build`
-        # builds the matching Angular app from ../frontend and assembles one dist.
-        include:
-          - dir: landings
-            url: https://assetus.app
-          # motorius.app and yachtius.com/.app migrated to their own repos
-          # (sneat-co/motorius, sneat-co/yachtius) — 2026-07-06.
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
-        with:
-          fetch-depth: 0
-
-      - name: Setup pnpm + Node (frontend — for the Angular app build)
-        uses: sneat-co/cicd/actions/setup-pnpm-node@main
-        with:
-          working-directory: frontend
-
-      - name: Setup pnpm + Node (landing)
-        uses: sneat-co/cicd/actions/setup-pnpm-node@main
-        with:
-          working-directory: ${{ matrix.dir }}
-
-      - name: Build combined distribution (landing + root-mounted app)
-        working-directory: ${{ matrix.dir }}
-        run: pnpm build
-
-      - name: Deploy to Cloudflare
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: ${{ matrix.dir }}
-          command: deploy --config wrangler.jsonc
-
-      - name: Post-deploy smoke
-        working-directory: ${{ matrix.dir }}
-        run: node scripts/post-deploy-smoke.mjs ${{ matrix.url }}
+    uses: sneat-co/cicd/.github/workflows/cf-deploy.yml@main
+    with:
+      working-directory: landings
+      build-command: pnpm build
+      extra-install-directory: "frontend"
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
