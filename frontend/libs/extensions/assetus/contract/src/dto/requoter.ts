@@ -1,5 +1,5 @@
 // Typed response shapes for the Assetus → ReQuoter read surface. They mirror the
-// Go backend DTOs (dto4assetus) exactly so ReQuoter/FillLess can type the
+// Go backend DTOs (dto4assetus) exactly so ReQuoter/Formius can type the
 // responses of the assetus read endpoints. See docs/requoter-integration.md.
 
 import { AssetDocumentType, IAssetDbo } from './asset';

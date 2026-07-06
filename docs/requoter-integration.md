@@ -1,6 +1,6 @@
 # ReQuoter integration — Assetus read contract
 
-**Status:** Ready (2026-06-30). This documents how **ReQuoter** (and the FillLess
+**Status:** Ready (2026-06-30). This documents how **ReQuoter** (and the Formius
 consented-view layer) reads the artefacts Assetus owns to assemble a **car
 re-quote**. Assetus is the *source of truth*; ReQuoter reads, it never writes
 Assetus's records.
@@ -105,7 +105,7 @@ Backend equivalents live in `backend/dbo4assetus`, `backend/extras4assetus`,
 ## Boundaries (what Assetus does and does not do)
 
 - Assetus owns ownership truth + the artefacts above. It exposes them read-only
-  to ReQuoter (directly or via FillLess's consented view).
+  to ReQuoter (directly or via Formius's consented view).
 - Assetus does **not** broker quotes, store cover preferences, or talk to
   providers — that is ReQuoter's job. ReQuoter stores its insurance-specific
   fields itself; it reads the *facts* (vehicle, policy, licence) from Assetus.
@@ -116,4 +116,4 @@ Backend equivalents live in `backend/dbo4assetus`, `backend/extras4assetus`,
 
 - Spec: [`backstage` → `spec/ideas/assetus-integrations.md`](https://github.com/sneat-co/backstage/blob/main/spec/ideas/assetus-integrations.md), [`assetus-documents.md`](https://github.com/sneat-co/backstage/blob/main/spec/ideas/assetus-documents.md)
 - Roadmap: [`backstage` → `docs/roadmaps/assetus.md`](https://github.com/sneat-co/backstage/blob/main/docs/roadmaps/assetus.md)
-- A future `ext.<module>` brief / FillLess consented-view mapping can layer on top of this read contract without reshaping Assetus.
+- A future `ext.<module>` brief / Formius consented-view mapping can layer on top of this read contract without reshaping Assetus.
