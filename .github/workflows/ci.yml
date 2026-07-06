@@ -40,3 +40,10 @@ jobs:
     with:
       working-directory: frontend
       e2e-project-directory: frontend/apps/motorius-app-e2e
+
+  e2e-yachtius:
+    needs: [backend, frontend]
+    uses: sneat-co/cicd/.github/workflows/playwright-e2e.yml@main
+    with:
+      working-directory: frontend
+      e2e-project-directory: frontend/apps/yachtius-app-e2e

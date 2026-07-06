@@ -31,6 +31,7 @@ jobs:
         e2e-project:
           - assetus-app-e2e
           - motorius-app-e2e
+          - yachtius-app-e2e
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
