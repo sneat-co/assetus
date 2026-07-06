@@ -35,10 +35,8 @@ jobs:
         include:
           - dir: landings
             url: https://assetus.app
-          - dir: landings-motorius
-            url: https://motorius.app
-          - dir: landings-yachtius
-            url: https://yachtius.com
+          # motorius.app and yachtius.com/.app migrated to their own repos
+          # (sneat-co/motorius, sneat-co/yachtius) — 2026-07-06.
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
