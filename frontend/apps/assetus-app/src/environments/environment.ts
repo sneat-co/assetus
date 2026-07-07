@@ -39,4 +39,8 @@ export const assetusAppEnvironmentConfig: IEnvironmentConfig =
     // signed out. Popup returns the credential to the opener via postMessage —
     // no cross-origin storage, session persists first-party on assetus.app.
     signInMethod: 'popup',
+    // GA4 for assetus.app — the app reports to the SAME per-domain property/stream
+    // as the assetus.app marketing landing (every hit tagged surface=app). Sends
+    // via gtag through the shared analytics fan-out (see provideSneatAnalytics).
+    googleAnalytics: { measurementId: 'G-XS4K505QCM' },
   });
