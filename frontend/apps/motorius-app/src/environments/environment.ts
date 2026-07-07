@@ -31,6 +31,10 @@ export const motoriusAppEnvironmentConfig: IEnvironmentConfig =
       messagingSenderId: '588648831063',
       measurementId: 'G-TYBDTV738R',
     },
+    // GA4 for motorius.app — the app reports to the SAME per-domain property/stream
+    // as the motorius.app marketing landing (every hit tagged surface=app). Sends
+    // via gtag through the shared analytics fan-out (see provideSneatAnalytics).
+    googleAnalytics: { measurementId: 'G-3P84DBH6DF' },
     // Popup sign-in — REQUIRED because authDomain (sneat.app) differs from the
     // app origin (assetus.app). signInWithRedirect finalizes the credential on
     // the authDomain and relies on reading it back across origins on return;
