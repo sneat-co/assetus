@@ -39,4 +39,9 @@ export const yachtiusAppEnvironmentConfig: IEnvironmentConfig =
     // signed out. Popup returns the credential to the opener via postMessage —
     // no cross-origin storage, session persists first-party on assetus.app.
     signInMethod: 'popup',
+    // GA4 for yachtius — reports to yachtius' own per-domain property/stream
+    // (shared with the yachtius.com marketing landing; every hit tagged
+    // surface=app). Sent via gtag through the shared analytics fan-out (see
+    // provideSneatAnalytics, auto-wired by getStandardSneatProviders).
+    googleAnalytics: { measurementId: 'G-TD04G2ERRS' },
   });
