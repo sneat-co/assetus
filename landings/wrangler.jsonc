@@ -12,15 +12,17 @@
     "binding": "ASSETS",
     "run_worker_first": true,
     "not_found_handling": "none"
-  },
+  }
   // assetus.app + www are attached to this worker as Cloudflare **Custom
-  // Domains** (Cloudflare manages the proxied DNS record + TLS cert). Declaring
-  // them here keeps repo config matching reality. NOTE: attaching/creating a
-  // custom domain requires the deploy token to have Zone:DNS:Edit — a plain
-  // OAuth/`workers`-only token cannot create them (do it once in the dashboard,
-  // then CI with a scoped CLOUDFLARE_API_TOKEN keeps them in sync).
-  "routes": [
-    { "pattern": "assetus.app", "custom_domain": true },
-    { "pattern": "www.assetus.app", "custom_domain": true }
-  ]
+  // Domains** (Cloudflare manages the proxied DNS record + TLS cert). They are
+  // deliberately NOT declared in "routes" here: syncing a custom domain needs
+  // the deploy token to have Zone:DNS:Edit on the assetus.app zone, which the
+  // org-wide CI CLOUDFLARE_API_TOKEN does not have — every CI deploy failed on
+  // the /domains/records call while the domains stayed attached and serving.
+  // The attachments live in Cloudflare (made once via dashboard) and persist
+  // across deploys. If the token ever gets Zone:DNS:Edit for this zone, restore:
+  //   "routes": [
+  //     { "pattern": "assetus.app", "custom_domain": true },
+  //     { "pattern": "www.assetus.app", "custom_domain": true }
+  //   ]
 }
