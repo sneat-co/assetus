@@ -30,7 +30,7 @@ Same hard-cutover model proven on contactus/calendarius: move, never copy; one d
 
 **Source:** idea:adopt-extension-library-architecture
 **Depends-On:** —
-**Status:** done
+**Status:** complete
 
 Add the `type:contract`/`type:shared`/`type:internal` tag taxonomy and a tier dependency matrix to `eslint.config.mjs`'s `enforce-module-boundaries` (initially `warn`). Scaffold empty `@sneat/extension-assetus-contract`, `@sneat/extension-assetus-shared`, and `@sneat/extension-assetus-internal` libs (mirroring `ext-assetus` config), with tier + `scope:assetus` tags. Add `paths` for `-contract` and `-shared` only; omit `-internal`.
 
@@ -40,7 +40,7 @@ Add the `type:contract`/`type:shared`/`type:internal` tag taxonomy and a tier de
 
 **Source:** idea:adopt-extension-library-architecture
 **Depends-On:** 1
-**Status:** done
+**Status:** complete
 
 Move pure types from `ext-assetus` (`dto`, `contexts`, `uimodels`, `data`, `constants`, `services/interfaces.ts`) into `extension-assetus-contract`, runtime-light. Define `ASSET_SERVICE` + `IAssetService` (interface derived from how the shared UI uses `AssetService`). Repoint references; delete moved symbols from `ext-assetus`.
 
@@ -50,7 +50,7 @@ Move pure types from `ext-assetus` (`dto`, `contexts`, `uimodels`, `data`, `cons
 
 **Source:** idea:adopt-extension-library-architecture
 **Depends-On:** 2
-**Status:** done
+**Status:** complete
 
 Move `AssetService` and `assetus-core-services.module.ts` into `extension-assetus-internal`; bind `ASSET_SERVICE` to `AssetService` via `provideAssetusInternal(): Provider[]`. No other lib imports `-internal`. Drop the emptied services dir from `ext-assetus`.
 
@@ -60,7 +60,7 @@ Move `AssetService` and `assetus-core-services.module.ts` into `extension-assetu
 
 **Source:** idea:adopt-extension-library-architecture
 **Depends-On:** 3
-**Status:** done
+**Status:** complete
 
 Move the app-facing routing, pages (9 page groups), the ~28 components, and `space-menu` into `extension-assetus-shared`, refactoring `AssetService` access to inject `ASSET_SERVICE` (zero `-internal` imports). Drop the now-empty `ext-assetus` lib (or repurpose it) once content has migrated.
 
@@ -70,7 +70,7 @@ Move the app-facing routing, pages (9 page groups), the ~28 components, and `spa
 
 **Source:** idea:adopt-extension-library-architecture
 **Depends-On:** 4
-**Status:** done
+**Status:** complete
 
 Reroute the assetus app's `@sneat/extension-assetus` import(s) onto `@sneat/extension-assetus-shared`, and wire `provideAssetusInternal()` at the app bootstrap. Flip the tier matrix in `eslint.config.mjs` from `warn` to `error`. Run full CI (build, lint, test) green; confirm a deliberate forbidden edge (shared → internal) fails lint.
 
@@ -80,7 +80,7 @@ Reroute the assetus app's `@sneat/extension-assetus` import(s) onto `@sneat/exte
 
 **Source:** idea:adopt-extension-library-architecture
 **Depends-On:** 5
-**Status:** done
+**Status:** complete
 
 Confirm `ext-assetus` and its `project.json`/`tsconfig` `paths` entry are gone (remove residue) and the three new libs build/lint/test clean. Confirm no dangling `@sneat/extension-assetus` (old) imports remain in-repo.
 
