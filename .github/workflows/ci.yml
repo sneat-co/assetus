@@ -20,7 +20,7 @@ jobs:
       working-directory: backend
 
   frontend:
-    uses: sneat-co/cicd/.github/workflows/nx-ci.yml@agent/support-pnpm-11-12
+    uses: sneat-co/cicd/.github/workflows/nx-ci.yml@main
     with:
       working-directory: frontend
       targets: "lint test build"
