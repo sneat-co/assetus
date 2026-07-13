@@ -19,6 +19,7 @@ import {
   SpaceComponentBaseParams,
 } from '@sneat/space-components';
 import { ClassName } from '@sneat/ui';
+import { SpaceServiceModule } from '@sneat/space-services';
 
 // Asset-group detail page. Ported from the legacy `asset-group` page onto the
 // MVP `SpaceBaseComponent` convention. The legacy page injected the never-
@@ -33,6 +34,7 @@ import { ClassName } from '@sneat/ui';
     SpaceComponentBaseParams,
   ],
   imports: [
+    SpaceServiceModule,
     PeriodSegmentComponent,
     AssetCardComponent,
     IonHeader,

@@ -25,6 +25,7 @@ import { ClassName } from '@sneat/ui';
 import { ASSET_SERVICE, IRenewalItem } from '@sneat/extension-assetus-contract';
 import { of } from 'rxjs';
 import { map, switchMap } from 'rxjs/operators';
+import { SpaceServiceModule } from '@sneat/space-services';
 
 // Renewals page — the user-facing end of the renewal loop. Surfaces every
 // upcoming renewal/expiry across all asset types (insurance, warranty, NCT/tax,
@@ -37,6 +38,7 @@ import { map, switchMap } from 'rxjs/operators';
     SpaceComponentBaseParams,
   ],
   imports: [
+    SpaceServiceModule,
     IonHeader,
     IonToolbar,
     IonButtons,

@@ -19,6 +19,7 @@ import {
   SpaceComponentBaseParams,
 } from '@sneat/space-components';
 import { ClassName } from '@sneat/ui';
+import { SpaceServiceModule } from '@sneat/space-services';
 
 // Real-estate (property) detail page. Ported from the legacy `real-estate`
 // page onto the MVP `SpaceBaseComponent` convention. Shows the property
@@ -34,6 +35,7 @@ import { ClassName } from '@sneat/ui';
     SpaceComponentBaseParams,
   ],
   imports: [
+    SpaceServiceModule,
     IonHeader,
     IonToolbar,
     IonButtons,
