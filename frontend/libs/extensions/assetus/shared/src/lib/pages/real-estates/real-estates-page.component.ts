@@ -20,6 +20,7 @@ import {
   SpaceComponentBaseParams,
 } from '@sneat/space-components';
 import { ClassName } from '@sneat/ui';
+import { SpaceServiceModule } from '@sneat/space-services';
 
 // Properties (real-estate) list page. Ported from the legacy `real-estates`
 // page: the legacy `CommuneBasePageParams`/`AssetsBasePage`/`IAssetService`
@@ -35,6 +36,7 @@ import { ClassName } from '@sneat/ui';
   ],
   imports: [
     FormsModule,
+    SpaceServiceModule,
     IonToolbar,
     IonButtons,
     IonHeader,

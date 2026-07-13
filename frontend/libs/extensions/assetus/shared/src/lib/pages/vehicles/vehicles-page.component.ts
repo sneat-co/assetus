@@ -18,6 +18,7 @@ import {
   SpaceComponentBaseParams,
 } from '@sneat/space-components';
 import { ClassName } from '@sneat/ui';
+import { SpaceServiceModule } from '@sneat/space-services';
 
 // Category-specific vehicle list. The generic `assets` route remains the
 // complete inventory; this route preserves the richer vehicle rows/actions
@@ -31,6 +32,7 @@ import { ClassName } from '@sneat/ui';
   ],
   imports: [
     FormsModule,
+    SpaceServiceModule,
     IonToolbar,
     IonButtons,
     IonHeader,
