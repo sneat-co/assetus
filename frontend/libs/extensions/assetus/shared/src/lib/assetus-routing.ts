@@ -34,6 +34,22 @@ export const assetusRoutes: Route[] = [
       ),
   },
   {
+    path: 'new-asset/:assetType',
+    data: { title: 'New asset' },
+    loadComponent: () =>
+      import('./pages/new-asset/new-asset-page.component').then(
+        (m) => m.NewAssetPageComponent,
+      ),
+  },
+  {
+    path: 'vehicles',
+    data: { title: 'Vehicles' },
+    loadComponent: () =>
+      import('./pages/vehicles/vehicles-page.component').then(
+        (m) => m.VehiclesPageComponent,
+      ),
+  },
+  {
     path: 'real-estates',
     data: { title: 'Properties' },
     loadComponent: () =>

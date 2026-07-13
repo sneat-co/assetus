@@ -12,6 +12,8 @@ describe('assetusRoutes', () => {
   it('exposes the ported asset-shaped pages', () => {
     for (const path of [
       'new-asset',
+      'new-asset/:assetType',
+      'vehicles',
       'real-estates',
       'real-estate/:assetID',
       'asset-group',
@@ -23,7 +25,9 @@ describe('assetusRoutes', () => {
 
   it('gives every route a title', () => {
     for (const route of assetusRoutes) {
-      expect((route.data as { title?: string } | undefined)?.title).toBeTruthy();
+      expect(
+        (route.data as { title?: string } | undefined)?.title,
+      ).toBeTruthy();
     }
   });
 

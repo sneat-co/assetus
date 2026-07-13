@@ -24,6 +24,18 @@
 
 <ion-content>
   <ion-list>
+    @if ($filter() === 'active') {
+      <ion-list-header>Browse by type</ion-list-header>
+      <ion-item button (click)="goVehicles()">
+        <ion-icon name="car-outline" slot="start" />
+        <ion-label>Vehicles</ion-label>
+      </ion-item>
+      <ion-item button (click)="goProperties()">
+        <ion-icon name="home-outline" slot="start" />
+        <ion-label>Properties</ion-label>
+      </ion-item>
+      <ion-list-header>All assets</ion-list-header>
+    }
     @for (row of visibleAssets; track row.id) {
       <ion-item button (click)="goAsset(row)">
         <ion-label>

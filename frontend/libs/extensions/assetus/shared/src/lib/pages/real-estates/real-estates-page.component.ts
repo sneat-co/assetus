@@ -57,9 +57,7 @@ export class RealEstatesPageComponent extends SpaceBaseComponent {
   }
 
   protected goNew(): void {
-    this.navigateForwardToSpacePage('new-asset', {
-      state: { assetType: 'dwelling' },
-    }).catch(
+    this.navigateForwardToSpacePage('new-asset/dwelling').catch(
       this.errorLogger.logErrorHandler('Failed to navigate to new asset page'),
     );
   }

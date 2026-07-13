@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import { ASSET_SERVICE } from '@sneat/extension-assetus-contract';
 import { SpaceNavService } from '@sneat/space-services';
 import { spacePageTestProviders } from '../../../testing/test-providers';
@@ -13,10 +14,15 @@ describe('RealEstatesPageComponent', () => {
       imports: [RealEstatesPageComponent],
       providers: [
         ...spacePageTestProviders(),
-        { provide: ASSET_SERVICE, useValue: { removeAsset: vi.fn() } },
+        {
+          provide: ASSET_SERVICE,
+          useValue: { watchAssets: vi.fn(() => of([])), removeAsset: vi.fn() },
+        },
         {
           provide: SpaceNavService,
-          useValue: { navigateForwardToSpacePage: vi.fn(() => Promise.resolve(true)) },
+          useValue: {
+            navigateForwardToSpacePage: vi.fn(() => Promise.resolve(true)),
+          },
         },
       ],
     }),
@@ -26,7 +32,9 @@ describe('RealEstatesPageComponent', () => {
     const fixture = TestBed.createComponent(RealEstatesPageComponent);
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
-    expect(host.querySelector('ion-title')?.textContent).toContain('Properties');
+    expect(host.querySelector('ion-title')?.textContent).toContain(
+      'Properties',
+    );
   });
 
   it('clearFilter resets the filter and removes the clear button', () => {
