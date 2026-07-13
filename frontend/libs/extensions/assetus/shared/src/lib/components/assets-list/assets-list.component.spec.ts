@@ -1,5 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { ModalController, provideIonicAngular } from '@ionic/angular/standalone';
+import {
+  ModalController,
+  provideIonicAngular,
+} from '@ionic/angular/standalone';
 import { ASSET_SERVICE } from '@sneat/extension-assetus-contract';
 import { SpaceNavService } from '@sneat/space-services';
 import { of } from 'rxjs';
@@ -11,6 +14,7 @@ import { AssetsListComponent } from './assets-list.component';
 describe('AssetsListComponent', () => {
   let navigate: ReturnType<typeof vi.fn>;
   let removeAsset: ReturnType<typeof vi.fn>;
+  let watchAssets: ReturnType<typeof vi.fn>;
   let fixture: ReturnType<typeof TestBed.createComponent<AssetsListComponent>>;
   let component: AssetsListComponent;
 
@@ -40,7 +44,9 @@ describe('AssetsListComponent', () => {
         extraType: 'dwelling',
         name: 'Home',
         yearOfBuild: 1990,
-        extra: { address: '1 Main St' },
+        extra: {
+          address: { lines: '1 Main St', city: 'Dublin', countryID: 'IE' },
+        },
       },
     },
   ];
@@ -48,12 +54,13 @@ describe('AssetsListComponent', () => {
   beforeEach(() => {
     navigate = vi.fn(() => Promise.resolve(true));
     removeAsset = vi.fn(() => of(undefined));
+    watchAssets = vi.fn(() => of([]));
     TestBed.configureTestingModule({
       imports: [AssetsListComponent],
       providers: [
         ...componentTestProviders(),
         provideIonicAngular(),
-        { provide: ASSET_SERVICE, useValue: { removeAsset } },
+        { provide: ASSET_SERVICE, useValue: { removeAsset, watchAssets } },
         {
           provide: SpaceNavService,
           useValue: { navigateForwardToSpacePage: navigate },
@@ -78,9 +85,8 @@ describe('AssetsListComponent', () => {
     component.allAssets = assets as never;
     component.assetType = 'dwelling' as never;
     component.ngOnChanges({ allAssets: {} as never });
-    const filtered = (
-      component as unknown as { assets: { id: string }[] }
-    ).assets;
+    const filtered = (component as unknown as { assets: { id: string }[] })
+      .assets;
     expect(filtered.map((a) => a.id)).toEqual(['a1']);
   });
 
@@ -90,6 +96,42 @@ describe('AssetsListComponent', () => {
     expect(
       (component as unknown as { assets?: unknown[] }).assets,
     ).toBeUndefined();
+  });
+
+  it('loads assets itself for a tailored list without a source input', () => {
+    watchAssets.mockReturnValue(
+      of([
+        {
+          id: 'v1',
+          dbo: { category: 'vehicles', name: 'Car' },
+        },
+        {
+          id: 'd1',
+          dbo: { category: 'dwelling', name: 'House' },
+        },
+      ]),
+    );
+    component.space = { id: 's1' } as never;
+    component.assetType = 'vehicles';
+    component.ngOnChanges({ space: {} as never });
+
+    expect(watchAssets).toHaveBeenCalledWith('s1');
+    expect(
+      (component as unknown as { assets: { id: string }[] }).assets.map(
+        (a) => a.id,
+      ),
+    ).toEqual(['v1']);
+  });
+
+  it('filters by name without retaining non-matches', () => {
+    component.allAssets = assets as never;
+    component.filter = 'house';
+    component.ngOnChanges({ allAssets: {} as never });
+    expect(
+      (component as unknown as { assets: { id: string }[] }).assets.map(
+        (a) => a.id,
+      ),
+    ).toEqual(['a1']);
   });
 
   it('navigates to the asset page on select', () => {
@@ -121,9 +163,29 @@ describe('AssetsListComponent', () => {
     expect(host.textContent).toContain('ABC123');
     // Dwelling address + year-of-build badge.
     expect(host.textContent).toContain('1 Main St');
+    expect(host.textContent).toContain('Dublin');
     expect(host.textContent).toContain('1990');
     // The "Record miles" button only renders for the vehicle row.
     expect(host.textContent).toContain('Record miles');
+  });
+
+  it('filters tailored fields such as registration and property address', () => {
+    component.allAssets = richAssets as never;
+    component.filter = 'abc123';
+    component.ngOnChanges({ allAssets: {} as never });
+    expect(
+      (component as unknown as { assets: { id: string }[] }).assets.map(
+        (a) => a.id,
+      ),
+    ).toEqual(['v1']);
+
+    component.filter = 'dublin';
+    component.ngOnChanges({ filter: {} as never });
+    expect(
+      (component as unknown as { assets: { id: string }[] }).assets.map(
+        (a) => a.id,
+      ),
+    ).toEqual(['d1']);
   });
 
   it('renders the loading placeholder when assets are undefined', () => {
@@ -151,9 +213,10 @@ describe('AssetsListComponent', () => {
       stopPropagation: vi.fn(),
       preventDefault: vi.fn(),
     } as unknown as Event;
-    (
-      component as unknown as { delete(e: Event, a: unknown): void }
-    ).delete(event, assets[0]);
+    (component as unknown as { delete(e: Event, a: unknown): void }).delete(
+      event,
+      assets[0],
+    );
     vi.runAllTimers();
 
     expect(removeAsset).toHaveBeenCalledWith({ spaceID: 's1', assetID: 'a1' });
@@ -175,9 +238,10 @@ describe('AssetsListComponent', () => {
       stopPropagation: vi.fn(),
       preventDefault: vi.fn(),
     } as unknown as Event;
-    (
-      component as unknown as { delete(e: Event, a: unknown): void }
-    ).delete(event, assets[0]);
+    (component as unknown as { delete(e: Event, a: unknown): void }).delete(
+      event,
+      assets[0],
+    );
     vi.runAllTimers();
 
     expect(removeAsset).not.toHaveBeenCalled();

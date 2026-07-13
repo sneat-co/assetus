@@ -136,7 +136,11 @@ export class NewAssetPageComponent extends SpaceBaseComponent {
     {
       title: 'Other',
       categories: [
-        { id: 'document', title: 'Document', iconName: 'document-text-outline' },
+        {
+          id: 'document',
+          title: 'Document',
+          iconName: 'document-text-outline',
+        },
         {
           id: 'digital_asset',
           title: 'Digital asset',
@@ -153,11 +157,30 @@ export class NewAssetPageComponent extends SpaceBaseComponent {
 
   constructor() {
     super();
-    const assetType = window.history.state?.['assetType'] as
-      | AssetCategory
-      | undefined;
+    const assetType =
+      this.route.snapshot.paramMap.get('assetType') ||
+      (window.history.state?.['assetType'] as string | undefined);
     if (assetType) {
-      this.category.set(this.categories.find((c) => c.id === assetType));
+      const normalizedAssetType = this.normalizeAssetType(assetType);
+      this.category.set(
+        this.categories.find((c) => c.id === normalizedAssetType),
+      );
+    }
+  }
+
+  // Keep old callers working while making the category-specific URL canonical.
+  // Legacy code used singular `vehicle` and human-facing `property` aliases.
+  private normalizeAssetType(assetType: string): AssetCategory {
+    switch (assetType) {
+      case 'vehicle':
+      case 'car':
+        return 'vehicles';
+      case 'property':
+      case 'house':
+      case 'real-estate':
+        return 'dwelling';
+      default:
+        return assetType as AssetCategory;
     }
   }
 

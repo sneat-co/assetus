@@ -10,6 +10,7 @@ import {
   IonItem,
   IonLabel,
   IonList,
+  IonListHeader,
   IonMenuButton,
   IonNote,
   IonSegment,
@@ -58,6 +59,7 @@ type AssetsFilter = 'active' | 'archived';
     IonIcon,
     IonContent,
     IonList,
+    IonListHeader,
     IonItem,
     IonLabel,
     IonNote,
@@ -128,6 +130,18 @@ export class AssetsPageComponent extends SpaceBaseComponent {
   protected newAsset(): void {
     this.navigateForwardToSpacePage('new-asset').catch(
       this.errorLogger.logErrorHandler('Failed to navigate to new asset page'),
+    );
+  }
+
+  protected goVehicles(): void {
+    this.navigateForwardToSpacePage('vehicles').catch(
+      this.errorLogger.logErrorHandler('Failed to navigate to vehicles'),
+    );
+  }
+
+  protected goProperties(): void {
+    this.navigateForwardToSpacePage('real-estates').catch(
+      this.errorLogger.logErrorHandler('Failed to navigate to properties'),
     );
   }
 }

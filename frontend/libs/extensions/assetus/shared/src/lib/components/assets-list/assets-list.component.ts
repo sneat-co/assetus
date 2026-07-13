@@ -2,6 +2,7 @@ import {
   Component,
   Input,
   OnChanges,
+  OnDestroy,
   SimpleChanges,
   inject,
 } from '@angular/core';
@@ -26,6 +27,7 @@ import { ErrorLogger, IErrorLogger } from '@sneat/core';
 import { ISpaceContext } from '@sneat/space-models';
 import { SpaceNavService } from '@sneat/space-services';
 import { MileAgeDialogComponent } from '../mileage-dialog/mileage-dialog.component';
+import { Subscription } from 'rxjs';
 
 // Ported from legacy ext-assetus-components (legacy assetus components lib).
 @Component({
@@ -42,7 +44,7 @@ import { MileAgeDialogComponent } from '../mileage-dialog/mileage-dialog.compone
     IonButtons,
   ],
 })
-export class AssetsListComponent implements OnChanges {
+export class AssetsListComponent implements OnChanges, OnDestroy {
   private readonly errorLogger = inject<IErrorLogger>(ErrorLogger);
   private readonly assetService: IAssetService = inject(ASSET_SERVICE);
   private readonly spaceNavService = inject(SpaceNavService);
@@ -64,9 +66,46 @@ export class AssetsListComponent implements OnChanges {
   };
 
   protected deletingIDs: string[] = [];
+  private assetsSub?: Subscription;
+  private watchedAssets?: IIdAndBrief<IAssetDbo>[];
 
   ngOnChanges(changes: SimpleChanges): void {
-    const { allAssets, assetType, filter } = this;
+    if (changes['space'] || changes['allAssets']) {
+      this.watchAssetsIfNeeded();
+    }
+    this.applyFilter();
+  }
+
+  ngOnDestroy(): void {
+    this.assetsSub?.unsubscribe();
+  }
+
+  private watchAssetsIfNeeded(): void {
+    this.assetsSub?.unsubscribe();
+    this.assetsSub = undefined;
+    if (this.allAssets !== undefined) {
+      return;
+    }
+    if (!this.space?.id) {
+      this.watchedAssets = undefined;
+      this.assets = undefined;
+      return;
+    }
+    this.assetsSub = this.assetService.watchAssets(this.space.id).subscribe({
+      next: (assets) => {
+        this.watchedAssets = assets.map(({ id, dbo }) => ({ id, brief: dbo }));
+        this.applyFilter();
+      },
+      error: (err) => {
+        this.assets = [];
+        this.errorLogger.logError(err, 'failed to watch assets');
+      },
+    });
+  }
+
+  private applyFilter(): void {
+    const allAssets = this.allAssets ?? this.watchedAssets;
+    const { assetType, filter } = this;
     if (!allAssets) {
       this.assets = undefined;
       return;
@@ -82,20 +121,41 @@ export class AssetsListComponent implements OnChanges {
       this.assets = allAssets?.filter(
         (asset) =>
           (!assetType || asset?.brief?.category === assetType) &&
-          (!filter || asset?.brief?.name?.toLowerCase().includes(f) || -1),
+          (!filter || this.assetSearchText(asset).includes(f)),
       );
     }
-    this.assets = this.assets ? [...this.assets].sort(this.sorter) : this.assets;
-    console.log(
-      'AssetsListComponent.ngOnChanges =>',
-      changes,
-      this.assetType,
-      this.space,
-      'allAssets:',
-      this.allAssets,
-      'filtered assets:',
-      this.assets,
-    );
+    this.assets = this.assets
+      ? [...this.assets].sort(this.sorter)
+      : this.assets;
+  }
+
+  protected dwellingAddress(asset: IIdAndBrief<IAssetDbo>): string {
+    const address = asset.brief.extra?.['address'];
+    if (typeof address === 'string') {
+      return address;
+    }
+    if (!address || typeof address !== 'object') {
+      return '';
+    }
+    const typedAddress = address as Record<string, unknown>;
+    return ['lines', 'city', 'state', 'zipCode', 'countryID']
+      .map((field) => typedAddress[field])
+      .filter((value): value is string => typeof value === 'string' && !!value)
+      .join(', ');
+  }
+
+  private assetSearchText(asset: IIdAndBrief<IAssetDbo>): string {
+    const extra = asset.brief.extra;
+    return [
+      asset.brief.name,
+      extra?.['make'],
+      extra?.['model'],
+      extra?.['regNumber'],
+      this.dwellingAddress(asset),
+    ]
+      .filter((value): value is string => typeof value === 'string')
+      .join(' ')
+      .toLowerCase();
   }
 
   protected goAsset(asset: IIdAndBrief<IAssetDbo>): void {
