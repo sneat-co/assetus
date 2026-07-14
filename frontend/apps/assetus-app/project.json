@@ -5,8 +5,8 @@
   "prefix": "assetus",
   "sourceRoot": "apps/assetus-app/src",
   "tags": [
-    "type:app",
-    "scope:assetus"
+    "layer:app",
+    "domain:assetus"
   ],
   "targets": {
     "build": {

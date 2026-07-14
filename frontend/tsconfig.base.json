@@ -18,14 +18,8 @@
     "skipDefaultLibCheck": true,
     "baseUrl": ".",
     "paths": {
-      "@sneat/extension-assetus-contract": [
-        "./libs/extensions/assetus/contract/src/index.ts"
-      ],
-      "@sneat/extension-assetus-shared": [
-        "./libs/extensions/assetus/shared/src/index.ts"
-      ],
-      "@sneat/extension-assetus-internal": [
-        "libs/extensions/assetus/internal/src/index.ts"
+      "@sneat/extension-assetus": [
+        "./libs/extensions/assetus/runtime/src/index.ts"
       ]
     }
   },
