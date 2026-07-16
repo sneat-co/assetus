@@ -186,6 +186,12 @@ type AssetBase struct {
 	// identical to paymentus.PaymentTerms; see dbo4assetus.PaymentTerms doc).
 	DefaultPaymentTerms *PaymentTerms `json:"defaultPaymentTerms,omitempty" firestore:"defaultPaymentTerms,omitempty"`
 
+	// ConfirmationMode is the asset-level default booking-confirmation mode
+	// (auto | manual). Empty means unset; the effective default is auto.
+	// May be overridden whole-value at the availability-happening level
+	// (calendarius); eventius resolves happening-override -> asset-default -> auto.
+	ConfirmationMode ConfirmationMode `json:"confirmationMode,omitempty" firestore:"confirmationMode,omitempty"`
+
 	// --- Ported relationship fields (all OPTIONAL) -----------------------
 	// WithAssetRelationships carries the optional group membership, parent/
 	// sub-asset nesting, asset linking (sameAssetID/relatedAs) and per-asset
@@ -288,6 +294,9 @@ func (v AssetBase) Validate() error {
 		if err := v.DefaultPaymentTerms.Validate(); err != nil {
 			return err
 		}
+	}
+	if err := ValidateConfirmationMode(v.ConfirmationMode); err != nil {
+		return err
 	}
 	return nil
 }
