@@ -62,3 +62,56 @@ func TestAC_MemberMarksAssetBookable(t *testing.T) {
 		t.Fatalf("non-member SetBookable: got ErrRecordNotFound, expected auth error")
 	}
 }
+
+// TestSetBookable_RequestValidation covers the request-validation error branches.
+func TestSetBookable_RequestValidation(t *testing.T) {
+	if err := SetBookable(userCtx(testUserID), SetBookableRequest{AssetID: "a1"}); err == nil {
+		t.Error("missing SpaceID: expected error, got nil")
+	}
+	if err := SetBookable(userCtx(testUserID), SetBookableRequest{SpaceID: "space1"}); err == nil {
+		t.Error("missing AssetID: expected error, got nil")
+	}
+}
+
+// TestSetBookable_AssetNotFound covers the not-found branch.
+func TestSetBookable_AssetNotFound(t *testing.T) {
+	const spaceID coretypes.SpaceID = "space1"
+	newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeCompany, testUserID)
+	err := SetBookable(userCtx(testUserID), SetBookableRequest{
+		SpaceID: spaceID, AssetID: "no-such-asset", Bookable: true,
+	})
+	if !errors.Is(err, dal.ErrRecordNotFound) {
+		t.Errorf("SetBookable on missing asset = %v, want ErrRecordNotFound", err)
+	}
+}
+
+// TestSetBookable_NoOp covers the idempotent no-op branch: setting the flag to
+// its current value succeeds without writing updates.
+func TestSetBookable_NoOp(t *testing.T) {
+	const spaceID coretypes.SpaceID = "space1"
+	newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeCompany, testUserID)
+	created, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+		SpaceRequest: spaceRequest(spaceID),
+		Name:         "Escape Room Beta",
+		Category:     const4assetus.CategoryOther,
+		Condition:    const4assetus.ConditionGood,
+	})
+	if err != nil {
+		t.Fatalf("create asset: %v", err)
+	}
+	// Bookable defaults to false; setting false again is a no-op.
+	if err = SetBookable(userCtx(testUserID), SetBookableRequest{
+		SpaceID: spaceID, AssetID: created.ID, Bookable: false,
+	}); err != nil {
+		t.Fatalf("no-op SetBookable(false): %v", err)
+	}
+	got, err := GetAsset(userCtx(testUserID), dto4assetus.GetAssetRequest{
+		SpaceRequest: spaceRequest(spaceID), AssetID: created.ID,
+	})
+	if err != nil {
+		t.Fatalf("get asset: %v", err)
+	}
+	if got.Asset.Bookable {
+		t.Error("asset.Bookable = true after no-op false set, want false")
+	}
+}
