@@ -179,6 +179,13 @@ type AssetBase struct {
 	// are owned by Calendarius (when) and Eventius (booking flow).
 	Bookable bool `json:"bookable,omitempty" firestore:"bookable,omitempty"`
 
+	// DefaultPaymentTerms is the optional default payment terms for bookings made
+	// against this asset. When set, it is used as the asset-default rung (rung 3)
+	// of the price-resolution ladder in eventius/backend when no slot or happening
+	// override is present. Uses the mirrored PaymentTerms type (structurally
+	// identical to paymentus.PaymentTerms; see dbo4assetus.PaymentTerms doc).
+	DefaultPaymentTerms *PaymentTerms `json:"defaultPaymentTerms,omitempty" firestore:"defaultPaymentTerms,omitempty"`
+
 	// --- Ported relationship fields (all OPTIONAL) -----------------------
 	// WithAssetRelationships carries the optional group membership, parent/
 	// sub-asset nesting, asset linking (sameAssetID/relatedAs) and per-asset
@@ -274,6 +281,11 @@ func (v AssetBase) Validate() error {
 	// The typed extra is optional: validate it only when an extraType is set.
 	if v.ExtraType != "" {
 		if err := v.WithExtraField.Validate(); err != nil {
+			return err
+		}
+	}
+	if v.DefaultPaymentTerms != nil {
+		if err := v.DefaultPaymentTerms.Validate(); err != nil {
 			return err
 		}
 	}
