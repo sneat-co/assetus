@@ -15,7 +15,7 @@ func TestAssetBase_OptionalLegacyFieldsRoundtrip(t *testing.T) {
 	a := validAssetBase()
 	a.CountryID = "IE"
 	a.DateInsuredTill = "2030-01-31"
-	a.WithCustomFields.FieldsStr = map[string]map[string]string{"color": {"en": "red"}}
+	a.FieldsStr = map[string]map[string]string{"color": {"en": "red"}}
 	a.Tags = []string{"vintage", "rare"}
 	a.Geo = &GeoPoint{Lat: 53.3498, Lng: -6.2603}
 
