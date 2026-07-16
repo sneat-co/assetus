@@ -172,6 +172,13 @@ type AssetBase struct {
 	// this asset, ported from the legacy notUsedServiceTypes.
 	NotUsedServiceTypes []LiabilityServiceType `json:"notUsedServiceTypes,omitempty" firestore:"notUsedServiceTypes,omitempty"`
 
+	// Bookable marks this asset as available for external booking via eventius.
+	// When true, an availability happening (kind "availability") can be attached
+	// to this asset and customers may create bookings against its occurrences.
+	// No time, capacity or slot fields live on the assetus asset itself — those
+	// are owned by Calendarius (when) and Eventius (booking flow).
+	Bookable bool `json:"bookable,omitempty" firestore:"bookable,omitempty"`
+
 	// --- Ported relationship fields (all OPTIONAL) -----------------------
 	// WithAssetRelationships carries the optional group membership, parent/
 	// sub-asset nesting, asset linking (sameAssetID/relatedAs) and per-asset
