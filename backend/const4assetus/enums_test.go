@@ -81,10 +81,10 @@ func TestValidateHistoryEventType(t *testing.T) {
 // AC: owner-type-derived-existing-spaces (the four existing space types).
 func TestDeriveOwnerType_ExistingSpaceTypes(t *testing.T) {
 	cases := map[coretypes.SpaceType]OwnerType{
-		coretypes.SpaceTypePrivate: OwnerTypeIndividual,
-		coretypes.SpaceTypeFamily:  OwnerTypeFamily,
-		coretypes.SpaceTypeClub:    OwnerTypeSportsClub,
-		coretypes.SpaceTypeCompany: OwnerTypeOrganisation,
+		coretypes.SpaceTypePersonal: OwnerTypeIndividual,
+		coretypes.SpaceTypeFamily:   OwnerTypeFamily,
+		coretypes.SpaceTypeClub:     OwnerTypeSportsClub,
+		coretypes.SpaceTypeCompany:  OwnerTypeOrganisation,
 	}
 	for spaceType, want := range cases {
 		if got := DeriveOwnerType(spaceType); got != want {
@@ -110,7 +110,7 @@ func TestDefaultVisibilityForSpaceType(t *testing.T) {
 	if got := DefaultVisibilityForSpaceType(coretypes.SpaceTypeFamily); got != VisibilityFamily {
 		t.Errorf("default for family = %q, want %q", got, VisibilityFamily)
 	}
-	if got := DefaultVisibilityForSpaceType(coretypes.SpaceTypePrivate); got != VisibilityPrivate {
+	if got := DefaultVisibilityForSpaceType(coretypes.SpaceTypePersonal); got != VisibilityPrivate {
 		t.Errorf("default for private = %q, want %q", got, VisibilityPrivate)
 	}
 	if got := DefaultVisibilityForSpaceType(coretypes.SpaceTypeClub); got != VisibilitySpecificSpace {

@@ -42,7 +42,7 @@ const (
 // group/space and any unknown type return OwnerTypeUnknown.
 func DeriveOwnerType(spaceType coretypes.SpaceType) OwnerType {
 	switch spaceType {
-	case coretypes.SpaceTypePrivate:
+	case coretypes.SpaceTypePersonal:
 		return OwnerTypeIndividual
 	case coretypes.SpaceTypeFamily:
 		return OwnerTypeFamily

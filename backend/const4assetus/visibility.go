@@ -61,7 +61,7 @@ func ValidateVisibility(v Visibility) error {
 // it.
 func DefaultVisibilityForSpaceType(spaceType coretypes.SpaceType) Visibility {
 	switch spaceType {
-	case coretypes.SpaceTypePrivate:
+	case coretypes.SpaceTypePersonal:
 		return VisibilityPrivate
 	case coretypes.SpaceTypeFamily:
 		return VisibilityFamily

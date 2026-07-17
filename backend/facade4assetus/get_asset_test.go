@@ -16,7 +16,7 @@ func TestGetAsset_OwnerTypeDerived_ExistingSpaceTypes(t *testing.T) {
 		spaceType coretypes.SpaceType
 		wantOwner const4assetus.OwnerType
 	}{
-		{"private1", coretypes.SpaceTypePrivate, const4assetus.OwnerTypeIndividual},
+		{"personal1", coretypes.SpaceTypePersonal, const4assetus.OwnerTypeIndividual},
 		{"family1", coretypes.SpaceTypeFamily, const4assetus.OwnerTypeFamily},
 		{"club1", coretypes.SpaceTypeClub, const4assetus.OwnerTypeSportsClub},
 		{"company1", coretypes.SpaceTypeCompany, const4assetus.OwnerTypeOrganisation},
