@@ -13,9 +13,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  backend_architecture:
+    name: Assetus backend boundary
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      GOPRIVATE: github.com/sneat-co
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Authenticate private Go modules
+        env:
+          GH_TOKEN: ${{ secrets.SNEAT_CI_READWRITE_TOKEN }}
+        run: git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
+      - name: Reject delivery and host dependencies
+        run: |
+          set -euo pipefail
+          if git grep -nE 'github\.com/sneat-co/(sneat-bots|sneat-go)(/|"|$)' -- backend; then
+            exit 1
+          fi
+      - name: Test backend coverage floor
+        working-directory: backend
+        run: |
+          go test -coverprofile=assetus-backend.cover ./...
+          coverage="$(go tool cover -func=assetus-backend.cover | awk '/^total:/{gsub("%", "", $3); print $3}')"
+          awk -v coverage="$coverage" 'BEGIN { exit !(coverage >= 88.2) }'
+
   # Backend runs strongo's Standard Go CI (lint · test · build) AND auto-tags the
   # next backend/vX.Y.Z on push to main (conventional-commit version bump).
   backend:
+    needs: backend_architecture
     uses: strongo/cicd/.github/workflows/workflow.yml@main
     permissions:
       contents: write
