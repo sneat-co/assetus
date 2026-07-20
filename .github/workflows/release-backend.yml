@@ -50,15 +50,7 @@ jobs:
           go test ./...
 
       - name: Enforce backend boundary and coverage floor
-        working-directory: backend
-        run: |
-          set -euo pipefail
-          if git grep -nE 'github\.com/sneat-co/(sneat-bots|sneat-go)(/|"|$)' -- backend; then
-            exit 1
-          fi
-          go test -coverprofile=assetus-backend.cover ./...
-          coverage="$(go tool cover -func=assetus-backend.cover | awk '/^total:/{gsub("%", "", $3); print $3}')"
-          awk -v coverage="$coverage" 'BEGIN { exit !(coverage >= 88.2) }'
+        run: scripts/check-backend-boundary.sh
 
       - name: Compute next version
         id: ver
