@@ -13,11 +13,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # Backend and frontend run in parallel via shared reusable workflows.
+  # Backend and frontend run in parallel.
   backend:
-    uses: sneat-co/cicd/.github/workflows/go-ci.yml@main
-    with:
-      working-directory: backend
+    name: Backend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      GOPRIVATE: github.com/sneat-co
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+
+      - name: Authenticate private Go modules
+        run: >-
+          git config --global
+          url."https://${{ secrets.SNEAT_CI_READWRITE_TOKEN }}:x-oauth-basic@github.com/sneat-co/".insteadOf
+          "https://github.com/sneat-co/"
+
+      - name: Download dependencies
+        run: go mod download
+
+      - name: Vet
+        run: go vet ./...
+
+      - name: Test
+        run: go test ./...
+
+      - name: Build
+        run: go build ./...
 
   frontend:
     uses: sneat-co/cicd/.github/workflows/nx-ci.yml@main
