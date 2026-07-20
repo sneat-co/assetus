@@ -55,13 +55,13 @@ func ValidateVisibility(v Visibility) error {
 //
 // NOTE: spaceus does not (yet) expose a configurable per-space default
 // visibility field, so the default is derived from the Space type. A `family`
-// Space defaults to Family visibility; a `private` Space to Private; broader
+// Space defaults to Family visibility; a `personal` Space to Private; broader
 // owner types (club/company/group) default to Specific Space. When spaceus adds
 // a stored per-space default-visibility field, this derivation should defer to
 // it.
 func DefaultVisibilityForSpaceType(spaceType coretypes.SpaceType) Visibility {
 	switch spaceType {
-	case coretypes.SpaceTypePrivate:
+	case coretypes.SpaceTypePersonal:
 		return VisibilityPrivate
 	case coretypes.SpaceTypeFamily:
 		return VisibilityFamily

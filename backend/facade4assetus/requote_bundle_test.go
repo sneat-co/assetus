@@ -10,16 +10,16 @@ import (
 
 func TestGetReQuoteBundle_AssemblesVehiclePoliciesAndLicences(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
 
-	veh, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	veh, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID), Name: "My Car",
 		Category: const4assetus.CategoryVehicles, Condition: const4assetus.ConditionGood,
 	})
 	if err != nil {
 		t.Fatalf("seed vehicle failed: %v", err)
 	}
-	other, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	other, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID), Name: "Other Car",
 		Category: const4assetus.CategoryVehicles, Condition: const4assetus.ConditionGood,
 	})
@@ -29,16 +29,16 @@ func TestGetReQuoteBundle_AssemblesVehiclePoliciesAndLicences(t *testing.T) {
 
 	// Two policies for our car (the 2029 one is the current/latest), one for the
 	// other car (must be excluded), plus a driving licence.
-	seedDocument(t, spaceID, "Policy old", const4assetus.TypeDocumentInsurance,
+	seedDocument(t, ctx, spaceID, "Policy old", const4assetus.TypeDocumentInsurance,
 		map[string]any{"number": "P-1", "expiresOn": "2027-01-01", "insuredAssetID": veh.ID})
-	seedDocument(t, spaceID, "Policy new", const4assetus.TypeDocumentInsurance,
+	seedDocument(t, ctx, spaceID, "Policy new", const4assetus.TypeDocumentInsurance,
 		map[string]any{"number": "P-2", "expiresOn": "2029-01-01", "insuredAssetID": veh.ID})
-	seedDocument(t, spaceID, "Other policy", const4assetus.TypeDocumentInsurance,
+	seedDocument(t, ctx, spaceID, "Other policy", const4assetus.TypeDocumentInsurance,
 		map[string]any{"number": "P-X", "expiresOn": "2028-01-01", "insuredAssetID": other.ID})
-	seedDocument(t, spaceID, "Licence", const4assetus.TypeDocumentDrivingLicense,
+	seedDocument(t, ctx, spaceID, "Licence", const4assetus.TypeDocumentDrivingLicense,
 		map[string]any{"number": "DL-1", "expiresOn": "2030-01-01"})
 
-	bundle, err := GetReQuoteBundle(userCtx(testUserID), dto4assetus.ReQuoteBundleRequest{
+	bundle, err := GetReQuoteBundle(userCtx(ctx, testUserID), dto4assetus.ReQuoteBundleRequest{
 		SpaceRequest: spaceRequest(spaceID), VehicleID: veh.ID,
 	})
 	if err != nil {
@@ -61,11 +61,11 @@ func TestGetReQuoteBundle_AssemblesVehiclePoliciesAndLicences(t *testing.T) {
 
 func TestGetReQuoteBundle_UnknownVehicleHasNoVehicleButStillListsLicences(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
-	seedDocument(t, spaceID, "Licence", const4assetus.TypeDocumentDrivingLicense,
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	seedDocument(t, ctx, spaceID, "Licence", const4assetus.TypeDocumentDrivingLicense,
 		map[string]any{"number": "DL-1", "expiresOn": "2030-01-01"})
 
-	bundle, err := GetReQuoteBundle(userCtx(testUserID), dto4assetus.ReQuoteBundleRequest{
+	bundle, err := GetReQuoteBundle(userCtx(ctx, testUserID), dto4assetus.ReQuoteBundleRequest{
 		SpaceRequest: spaceRequest(spaceID), VehicleID: "does-not-exist",
 	})
 	if err != nil {

@@ -12,10 +12,10 @@ import (
 
 func TestListAssets_MemberListsSpaceAssets(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
 
 	for _, name := range []string{"Car", "Insurance policy"} {
-		if _, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+		if _, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 			SpaceRequest: spaceRequest(spaceID),
 			Name:         name,
 			Category:     const4assetus.CategoryOther,
@@ -25,7 +25,7 @@ func TestListAssets_MemberListsSpaceAssets(t *testing.T) {
 		}
 	}
 
-	resp, err := ListAssets(userCtx(testUserID), dto4assetus.ListAssetsRequest{SpaceRequest: spaceRequest(spaceID)})
+	resp, err := ListAssets(userCtx(ctx, testUserID), dto4assetus.ListAssetsRequest{SpaceRequest: spaceRequest(spaceID)})
 	if err != nil {
 		t.Fatalf("ListAssets() error: %v", err)
 	}
@@ -41,9 +41,9 @@ func TestListAssets_MemberListsSpaceAssets(t *testing.T) {
 
 func TestListAssets_NonMemberRejected(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
 
-	if _, err := ListAssets(userCtx("intruder"), dto4assetus.ListAssetsRequest{
+	if _, err := ListAssets(userCtx(ctx, "intruder"), dto4assetus.ListAssetsRequest{
 		SpaceRequest: spaceRequest(spaceID),
 	}); !errors.Is(err, facade.ErrUnauthorized) {
 		t.Errorf("expected ErrUnauthorized for non-member, got: %v", err)
@@ -52,9 +52,9 @@ func TestListAssets_NonMemberRejected(t *testing.T) {
 
 func TestListAssets_EmptySpace(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
 
-	resp, err := ListAssets(userCtx(testUserID), dto4assetus.ListAssetsRequest{SpaceRequest: spaceRequest(spaceID)})
+	resp, err := ListAssets(userCtx(ctx, testUserID), dto4assetus.ListAssetsRequest{SpaceRequest: spaceRequest(spaceID)})
 	if err != nil {
 		t.Fatalf("ListAssets() error: %v", err)
 	}

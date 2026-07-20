@@ -8,8 +8,8 @@ import {
 } from '@sneat/app';
 import { authRoutes } from '@sneat/auth-ui';
 import { provideAssetus } from '@sneat/extension-assetus';
-import { provideContactus } from '@sneat/extension-contactus';
-import { provideCalendarius } from '@sneat/extension-calendarius';
+import { provideContactusInternal } from '@sneat/extension-contactus-internal';
+import { provideCalendariusInternal } from '@sneat/extension-calendarius-internal';
 import { App } from './app/app';
 import { appRoutes } from './app/app.routes';
 import { motoriusAppEnvironmentConfig } from './environments/environment';
@@ -19,8 +19,8 @@ bootstrapApplication(App, {
   providers: [
     ...getStandardSneatProviders(motoriusAppEnvironmentConfig),
     ...provideAssetus(),
-    ...provideContactus(),
-    ...provideCalendarius(),
+    ...provideContactusInternal(),
+    ...provideCalendariusInternal(),
     provideAppInfo({ appId: 'motorius', appTitle: 'Motorius.app' }),
     provideRouter([...appRoutes, ...authRoutes]),
     provideRolesByType(undefined),

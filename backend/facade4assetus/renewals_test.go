@@ -1,6 +1,7 @@
 package facade4assetus
 
 import (
+	"context"
 	"testing"
 
 	"github.com/sneat-co/assetus/backend/const4assetus"
@@ -11,12 +12,12 @@ import (
 )
 
 func seedExtraAsset(
-	t *testing.T, spaceID coretypes.SpaceID, name string,
+	t *testing.T, ctx context.Context, spaceID coretypes.SpaceID, name string,
 	cat const4assetus.Category, typ const4assetus.Type,
 	extraType extra.Type, m map[string]any,
 ) string {
 	t.Helper()
-	resp, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	resp, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		Name:         name,
 		Category:     cat,
@@ -35,26 +36,26 @@ func seedExtraAsset(
 
 func TestListRenewals_SpansAssetTypesWithPeriodsAndSort(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
 
 	// Distinct past dates so cutoff includes them and order is deterministic.
-	seedExtraAsset(t, spaceID, "Car", const4assetus.CategoryVehicles, "",
+	seedExtraAsset(t, ctx, spaceID, "Car", const4assetus.CategoryVehicles, "",
 		extras4assetus.AssetExtraTypeVehicle,
 		map[string]any{"make": "Toyota", "model": "Corolla", "nctExpires": "2020-01-01"})
-	seedExtraAsset(t, spaceID, "Boiler", const4assetus.CategoryAppliances, "",
+	seedExtraAsset(t, ctx, spaceID, "Boiler", const4assetus.CategoryAppliances, "",
 		extras4assetus.AssetExtraTypeAppliance,
 		map[string]any{"warrantyExpiresOn": "2020-02-01"})
-	seedDocument(t, spaceID, "Policy", const4assetus.TypeDocumentInsurance,
+	seedDocument(t, ctx, spaceID, "Policy", const4assetus.TypeDocumentInsurance,
 		map[string]any{"number": "P1", "expiresOn": "2020-03-01"})
-	seedExtraAsset(t, spaceID, "Electricity", const4assetus.CategoryUtility, "",
+	seedExtraAsset(t, ctx, spaceID, "Electricity", const4assetus.CategoryUtility, "",
 		extras4assetus.AssetExtraTypeUtility,
 		map[string]any{"provider": "Electric Ireland", "renewalDate": "2020-06-01"})
 	// Far-future — excluded by a short window.
-	seedExtraAsset(t, spaceID, "Laptop", const4assetus.CategoryElectronics, "",
+	seedExtraAsset(t, ctx, spaceID, "Laptop", const4assetus.CategoryElectronics, "",
 		extras4assetus.AssetExtraTypeElectronics,
 		map[string]any{"warrantyExpiresOn": "2099-01-01"})
 
-	resp, err := ListRenewals(userCtx(testUserID), dto4assetus.RenewalsRequest{
+	resp, err := ListRenewals(userCtx(ctx, testUserID), dto4assetus.RenewalsRequest{
 		SpaceRequest: spaceRequest(spaceID), WithinDays: 30,
 	})
 	if err != nil {
@@ -81,8 +82,8 @@ func TestListRenewals_SpansAssetTypesWithPeriodsAndSort(t *testing.T) {
 
 func TestListRenewals_NonMemberRejected(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
-	if _, err := ListRenewals(userCtx("intruder"), dto4assetus.RenewalsRequest{
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	if _, err := ListRenewals(userCtx(ctx, "intruder"), dto4assetus.RenewalsRequest{
 		SpaceRequest: spaceRequest(spaceID),
 	}); err == nil {
 		t.Error("expected non-member to be rejected")
