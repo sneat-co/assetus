@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dal-go/dalgo/adapters/dalgo2memory"
+	"github.com/sneat-co/sneat-go-core/sneatcoretesting"
 	"github.com/dal-go/dalgo/dal"
 	"github.com/sneat-co/sneat-core-modules/spaceus/dbo4spaceus"
 	"github.com/sneat-co/sneat-core-modules/spaceus/dto4spaceus"
@@ -23,7 +23,7 @@ const testUserID = "user1"
 // type / default visibility.
 func newTestDBWithSpace(t *testing.T, spaceID coretypes.SpaceID, spaceType coretypes.SpaceType, userIDs ...string) dal.DB {
 	t.Helper()
-	db := dalgo2memory.NewDB()
+	db := sneatcoretesting.NewMemoryDB()
 	now := time.Now()
 	space := dbo4spaceus.NewSpaceEntry(spaceID)
 	space.Data.Type = spaceType

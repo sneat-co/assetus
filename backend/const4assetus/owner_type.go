@@ -32,7 +32,7 @@ const (
 
 // DeriveOwnerType maps a Space type to the asset owner type:
 //
-//	private   -> Individual
+//	personal  -> Individual
 //	family    -> Family
 //	club      -> SportsClub
 //	company   -> Organisation

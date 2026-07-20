@@ -111,7 +111,7 @@ func TestDefaultVisibilityForSpaceType(t *testing.T) {
 		t.Errorf("default for family = %q, want %q", got, VisibilityFamily)
 	}
 	if got := DefaultVisibilityForSpaceType(coretypes.SpaceTypePersonal); got != VisibilityPrivate {
-		t.Errorf("default for private = %q, want %q", got, VisibilityPrivate)
+		t.Errorf("default for personal = %q, want %q", got, VisibilityPrivate)
 	}
 	if got := DefaultVisibilityForSpaceType(coretypes.SpaceTypeClub); got != VisibilitySpecificSpace {
 		t.Errorf("default for club = %q, want %q", got, VisibilitySpecificSpace)

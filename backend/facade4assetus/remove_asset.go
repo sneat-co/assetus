@@ -33,15 +33,15 @@ func softArchiveAsset(ctx facade.ContextWithUser, request dto4assetus.RemoveAsse
 			if !params.Asset.Record.Exists() {
 				return fmt.Errorf("%w: asset %q not found in space %q", dal.ErrRecordNotFound, request.AssetID, request.SpaceID)
 			}
+			if err = params.GetRecords(ctx, tx); err != nil {
+				return fmt.Errorf("failed to load module entry: %w", err)
+			}
 			asset := params.Asset.Data
 			asset.Status = const4assetus.StatusArchived
 			asset.UpdatedAt = params.Started
 			asset.UpdatedBy = params.UserID()
 			if err = tx.Set(ctx, params.Asset.Record); err != nil {
 				return fmt.Errorf("failed to archive asset record: %w", err)
-			}
-			if err = params.GetRecords(ctx, tx); err != nil {
-				return fmt.Errorf("failed to load module entry: %w", err)
 			}
 			if params.SpaceModuleEntry.Record.Exists() {
 				brief := dbo4assetus.BriefFromAsset(request.AssetID, asset)
@@ -71,6 +71,9 @@ func hardDeleteAsset(ctx facade.ContextWithUser, request dto4assetus.RemoveAsset
 			if !params.Asset.Record.Exists() {
 				return fmt.Errorf("%w: asset %q not found in space %q", dal.ErrRecordNotFound, request.AssetID, request.SpaceID)
 			}
+			if err = params.GetRecords(ctx, tx); err != nil {
+				return fmt.Errorf("failed to load module entry: %w", err)
+			}
 			// Delete every history event.
 			for _, e := range events {
 				key := dal4assetus.NewHistoryEventKey(request.SpaceID, request.AssetID, e.ID)
@@ -83,9 +86,6 @@ func hardDeleteAsset(ctx facade.ContextWithUser, request dto4assetus.RemoveAsset
 				return fmt.Errorf("failed to delete asset record: %w", err)
 			}
 			// Drop the denormalized brief from the module entry.
-			if err = params.GetRecords(ctx, tx); err != nil {
-				return fmt.Errorf("failed to load module entry: %w", err)
-			}
 			if params.SpaceModuleEntry.Record.Exists() {
 				if params.SpaceModuleEntry.Data.Assets != nil {
 					delete(params.SpaceModuleEntry.Data.Assets, request.AssetID)
