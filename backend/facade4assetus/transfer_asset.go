@@ -50,6 +50,9 @@ func TransferAsset(ctx facade.ContextWithUser, request dto4assetus.TransferAsset
 			if !params.Asset.Record.Exists() {
 				return fmt.Errorf("%w: asset %q not found in space %q", dal.ErrRecordNotFound, request.AssetID, request.SpaceID)
 			}
+			if err = params.GetRecords(ctx, tx); err != nil {
+				return fmt.Errorf("failed to load source module entry: %w", err)
+			}
 			fromOwner := dbo4assetus.NewOwnerRef(request.SpaceID, params.Space.Data.Type)
 			toOwner := dbo4assetus.NewOwnerRef(request.ToSpaceID, destSpaceType)
 
@@ -63,6 +66,11 @@ func TransferAsset(ctx facade.ContextWithUser, request dto4assetus.TransferAsset
 			newAsset.UpdatedBy = userID
 			if err = newAsset.Validate(); err != nil {
 				return fmt.Errorf("relocated asset is not valid: %w", err)
+			}
+			// Read and update the destination module entry before the first write.
+			// Firestore transactions reject reads after queued writes.
+			if err = upsertDestBrief(ctx, tx, request.ToSpaceID, request.AssetID, newAsset, now, userID); err != nil {
+				return fmt.Errorf("failed to update destination module entry: %w", err)
 			}
 
 			// Delete the source asset and its history FIRST so the relocation
@@ -105,19 +113,11 @@ func TransferAsset(ctx facade.ContextWithUser, request dto4assetus.TransferAsset
 			}
 
 			// Drop the brief from the source module entry.
-			if err = params.GetRecords(ctx, tx); err != nil {
-				return fmt.Errorf("failed to load source module entry: %w", err)
-			}
 			if params.SpaceModuleEntry.Record.Exists() {
 				if params.SpaceModuleEntry.Data.Assets != nil {
 					delete(params.SpaceModuleEntry.Data.Assets, request.AssetID)
 				}
 				params.AddSpaceModuleUpdates(update.ByFieldPath([]string{"assets", request.AssetID}, update.DeleteField))
-			}
-
-			// Upsert the brief onto the destination module entry.
-			if err = upsertDestBrief(ctx, tx, request.ToSpaceID, request.AssetID, newAsset, now, userID); err != nil {
-				return fmt.Errorf("failed to update destination module entry: %w", err)
 			}
 
 			response.ID = request.AssetID

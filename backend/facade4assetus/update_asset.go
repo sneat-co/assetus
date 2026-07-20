@@ -26,6 +26,9 @@ func UpdateAsset(ctx facade.ContextWithUser, request dto4assetus.UpdateAssetRequ
 			if !params.Asset.Record.Exists() {
 				return fmt.Errorf("%w: asset %q not found in space %q", dal.ErrRecordNotFound, request.AssetID, request.SpaceID)
 			}
+			if err = params.GetRecords(ctx, tx); err != nil {
+				return fmt.Errorf("failed to load module entry: %w", err)
+			}
 			asset := params.Asset.Data
 			// Preserve ownership-lifecycle status, ownership and audit-create fields.
 			asset.Name = request.Name
@@ -72,9 +75,6 @@ func UpdateAsset(ctx facade.ContextWithUser, request dto4assetus.UpdateAssetRequ
 			}
 
 			// Keep the denormalized brief on the module entry in sync.
-			if err = params.GetRecords(ctx, tx); err != nil {
-				return fmt.Errorf("failed to load module entry: %w", err)
-			}
 			if params.SpaceModuleEntry.Record.Exists() {
 				brief := dbo4assetus.BriefFromAsset(request.AssetID, asset)
 				if params.SpaceModuleEntry.Data.Assets == nil {

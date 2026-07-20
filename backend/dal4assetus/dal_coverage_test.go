@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dal-go/dalgo/adapters/dalgo2memory"
+	"github.com/sneat-co/sneat-go-core/sneatcoretesting"
 	"github.com/dal-go/dalgo/dal"
 	"github.com/sneat-co/assetus/backend/const4assetus"
 	"github.com/sneat-co/assetus/backend/dbo4assetus"
@@ -24,7 +24,7 @@ import (
 // tests in this package have the same setup.
 func newTestDBWithSpace(t *testing.T, spaceID coretypes.SpaceID, spaceType coretypes.SpaceType, userIDs ...string) dal.DB {
 	t.Helper()
-	db := dalgo2memory.NewDB()
+	db := sneatcoretesting.NewMemoryDB()
 	now := time.Now()
 	space := dbo4spaceus.NewSpaceEntry(spaceID)
 	space.Data.Type = spaceType
@@ -95,7 +95,7 @@ func TestNewVehicleRecordKey_Path(t *testing.T) {
 
 func TestAppendHistoryEvent_RoundTrip(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	db := dalgo2memory.NewDB()
+	db := sneatcoretesting.NewMemoryDB()
 	ctx := context.Background()
 	occurredAt := time.Now()
 
@@ -121,7 +121,7 @@ func TestAppendHistoryEvent_RoundTrip(t *testing.T) {
 
 func TestAppendHistoryEvent_RejectsInvalidDbo(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	db := dalgo2memory.NewDB()
+	db := sneatcoretesting.NewMemoryDB()
 	ctx := context.Background()
 
 	// Missing OccurredAt/ActorRef -> Validate must reject before insert.
@@ -140,7 +140,7 @@ func TestAppendHistoryEvent_RejectsInvalidDbo(t *testing.T) {
 
 func TestListAssetHistory_OrdersByOccurredAtAscending(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	db := dalgo2memory.NewDB()
+	db := sneatcoretesting.NewMemoryDB()
 	ctx := context.Background()
 
 	earlier := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -177,7 +177,7 @@ func TestListAssetHistory_OrdersByOccurredAtAscending(t *testing.T) {
 
 func TestAppendVehicleRecord_RoundTrip(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	db := dalgo2memory.NewDB()
+	db := sneatcoretesting.NewMemoryDB()
 	ctx := context.Background()
 
 	err := db.RunReadwriteTransaction(ctx, func(ctx context.Context, tx dal.ReadwriteTransaction) error {
@@ -202,7 +202,7 @@ func TestAppendVehicleRecord_RoundTrip(t *testing.T) {
 
 func TestAppendVehicleRecord_RejectsInvalidDbo(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	db := dalgo2memory.NewDB()
+	db := sneatcoretesting.NewMemoryDB()
 	ctx := context.Background()
 
 	// Missing CreatedFields -> Validate must reject before insert.
@@ -246,7 +246,7 @@ func seedAsset(t *testing.T, db dal.DB, spaceID coretypes.SpaceID, assetID strin
 
 func TestGetAssetByID_LoadsPersistedAsset(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	db := dalgo2memory.NewDB()
+	db := sneatcoretesting.NewMemoryDB()
 	seedAsset(t, db, spaceID, "asset1")
 
 	asset := NewAssetEntry(spaceID, "asset1")
@@ -260,7 +260,7 @@ func TestGetAssetByID_LoadsPersistedAsset(t *testing.T) {
 
 func TestGetAssetForUpdate_LoadsPersistedAsset(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	db := dalgo2memory.NewDB()
+	db := sneatcoretesting.NewMemoryDB()
 	seedAsset(t, db, spaceID, "asset1")
 
 	asset := NewAssetEntry(spaceID, "asset1")
