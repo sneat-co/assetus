@@ -13,9 +13,9 @@ import (
 // order; appending a later event does not alter earlier ones.
 func TestHistory_AppendOnlyOrdered(t *testing.T) {
 	const spaceID coretypes.SpaceID = "family1"
-	_ = newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
 
-	created, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	created, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		Name:         "Drill",
 		Category:     const4assetus.CategoryTools,
@@ -26,7 +26,7 @@ func TestHistory_AppendOnlyOrdered(t *testing.T) {
 	}
 
 	// Creation records a Purchased event.
-	hist, err := GetHistory(userCtx(testUserID), dto4assetus.GetHistoryRequest{
+	hist, err := GetHistory(userCtx(ctx, testUserID), dto4assetus.GetHistoryRequest{
 		SpaceRequest: spaceRequest(spaceID), AssetID: created.ID,
 	})
 	if err != nil {
@@ -39,14 +39,14 @@ func TestHistory_AppendOnlyOrdered(t *testing.T) {
 
 	// Append a Repaired event (later timestamp).
 	later := time.Now().Add(time.Hour)
-	if err = RecordHistoryEvent(userCtx(testUserID), dto4assetus.RecordHistoryEventRequest{
+	if err = RecordHistoryEvent(userCtx(ctx, testUserID), dto4assetus.RecordHistoryEventRequest{
 		SpaceRequest: spaceRequest(spaceID), AssetID: created.ID,
 		Type: const4assetus.HistoryEventRepaired, OccurredAt: &later, Note: "fixed the chuck",
 	}); err != nil {
 		t.Fatalf("RecordHistoryEvent failed: %v", err)
 	}
 
-	hist, err = GetHistory(userCtx(testUserID), dto4assetus.GetHistoryRequest{
+	hist, err = GetHistory(userCtx(ctx, testUserID), dto4assetus.GetHistoryRequest{
 		SpaceRequest: spaceRequest(spaceID), AssetID: created.ID,
 	})
 	if err != nil {
@@ -66,14 +66,14 @@ func TestHistory_AppendOnlyOrdered(t *testing.T) {
 // Transfer events cannot be recorded via the generic record endpoint.
 func TestRecordHistoryEvent_RejectsTransferType(t *testing.T) {
 	const spaceID coretypes.SpaceID = "family1"
-	_ = newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
-	created, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	created, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID), Name: "Bike", Category: const4assetus.CategorySportsEquipment, Condition: const4assetus.ConditionGood,
 	})
 	if err != nil {
 		t.Fatalf("CreateAsset failed: %v", err)
 	}
-	if err = RecordHistoryEvent(userCtx(testUserID), dto4assetus.RecordHistoryEventRequest{
+	if err = RecordHistoryEvent(userCtx(ctx, testUserID), dto4assetus.RecordHistoryEventRequest{
 		SpaceRequest: spaceRequest(spaceID), AssetID: created.ID, Type: const4assetus.HistoryEventTransferred,
 	}); err == nil {
 		t.Error("expected rejection of Transferred via generic record endpoint")

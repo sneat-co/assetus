@@ -16,15 +16,15 @@ func TestGetAsset_OwnerTypeDerived_ExistingSpaceTypes(t *testing.T) {
 		spaceType coretypes.SpaceType
 		wantOwner const4assetus.OwnerType
 	}{
-		{"private1", coretypes.SpaceTypePrivate, const4assetus.OwnerTypeIndividual},
+		{"personal1", coretypes.SpaceTypePersonal, const4assetus.OwnerTypeIndividual},
 		{"family1", coretypes.SpaceTypeFamily, const4assetus.OwnerTypeFamily},
 		{"club1", coretypes.SpaceTypeClub, const4assetus.OwnerTypeSportsClub},
 		{"company1", coretypes.SpaceTypeCompany, const4assetus.OwnerTypeOrganisation},
 	}
 	for _, tc := range cases {
 		t.Run(string(tc.spaceType), func(t *testing.T) {
-			_ = newTestDBWithSpace(t, tc.spaceID, tc.spaceType, testUserID)
-			created, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+			ctx, _ := newTestDBWithSpace(t, tc.spaceID, tc.spaceType, testUserID)
+			created, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 				SpaceRequest: spaceRequest(tc.spaceID),
 				Name:         "Owned Item",
 				Category:     const4assetus.CategoryOther,
@@ -33,7 +33,7 @@ func TestGetAsset_OwnerTypeDerived_ExistingSpaceTypes(t *testing.T) {
 			if err != nil {
 				t.Fatalf("CreateAsset failed: %v", err)
 			}
-			resp, err := GetAsset(userCtx(testUserID), dto4assetus.GetAssetRequest{
+			resp, err := GetAsset(userCtx(ctx, testUserID), dto4assetus.GetAssetRequest{
 				SpaceRequest: spaceRequest(tc.spaceID),
 				AssetID:      created.ID,
 			})
