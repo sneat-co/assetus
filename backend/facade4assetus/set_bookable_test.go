@@ -1,6 +1,7 @@
 package facade4assetus
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -14,10 +15,10 @@ import (
 // a member can set bookable=true; a non-member's attempt is rejected.
 func TestAC_MemberMarksAssetBookable(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeCompany, testUserID)
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeCompany, testUserID)
 
 	// Create the escape-room asset.
-	created, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	created, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		Name:         "Escape Room Alpha",
 		Category:     const4assetus.CategoryOther,
@@ -28,7 +29,7 @@ func TestAC_MemberMarksAssetBookable(t *testing.T) {
 	}
 
 	// Member sets bookable = true.
-	if err = SetBookable(userCtx(testUserID), SetBookableRequest{
+	if err = SetBookable(userCtx(ctx, testUserID), SetBookableRequest{
 		SpaceID:  spaceID,
 		AssetID:  created.ID,
 		Bookable: true,
@@ -37,7 +38,7 @@ func TestAC_MemberMarksAssetBookable(t *testing.T) {
 	}
 
 	// Verify persisted.
-	got, err := GetAsset(userCtx(testUserID), dto4assetus.GetAssetRequest{
+	got, err := GetAsset(userCtx(ctx, testUserID), dto4assetus.GetAssetRequest{
 		SpaceRequest: spaceRequest(spaceID), AssetID: created.ID,
 	})
 	if err != nil {
@@ -49,7 +50,7 @@ func TestAC_MemberMarksAssetBookable(t *testing.T) {
 
 	// Non-member attempt is rejected (use a different userID not in the space).
 	const nonMember = "user-not-in-space"
-	err = SetBookable(userCtx(nonMember), SetBookableRequest{
+	err = SetBookable(userCtx(ctx, nonMember), SetBookableRequest{
 		SpaceID:  spaceID,
 		AssetID:  created.ID,
 		Bookable: false,
@@ -65,10 +66,11 @@ func TestAC_MemberMarksAssetBookable(t *testing.T) {
 
 // TestSetBookable_RequestValidation covers the request-validation error branches.
 func TestSetBookable_RequestValidation(t *testing.T) {
-	if err := SetBookable(userCtx(testUserID), SetBookableRequest{AssetID: "a1"}); err == nil {
+	ctx := context.Background()
+	if err := SetBookable(userCtx(ctx, testUserID), SetBookableRequest{AssetID: "a1"}); err == nil {
 		t.Error("missing SpaceID: expected error, got nil")
 	}
-	if err := SetBookable(userCtx(testUserID), SetBookableRequest{SpaceID: "space1"}); err == nil {
+	if err := SetBookable(userCtx(ctx, testUserID), SetBookableRequest{SpaceID: "space1"}); err == nil {
 		t.Error("missing AssetID: expected error, got nil")
 	}
 }
@@ -76,8 +78,8 @@ func TestSetBookable_RequestValidation(t *testing.T) {
 // TestSetBookable_AssetNotFound covers the not-found branch.
 func TestSetBookable_AssetNotFound(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeCompany, testUserID)
-	err := SetBookable(userCtx(testUserID), SetBookableRequest{
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeCompany, testUserID)
+	err := SetBookable(userCtx(ctx, testUserID), SetBookableRequest{
 		SpaceID: spaceID, AssetID: "no-such-asset", Bookable: true,
 	})
 	if !errors.Is(err, dal.ErrRecordNotFound) {
@@ -89,8 +91,8 @@ func TestSetBookable_AssetNotFound(t *testing.T) {
 // its current value succeeds without writing updates.
 func TestSetBookable_NoOp(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeCompany, testUserID)
-	created, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeCompany, testUserID)
+	created, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		Name:         "Escape Room Beta",
 		Category:     const4assetus.CategoryOther,
@@ -100,12 +102,12 @@ func TestSetBookable_NoOp(t *testing.T) {
 		t.Fatalf("create asset: %v", err)
 	}
 	// Bookable defaults to false; setting false again is a no-op.
-	if err = SetBookable(userCtx(testUserID), SetBookableRequest{
+	if err = SetBookable(userCtx(ctx, testUserID), SetBookableRequest{
 		SpaceID: spaceID, AssetID: created.ID, Bookable: false,
 	}); err != nil {
 		t.Fatalf("no-op SetBookable(false): %v", err)
 	}
-	got, err := GetAsset(userCtx(testUserID), dto4assetus.GetAssetRequest{
+	got, err := GetAsset(userCtx(ctx, testUserID), dto4assetus.GetAssetRequest{
 		SpaceRequest: spaceRequest(spaceID), AssetID: created.ID,
 	})
 	if err != nil {

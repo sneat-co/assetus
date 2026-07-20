@@ -5,23 +5,25 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sneat-co/sneat-go-core/sneatcoretesting"
 	"github.com/dal-go/dalgo/dal"
 	"github.com/sneat-co/sneat-core-modules/spaceus/dbo4spaceus"
 	"github.com/sneat-co/sneat-core-modules/spaceus/dto4spaceus"
 	"github.com/sneat-co/sneat-go-core/coretypes"
 	"github.com/sneat-co/sneat-go-core/facade"
 	"github.com/sneat-co/sneat-go-core/models/dbmodels"
+	"github.com/sneat-co/sneat-go-core/sneatcoretesting"
 )
 
 // testUserID is the default acting user in facade tests.
 const testUserID = "user1"
 
 // newTestDBWithSpace builds an in-memory dalgo DB seeded with a single Space
-// record (members = userIDs), wires facade.GetSneatDB to it, and returns the DB.
+// record (members = userIDs), binds the DB to a request context, and returns
+// that context with the DB. Membership-gated facades read this Space to enforce
+// access and derive owner type / default visibility.
 // Membership-gated facades read this Space to enforce access and derive owner
 // type / default visibility.
-func newTestDBWithSpace(t *testing.T, spaceID coretypes.SpaceID, spaceType coretypes.SpaceType, userIDs ...string) dal.DB {
+func newTestDBWithSpace(t *testing.T, spaceID coretypes.SpaceID, spaceType coretypes.SpaceType, userIDs ...string) (context.Context, dal.DB) {
 	t.Helper()
 	db := sneatcoretesting.NewMemoryDB()
 	now := time.Now()
@@ -42,13 +44,12 @@ func newTestDBWithSpace(t *testing.T, spaceID coretypes.SpaceID, spaceType coret
 	}); err != nil {
 		t.Fatalf("failed to seed space: %v", err)
 	}
-	facade.GetSneatDB = func(context.Context) (dal.DB, error) { return db, nil }
-	return db
+	return facade.WithSneatDB(context.Background(), db), db
 }
 
 // userCtx returns a ContextWithUser for the given user.
-func userCtx(userID string) facade.ContextWithUser {
-	return facade.NewContextWithUserID(context.Background(), userID)
+func userCtx(ctx context.Context, userID string) facade.ContextWithUser {
+	return facade.NewContextWithUserID(ctx, userID)
 }
 
 // spaceRequest builds a dto4spaceus.SpaceRequest for the given space.
