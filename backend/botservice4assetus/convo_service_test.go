@@ -50,10 +50,7 @@ func TestServiceCreatesListsAndArchives(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	previousGetSneatDB := facade.GetSneatDB
-	facade.GetSneatDB = func(context.Context) (dal.DB, error) { return db, nil }
-	t.Cleanup(func() { facade.GetSneatDB = previousGetSneatDB })
-	ctx := facade.NewContextWithUserID(context.Background(), userID)
+	ctx := facade.NewContextWithUserID(facade.WithSneatDB(context.Background(), db), userID)
 	service := New()
 
 	created, err := service.CreateAsset(ctx, contract4assetus.CreateAssetRequest{

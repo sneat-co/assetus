@@ -5,20 +5,22 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sneat-co/sneat-go-core/sneatcoretesting"
 	"github.com/dal-go/dalgo/dal"
 	"github.com/sneat-co/sneat-core-modules/spaceus/dbo4spaceus"
 	"github.com/sneat-co/sneat-core-modules/spaceus/dto4spaceus"
 	"github.com/sneat-co/sneat-go-core/coretypes"
 	"github.com/sneat-co/sneat-go-core/facade"
 	"github.com/sneat-co/sneat-go-core/models/dbmodels"
+	"github.com/sneat-co/sneat-go-core/sneatcoretesting"
 )
 
 // testUserID is the default acting user in facade tests.
 const testUserID = "user1"
 
 // newTestDBWithSpace builds an in-memory dalgo DB seeded with a single Space
-// record (members = userIDs), wires facade.GetSneatDB to it, and returns the DB.
+// record (members = userIDs), binds the DB to a request context, and returns
+// that context with the DB. Membership-gated facades read this Space to enforce
+// access and derive owner type / default visibility.
 // Membership-gated facades read this Space to enforce access and derive owner
 // type / default visibility.
 func newTestDBWithSpace(t *testing.T, spaceID coretypes.SpaceID, spaceType coretypes.SpaceType, userIDs ...string) (context.Context, dal.DB) {

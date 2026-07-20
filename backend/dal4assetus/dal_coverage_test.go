@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sneat-co/sneat-go-core/sneatcoretesting"
 	"github.com/dal-go/dalgo/dal"
 	"github.com/sneat-co/assetus/backend/const4assetus"
 	"github.com/sneat-co/assetus/backend/dbo4assetus"
@@ -15,13 +14,14 @@ import (
 	"github.com/sneat-co/sneat-go-core/coretypes"
 	"github.com/sneat-co/sneat-go-core/facade"
 	"github.com/sneat-co/sneat-go-core/models/dbmodels"
+	"github.com/sneat-co/sneat-go-core/sneatcoretesting"
 	"github.com/strongo/strongoapp/with"
 )
 
 // newTestDBWithSpace builds an in-memory dalgo DB seeded with a single Space
-// record (members = userIDs), wires facade.GetSneatDB to it, and returns the
-// DB. Copied from facade4assetus/helpers_test.go so membership-gated worker
-// tests in this package have the same setup.
+// record (members = userIDs), binds the DB to a request context, and returns
+// that context with the DB. It mirrors the facade test setup so membership-
+// gated worker tests use the same request-scoped dependency injection.
 func newTestDBWithSpace(t *testing.T, spaceID coretypes.SpaceID, spaceType coretypes.SpaceType, userIDs ...string) (context.Context, dal.DB) {
 	t.Helper()
 	db := sneatcoretesting.NewMemoryDB()
@@ -277,10 +277,10 @@ func TestGetAssetForUpdate_LoadsPersistedAsset(t *testing.T) {
 func TestRunAssetWorker_MemberCreatesAsset(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
 	baseCtx, db := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, "user1")
-	ctx := facade.NewContextWithUserID(baseCtx, "user1")
+	userCtx := facade.NewContextWithUserID(baseCtx, "user1")
 
 	const assetID = "asset1"
-	err := RunAssetWorker(ctx, spaceID, assetID, func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *AssetWorkerParams) error {
+	err := RunAssetWorker(userCtx, spaceID, assetID, func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *AssetWorkerParams) error {
 		if err := params.GetRecords(ctx, tx); err != nil {
 			return fmt.Errorf("failed to load module records: %w", err)
 		}
@@ -319,10 +319,10 @@ func TestRunAssetWorker_MemberCreatesAsset(t *testing.T) {
 func TestRunAssetWorker_NonMemberRejected(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
 	baseCtx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, "user1")
-	ctx := facade.NewContextWithUserID(baseCtx, "intruder")
+	userCtx := facade.NewContextWithUserID(baseCtx, "intruder")
 
 	called := false
-	err := RunAssetWorker(ctx, spaceID, "asset1", func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *AssetWorkerParams) error {
+	err := RunAssetWorker(userCtx, spaceID, "asset1", func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *AssetWorkerParams) error {
 		called = true
 		return nil
 	})

@@ -1,6 +1,7 @@
 package facade4assetus
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -17,9 +18,9 @@ import (
 // is rejected.
 func TestSetConfirmationMode_SetAndReadable(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeCompany, testUserID)
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeCompany, testUserID)
 
-	created, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	created, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		Name:         "Escape Room Alpha",
 		Category:     const4assetus.CategoryOther,
@@ -30,7 +31,7 @@ func TestSetConfirmationMode_SetAndReadable(t *testing.T) {
 	}
 
 	// Member sets confirmation mode to manual.
-	if err = SetConfirmationMode(userCtx(testUserID), SetConfirmationModeRequest{
+	if err = SetConfirmationMode(userCtx(ctx, testUserID), SetConfirmationModeRequest{
 		SpaceID: spaceID,
 		AssetID: created.ID,
 		Mode:    dbo4assetus.ConfirmationModeManual,
@@ -39,7 +40,7 @@ func TestSetConfirmationMode_SetAndReadable(t *testing.T) {
 	}
 
 	// Read back and verify.
-	got, err := GetAsset(userCtx(testUserID), dto4assetus.GetAssetRequest{
+	got, err := GetAsset(userCtx(ctx, testUserID), dto4assetus.GetAssetRequest{
 		SpaceRequest: spaceRequest(spaceID), AssetID: created.ID,
 	})
 	if err != nil {
@@ -52,7 +53,7 @@ func TestSetConfirmationMode_SetAndReadable(t *testing.T) {
 
 	// Non-member attempt is rejected.
 	const nonMember = "user-not-in-space"
-	err = SetConfirmationMode(userCtx(nonMember), SetConfirmationModeRequest{
+	err = SetConfirmationMode(userCtx(ctx, nonMember), SetConfirmationModeRequest{
 		SpaceID: spaceID,
 		AssetID: created.ID,
 		Mode:    dbo4assetus.ConfirmationModeAuto,
@@ -70,9 +71,9 @@ func TestSetConfirmationMode_SetAndReadable(t *testing.T) {
 // (Mode="") succeeds and the asset ends up with an unset confirmation mode.
 func TestSetConfirmationMode_Clear(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space2"
-	newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeCompany, testUserID)
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeCompany, testUserID)
 
-	created, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	created, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		Name:         "Escape Room Beta",
 		Category:     const4assetus.CategoryOther,
@@ -83,20 +84,20 @@ func TestSetConfirmationMode_Clear(t *testing.T) {
 	}
 
 	// Set manual.
-	if err = SetConfirmationMode(userCtx(testUserID), SetConfirmationModeRequest{
+	if err = SetConfirmationMode(userCtx(ctx, testUserID), SetConfirmationModeRequest{
 		SpaceID: spaceID, AssetID: created.ID, Mode: dbo4assetus.ConfirmationModeManual,
 	}); err != nil {
 		t.Fatalf("SetConfirmationMode (set): %v", err)
 	}
 
 	// Clear back to unset (empty = defaults to auto downstream).
-	if err = SetConfirmationMode(userCtx(testUserID), SetConfirmationModeRequest{
+	if err = SetConfirmationMode(userCtx(ctx, testUserID), SetConfirmationModeRequest{
 		SpaceID: spaceID, AssetID: created.ID, Mode: "",
 	}); err != nil {
 		t.Fatalf("SetConfirmationMode (clear): %v", err)
 	}
 
-	got, err := GetAsset(userCtx(testUserID), dto4assetus.GetAssetRequest{
+	got, err := GetAsset(userCtx(ctx, testUserID), dto4assetus.GetAssetRequest{
 		SpaceRequest: spaceRequest(spaceID), AssetID: created.ID,
 	})
 	if err != nil {
@@ -110,13 +111,14 @@ func TestSetConfirmationMode_Clear(t *testing.T) {
 // TestSetConfirmationMode_RequestValidation covers missing-field and
 // invalid-mode error branches.
 func TestSetConfirmationMode_RequestValidation(t *testing.T) {
-	if err := SetConfirmationMode(userCtx(testUserID), SetConfirmationModeRequest{AssetID: "a1"}); err == nil {
+	ctx := context.Background()
+	if err := SetConfirmationMode(userCtx(ctx, testUserID), SetConfirmationModeRequest{AssetID: "a1"}); err == nil {
 		t.Error("missing SpaceID: expected error, got nil")
 	}
-	if err := SetConfirmationMode(userCtx(testUserID), SetConfirmationModeRequest{SpaceID: "space1"}); err == nil {
+	if err := SetConfirmationMode(userCtx(ctx, testUserID), SetConfirmationModeRequest{SpaceID: "space1"}); err == nil {
 		t.Error("missing AssetID: expected error, got nil")
 	}
-	if err := SetConfirmationMode(userCtx(testUserID), SetConfirmationModeRequest{
+	if err := SetConfirmationMode(userCtx(ctx, testUserID), SetConfirmationModeRequest{
 		SpaceID: "space1", AssetID: "a1", Mode: "instant",
 	}); err == nil {
 		t.Error("invalid mode: expected error, got nil")
@@ -126,8 +128,8 @@ func TestSetConfirmationMode_RequestValidation(t *testing.T) {
 // TestSetConfirmationMode_AssetNotFound covers the not-found branch.
 func TestSetConfirmationMode_AssetNotFound(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space3"
-	newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeCompany, testUserID)
-	err := SetConfirmationMode(userCtx(testUserID), SetConfirmationModeRequest{
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeCompany, testUserID)
+	err := SetConfirmationMode(userCtx(ctx, testUserID), SetConfirmationModeRequest{
 		SpaceID: spaceID,
 		AssetID: "no-such-asset",
 		Mode:    dbo4assetus.ConfirmationModeManual,
