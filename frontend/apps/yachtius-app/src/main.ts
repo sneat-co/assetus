@@ -7,7 +7,7 @@ import {
   provideRolesByType,
 } from '@sneat/app';
 import { authRoutes } from '@sneat/auth-ui';
-import { provideAssetusInternal } from '@sneat/extension-assetus-internal';
+import { provideAssetus } from '@sneat/extension-assetus';
 import { provideContactusInternal } from '@sneat/extension-contactus-internal';
 import { provideCalendariusInternal } from '@sneat/extension-calendarius-internal';
 import { App } from './app/app';
@@ -18,9 +18,7 @@ import { registerIonicons } from './register-ionicons';
 bootstrapApplication(App, {
   providers: [
     ...getStandardSneatProviders(yachtiusAppEnvironmentConfig),
-    // Bind assetus contract tokens (ASSET_SERVICE) to their concrete impls.
-    ...provideAssetusInternal(),
-    // Reused Contacts + Calendar pages need their contract tokens wired too.
+    ...provideAssetus(),
     ...provideContactusInternal(),
     ...provideCalendariusInternal(),
     provideAppInfo({ appId: 'yachtius', appTitle: 'Yachtius.app' }),

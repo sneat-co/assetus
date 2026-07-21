@@ -13,9 +13,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  backend_architecture:
+    name: Assetus backend boundary
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      GOPRIVATE: github.com/sneat-co
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - name: Authenticate private Go modules
+        env:
+          GH_TOKEN: ${{ secrets.SNEAT_CI_READWRITE_TOKEN }}
+        run: git config --global url."https://x-access-token:${GH_TOKEN}@github.com/".insteadOf "https://github.com/"
+      - name: Reject host leakage and coverage regressions
+        run: scripts/check-backend-boundary.sh
+
   # Backend runs strongo's Standard Go CI (lint · test · build) AND auto-tags the
   # next backend/vX.Y.Z on push to main (conventional-commit version bump).
   backend:
+    needs: backend_architecture
     uses: strongo/cicd/.github/workflows/workflow.yml@main
     permissions:
       contents: write

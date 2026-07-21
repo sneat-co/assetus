@@ -1,6 +1,7 @@
 package facade4assetus
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -21,10 +22,10 @@ import (
 // A non-member attempt must be rejected.
 func TestAC_AssetDefaultTermsSetAndReadable(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeCompany, testUserID)
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeCompany, testUserID)
 
 	// Create the escape-room asset.
-	created, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	created, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		Name:         "Escape Room Alpha",
 		Category:     const4assetus.CategoryOther,
@@ -42,7 +43,7 @@ func TestAC_AssetDefaultTermsSetAndReadable(t *testing.T) {
 	}
 
 	// Member sets default terms.
-	if err = SetAssetDefaultTerms(userCtx(testUserID), SetAssetDefaultTermsRequest{
+	if err = SetAssetDefaultTerms(userCtx(ctx, testUserID), SetAssetDefaultTermsRequest{
 		SpaceID: spaceID,
 		AssetID: created.ID,
 		Terms:   terms,
@@ -51,7 +52,7 @@ func TestAC_AssetDefaultTermsSetAndReadable(t *testing.T) {
 	}
 
 	// Read back and verify.
-	got, err := GetAsset(userCtx(testUserID), dto4assetus.GetAssetRequest{
+	got, err := GetAsset(userCtx(ctx, testUserID), dto4assetus.GetAssetRequest{
 		SpaceRequest: spaceRequest(spaceID), AssetID: created.ID,
 	})
 	if err != nil {
@@ -80,7 +81,7 @@ func TestAC_AssetDefaultTermsSetAndReadable(t *testing.T) {
 
 	// Non-member attempt is rejected.
 	const nonMember = "user-not-in-space"
-	err = SetAssetDefaultTerms(userCtx(nonMember), SetAssetDefaultTermsRequest{
+	err = SetAssetDefaultTerms(userCtx(ctx, nonMember), SetAssetDefaultTermsRequest{
 		SpaceID: spaceID,
 		AssetID: created.ID,
 		Terms:   terms,
@@ -98,9 +99,9 @@ func TestAC_AssetDefaultTermsSetAndReadable(t *testing.T) {
 // (Terms=nil) succeeds and the asset ends up with no DefaultPaymentTerms.
 func TestSetAssetDefaultTerms_Clear(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space2"
-	newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeCompany, testUserID)
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeCompany, testUserID)
 
-	created, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	created, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		Name:         "Escape Room Beta",
 		Category:     const4assetus.CategoryOther,
@@ -117,7 +118,7 @@ func TestSetAssetDefaultTerms_Clear(t *testing.T) {
 	}
 
 	// Set terms.
-	if err = SetAssetDefaultTerms(userCtx(testUserID), SetAssetDefaultTermsRequest{
+	if err = SetAssetDefaultTerms(userCtx(ctx, testUserID), SetAssetDefaultTermsRequest{
 		SpaceID: spaceID,
 		AssetID: created.ID,
 		Terms:   terms,
@@ -126,7 +127,7 @@ func TestSetAssetDefaultTerms_Clear(t *testing.T) {
 	}
 
 	// Clear terms by passing nil.
-	if err = SetAssetDefaultTerms(userCtx(testUserID), SetAssetDefaultTermsRequest{
+	if err = SetAssetDefaultTerms(userCtx(ctx, testUserID), SetAssetDefaultTermsRequest{
 		SpaceID: spaceID,
 		AssetID: created.ID,
 		Terms:   nil,
@@ -134,7 +135,7 @@ func TestSetAssetDefaultTerms_Clear(t *testing.T) {
 		t.Fatalf("SetAssetDefaultTerms (clear): %v", err)
 	}
 
-	got, err := GetAsset(userCtx(testUserID), dto4assetus.GetAssetRequest{
+	got, err := GetAsset(userCtx(ctx, testUserID), dto4assetus.GetAssetRequest{
 		SpaceRequest: spaceRequest(spaceID), AssetID: created.ID,
 	})
 	if err != nil {
@@ -147,10 +148,11 @@ func TestSetAssetDefaultTerms_Clear(t *testing.T) {
 
 // TestSetAssetDefaultTerms_RequestValidation covers missing required field errors.
 func TestSetAssetDefaultTerms_RequestValidation(t *testing.T) {
-	if err := SetAssetDefaultTerms(userCtx(testUserID), SetAssetDefaultTermsRequest{AssetID: "a1"}); err == nil {
+	ctx := context.Background()
+	if err := SetAssetDefaultTerms(userCtx(ctx, testUserID), SetAssetDefaultTermsRequest{AssetID: "a1"}); err == nil {
 		t.Error("missing SpaceID: expected error, got nil")
 	}
-	if err := SetAssetDefaultTerms(userCtx(testUserID), SetAssetDefaultTermsRequest{SpaceID: "space1"}); err == nil {
+	if err := SetAssetDefaultTerms(userCtx(ctx, testUserID), SetAssetDefaultTermsRequest{SpaceID: "space1"}); err == nil {
 		t.Error("missing AssetID: expected error, got nil")
 	}
 }
@@ -158,8 +160,8 @@ func TestSetAssetDefaultTerms_RequestValidation(t *testing.T) {
 // TestSetAssetDefaultTerms_AssetNotFound covers the not-found branch.
 func TestSetAssetDefaultTerms_AssetNotFound(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space3"
-	newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeCompany, testUserID)
-	err := SetAssetDefaultTerms(userCtx(testUserID), SetAssetDefaultTermsRequest{
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeCompany, testUserID)
+	err := SetAssetDefaultTerms(userCtx(ctx, testUserID), SetAssetDefaultTermsRequest{
 		SpaceID: spaceID,
 		AssetID: "no-such-asset",
 		Terms: &dbo4assetus.PaymentTerms{

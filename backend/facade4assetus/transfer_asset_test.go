@@ -39,12 +39,12 @@ func seedExtraSpace(t *testing.T, db dal.DB, spaceID coretypes.SpaceID, spaceTyp
 func TestTransferAsset_ReassignsAndRecords(t *testing.T) {
 	const spaceA coretypes.SpaceID = "family1"
 	const spaceB coretypes.SpaceID = "club1"
-	db := newTestDBWithSpace(t, spaceA, coretypes.SpaceTypeFamily, testUserID)
+	ctx, db := newTestDBWithSpace(t, spaceA, coretypes.SpaceTypeFamily, testUserID)
 	seedExtraSpace(t, db, spaceB, coretypes.SpaceTypeClub, testUserID)
 
-	id := seedAsset(t, spaceA)
+	id := seedAsset(t, ctx, spaceA)
 
-	resp, err := TransferAsset(userCtx(testUserID), dto4assetus.TransferAssetRequest{
+	resp, err := TransferAsset(userCtx(ctx, testUserID), dto4assetus.TransferAssetRequest{
 		SpaceRequest: spaceRequest(spaceA),
 		AssetID:      id,
 		ToSpaceID:    spaceB,
@@ -57,7 +57,7 @@ func TestTransferAsset_ReassignsAndRecords(t *testing.T) {
 	}
 
 	// Asset now owned by B.
-	got, err := GetAsset(userCtx(testUserID), dto4assetus.GetAssetRequest{SpaceRequest: spaceRequest(spaceB), AssetID: id})
+	got, err := GetAsset(userCtx(ctx, testUserID), dto4assetus.GetAssetRequest{SpaceRequest: spaceRequest(spaceB), AssetID: id})
 	if err != nil {
 		t.Fatalf("GetAsset under B failed: %v", err)
 	}
@@ -78,7 +78,7 @@ func TestTransferAsset_ReassignsAndRecords(t *testing.T) {
 	}
 
 	// A Transferred history event records prior (A) and new (B) owner.
-	hist, err := GetHistory(userCtx(testUserID), dto4assetus.GetHistoryRequest{SpaceRequest: spaceRequest(spaceB), AssetID: id})
+	hist, err := GetHistory(userCtx(ctx, testUserID), dto4assetus.GetHistoryRequest{SpaceRequest: spaceRequest(spaceB), AssetID: id})
 	if err != nil {
 		t.Fatalf("GetHistory under B failed: %v", err)
 	}

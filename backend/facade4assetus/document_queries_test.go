@@ -1,6 +1,7 @@
 package facade4assetus
 
 import (
+	"context"
 	"testing"
 
 	"github.com/sneat-co/assetus/backend/const4assetus"
@@ -12,10 +13,10 @@ import (
 
 // seedDocument creates a document asset with the given typed extra and returns
 // its id.
-func seedDocument(t *testing.T, spaceID coretypes.SpaceID, name string, docType const4assetus.Type, m map[string]any) string {
+func seedDocument(t *testing.T, ctx context.Context, spaceID coretypes.SpaceID, name string, docType const4assetus.Type, m map[string]any) string {
 	t.Helper()
 	m["docType"] = string(docType)
-	resp, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	resp, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		Name:         name,
 		Category:     const4assetus.CategoryDocument,
@@ -34,14 +35,14 @@ func seedDocument(t *testing.T, spaceID coretypes.SpaceID, name string, docType 
 
 func TestListExpiringDocuments_FiltersByWindowAndSortsSoonestFirst(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
 	// "2020-01-01" is always in the past; "2099-01-01" is always far future.
-	seedDocument(t, spaceID, "Licence", const4assetus.TypeDocumentDrivingLicense,
+	seedDocument(t, ctx, spaceID, "Licence", const4assetus.TypeDocumentDrivingLicense,
 		map[string]any{"number": "DL-1", "expiresOn": "2020-01-01"})
-	seedDocument(t, spaceID, "Policy", const4assetus.TypeDocumentInsurance,
+	seedDocument(t, ctx, spaceID, "Policy", const4assetus.TypeDocumentInsurance,
 		map[string]any{"number": "POL-1", "expiresOn": "2099-01-01"})
 
-	near, err := ListExpiringDocuments(userCtx(testUserID), dto4assetus.ExpiringDocumentsRequest{
+	near, err := ListExpiringDocuments(userCtx(ctx, testUserID), dto4assetus.ExpiringDocumentsRequest{
 		SpaceRequest: spaceRequest(spaceID), WithinDays: 30,
 	})
 	if err != nil {
@@ -51,7 +52,7 @@ func TestListExpiringDocuments_FiltersByWindowAndSortsSoonestFirst(t *testing.T)
 		t.Fatalf("within 30d: got %+v, want exactly the 2020 licence", near.Documents)
 	}
 
-	far, err := ListExpiringDocuments(userCtx(testUserID), dto4assetus.ExpiringDocumentsRequest{
+	far, err := ListExpiringDocuments(userCtx(ctx, testUserID), dto4assetus.ExpiringDocumentsRequest{
 		SpaceRequest: spaceRequest(spaceID), WithinDays: 40000,
 	})
 	if err != nil {
@@ -67,9 +68,9 @@ func TestListExpiringDocuments_FiltersByWindowAndSortsSoonestFirst(t *testing.T)
 
 func TestFindInsuranceForAsset_MatchesInsuredAssetID(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
 
-	veh, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	veh, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		Name:         "Car",
 		Category:     const4assetus.CategoryVehicles,
@@ -78,13 +79,13 @@ func TestFindInsuranceForAsset_MatchesInsuredAssetID(t *testing.T) {
 	if err != nil {
 		t.Fatalf("seed vehicle failed: %v", err)
 	}
-	seedDocument(t, spaceID, "Policy", const4assetus.TypeDocumentInsurance,
+	seedDocument(t, ctx, spaceID, "Policy", const4assetus.TypeDocumentInsurance,
 		map[string]any{"number": "POL-1", "expiresOn": "2027-01-01", "insuredAssetID": veh.ID})
 	// An unrelated licence must not match.
-	seedDocument(t, spaceID, "Licence", const4assetus.TypeDocumentDrivingLicense,
+	seedDocument(t, ctx, spaceID, "Licence", const4assetus.TypeDocumentDrivingLicense,
 		map[string]any{"number": "DL-1", "expiresOn": "2030-01-01"})
 
-	resp, err := FindInsuranceForAsset(userCtx(testUserID), dto4assetus.InsuranceForAssetRequest{
+	resp, err := FindInsuranceForAsset(userCtx(ctx, testUserID), dto4assetus.InsuranceForAssetRequest{
 		SpaceRequest: spaceRequest(spaceID), AssetID: veh.ID,
 	})
 	if err != nil {
@@ -94,7 +95,7 @@ func TestFindInsuranceForAsset_MatchesInsuredAssetID(t *testing.T) {
 		t.Fatalf("got %+v, want exactly 1 policy for the vehicle", resp.Policies)
 	}
 
-	none, err := FindInsuranceForAsset(userCtx(testUserID), dto4assetus.InsuranceForAssetRequest{
+	none, err := FindInsuranceForAsset(userCtx(ctx, testUserID), dto4assetus.InsuranceForAssetRequest{
 		SpaceRequest: spaceRequest(spaceID), AssetID: "unrelated",
 	})
 	if err != nil {

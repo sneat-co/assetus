@@ -15,9 +15,9 @@ import (
 	"github.com/strongo/decimal"
 )
 
-func seedVehicleAsset(t *testing.T, spaceID coretypes.SpaceID) string {
+func seedVehicleAsset(t *testing.T, ctx context.Context, spaceID coretypes.SpaceID) string {
 	t.Helper()
-	created, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	created, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		Name:         "Family Car",
 		Category:     const4assetus.CategoryVehicles,
@@ -33,10 +33,10 @@ func seedVehicleAsset(t *testing.T, spaceID coretypes.SpaceID) string {
 // the facade into the asset's vehicleRecords child collection.
 func TestAddVehicleRecord_RoundTrip(t *testing.T) {
 	const spaceID coretypes.SpaceID = "family1"
-	db := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
-	assetID := seedVehicleAsset(t, spaceID)
+	ctx, db := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	assetID := seedVehicleAsset(t, ctx, spaceID)
 
-	resp, err := AddVehicleRecord(userCtx(testUserID), dto4assetus.AddVehicleRecordRequest{
+	resp, err := AddVehicleRecord(userCtx(ctx, testUserID), dto4assetus.AddVehicleRecordRequest{
 		SpaceRequest:   spaceRequest(spaceID),
 		AssetID:        assetID,
 		FuelVolume:     42.50,
@@ -99,10 +99,10 @@ func TestAddVehicleRecord_RoundTrip(t *testing.T) {
 // A non-member cannot add a vehicle record.
 func TestAddVehicleRecord_NonMemberRejected(t *testing.T) {
 	const spaceID coretypes.SpaceID = "family1"
-	_ = newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
-	assetID := seedVehicleAsset(t, spaceID)
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	assetID := seedVehicleAsset(t, ctx, spaceID)
 
-	_, err := AddVehicleRecord(userCtx("intruder"), dto4assetus.AddVehicleRecordRequest{
+	_, err := AddVehicleRecord(userCtx(ctx, "intruder"), dto4assetus.AddVehicleRecordRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		AssetID:      assetID,
 		Mileage:      100,
@@ -119,9 +119,9 @@ func TestAddVehicleRecord_NonMemberRejected(t *testing.T) {
 // Adding a record to a non-existent asset is rejected.
 func TestAddVehicleRecord_AssetNotFound(t *testing.T) {
 	const spaceID coretypes.SpaceID = "family1"
-	_ = newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
 
-	_, err := AddVehicleRecord(userCtx(testUserID), dto4assetus.AddVehicleRecordRequest{
+	_, err := AddVehicleRecord(userCtx(ctx, testUserID), dto4assetus.AddVehicleRecordRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		AssetID:      "missing",
 		Mileage:      100,

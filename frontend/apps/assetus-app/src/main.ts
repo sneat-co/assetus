@@ -8,7 +8,7 @@ import {
 } from '@sneat/app';
 import { SneatApp } from '@sneat/core';
 import { authRoutes } from '@sneat/auth-ui';
-import { provideAssetusInternal } from '@sneat/extension-assetus-internal';
+import { provideAssetus } from '@sneat/extension-assetus';
 import { provideContactusInternal } from '@sneat/extension-contactus-internal';
 import { provideCalendariusInternal } from '@sneat/extension-calendarius-internal';
 import { App } from './app/app';
@@ -19,12 +19,7 @@ import { registerIonicons } from './register-ionicons';
 bootstrapApplication(App, {
   providers: [
     ...getStandardSneatProviders(assetusAppEnvironmentConfig),
-    // Bind the assetus contract tokens (ASSET_SERVICE) to their concrete
-    // implementations. The app is the composition root and may wire -internal.
-    ...provideAssetusInternal(),
-    // Bind the contract tokens for the reused Contacts + Calendar pages to
-    // their implementations. Both extensions are contract-only; the app is the
-    // composition root that wires their -internal implementations.
+    ...provideAssetus(),
     ...provideContactusInternal(),
     ...provideCalendariusInternal(),
     // 'assetus' is not yet a member of the @sneat/core SneatApp union; cast

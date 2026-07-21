@@ -49,6 +49,9 @@ jobs:
           go vet ./...
           go test ./...
 
+      - name: Enforce backend boundary and coverage floor
+        run: scripts/check-backend-boundary.sh
+
       - name: Compute next version
         id: ver
         run: |
