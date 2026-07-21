@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/dal-go/dalgo/dal"
-	"github.com/dal-go/dalgo/update"
+	"github.com/dal-go/record/update"
 	"github.com/sneat-co/assetus/backend/const4assetus"
 	"github.com/sneat-co/assetus/backend/dal4assetus"
 	"github.com/sneat-co/assetus/backend/dbo4assetus"

@@ -5,14 +5,15 @@ import (
 	"fmt"
 
 	"github.com/dal-go/dalgo/dal"
+	"github.com/dal-go/record"
 	"github.com/sneat-co/assetus/backend/dbo4assetus"
 	"github.com/sneat-co/sneat-go-core/coretypes"
 )
 
 // NewVehicleRecordKey builds the dalgo key for a vehicle record:
 // /spaces/{spaceID}/ext/assetus/assets/{assetID}/vehicleRecords/{recordID}.
-func NewVehicleRecordKey(spaceID coretypes.SpaceID, assetID, recordID string) *dal.Key {
-	return dal.NewKeyWithParentAndID(NewAssetKey(spaceID, assetID), dbo4assetus.VehicleRecordsCollection, recordID)
+func NewVehicleRecordKey(spaceID coretypes.SpaceID, assetID, recordID string) *record.Key {
+	return record.NewKeyWithParentAndID(NewAssetKey(spaceID, assetID), dbo4assetus.VehicleRecordsCollection, recordID)
 }
 
 // AppendVehicleRecord inserts a new vehicle record (mileage + fuel reading) into
@@ -22,7 +23,7 @@ func AppendVehicleRecord(ctx context.Context, tx dal.ReadwriteTransaction, space
 	if err := dbo.Validate(); err != nil {
 		return fmt.Errorf("invalid vehicle record: %w", err)
 	}
-	rec := dal.NewRecordWithData(NewVehicleRecordKey(spaceID, assetID, recordID), dbo)
+	rec := record.NewRecordWithData(NewVehicleRecordKey(spaceID, assetID, recordID), dbo)
 	if err := tx.Insert(ctx, rec); err != nil {
 		return fmt.Errorf("failed to insert vehicle record: %w", err)
 	}

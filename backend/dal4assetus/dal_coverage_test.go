@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/dal-go/dalgo/dal"
+	"github.com/dal-go/record"
 	"github.com/sneat-co/assetus/backend/const4assetus"
 	"github.com/sneat-co/assetus/backend/dbo4assetus"
 	"github.com/sneat-co/sneat-core-modules/spaceus/dbo4spaceus"
@@ -106,7 +107,7 @@ func TestAppendHistoryEvent_RoundTrip(t *testing.T) {
 	}
 
 	got := new(dbo4assetus.AssetHistoryEventDbo)
-	rec := dal.NewRecordWithData(NewHistoryEventKey(spaceID, "asset1", "evt1"), got)
+	rec := record.NewRecordWithData(NewHistoryEventKey(spaceID, "asset1", "evt1"), got)
 	if err = db.Get(ctx, rec); err != nil {
 		t.Fatalf("failed to read persisted history event: %v", err)
 	}
@@ -187,7 +188,7 @@ func TestAppendVehicleRecord_RoundTrip(t *testing.T) {
 	}
 
 	got := new(dbo4assetus.VehicleRecordDbo)
-	rec := dal.NewRecordWithData(NewVehicleRecordKey(spaceID, "asset1", "rec1"), got)
+	rec := record.NewRecordWithData(NewVehicleRecordKey(spaceID, "asset1", "rec1"), got)
 	if err = db.Get(ctx, rec); err != nil {
 		t.Fatalf("failed to read persisted vehicle record: %v", err)
 	}

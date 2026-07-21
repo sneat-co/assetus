@@ -4,7 +4,8 @@ import (
 	"fmt"
 
 	"github.com/dal-go/dalgo/dal"
-	"github.com/dal-go/dalgo/update"
+	"github.com/dal-go/record"
+	"github.com/dal-go/record/update"
 	"github.com/sneat-co/assetus/backend/dal4assetus"
 	"github.com/sneat-co/sneat-go-core/coretypes"
 	"github.com/sneat-co/sneat-go-core/facade"
@@ -38,7 +39,7 @@ func SetBookable(ctx facade.ContextWithUser, req SetBookableRequest) error {
 		func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *dal4assetus.AssetWorkerParams) error {
 			if !params.Asset.Record.Exists() {
 				return fmt.Errorf("%w: asset %q not found in space %q",
-					dal.ErrRecordNotFound, req.AssetID, req.SpaceID)
+					record.ErrRecordNotFound, req.AssetID, req.SpaceID)
 			}
 			asset := params.Asset.Data
 			if asset.Bookable == req.Bookable {

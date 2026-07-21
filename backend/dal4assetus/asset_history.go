@@ -7,6 +7,7 @@ import (
 	"sort"
 
 	"github.com/dal-go/dalgo/dal"
+	"github.com/dal-go/record"
 	"github.com/sneat-co/assetus/backend/dbo4assetus"
 	"github.com/sneat-co/sneat-go-core/coretypes"
 )
@@ -19,8 +20,8 @@ type HistoryEventEntry = struct {
 
 // NewHistoryEventKey builds the dalgo key for a history event:
 // /spaces/{spaceID}/ext/assetus/assets/{assetID}/history/{eventID}.
-func NewHistoryEventKey(spaceID coretypes.SpaceID, assetID, eventID string) *dal.Key {
-	return dal.NewKeyWithParentAndID(NewAssetKey(spaceID, assetID), dbo4assetus.HistoryCollection, eventID)
+func NewHistoryEventKey(spaceID coretypes.SpaceID, assetID, eventID string) *record.Key {
+	return record.NewKeyWithParentAndID(NewAssetKey(spaceID, assetID), dbo4assetus.HistoryCollection, eventID)
 }
 
 // historyCollectionRef is the dalgo collection ref for an asset's history.
@@ -34,7 +35,7 @@ func AppendHistoryEvent(ctx context.Context, tx dal.ReadwriteTransaction, spaceI
 	if err := dbo.Validate(); err != nil {
 		return fmt.Errorf("invalid history event: %w", err)
 	}
-	rec := dal.NewRecordWithData(NewHistoryEventKey(spaceID, assetID, eventID), dbo)
+	rec := record.NewRecordWithData(NewHistoryEventKey(spaceID, assetID, eventID), dbo)
 	if err := tx.Insert(ctx, rec); err != nil {
 		return fmt.Errorf("failed to insert history event: %w", err)
 	}
@@ -45,8 +46,8 @@ func AppendHistoryEvent(ctx context.Context, tx dal.ReadwriteTransaction, spaceI
 // ascending (stable).
 func ListAssetHistory(ctx context.Context, db dal.DB, spaceID coretypes.SpaceID, assetID string) ([]HistoryEventEntry, error) {
 	q := dal.From(historyCollectionRef(spaceID, assetID)).NewQuery().
-		SelectIntoRecord(func() dal.Record {
-			return dal.NewRecordWithIncompleteKey(dbo4assetus.HistoryCollection, reflect.String, new(dbo4assetus.AssetHistoryEventDbo))
+		SelectIntoRecord(func() record.Record {
+			return record.NewRecordWithIncompleteKey(dbo4assetus.HistoryCollection, reflect.String, new(dbo4assetus.AssetHistoryEventDbo))
 		})
 	records, err := dal.ExecuteQueryAndReadAllToRecords(ctx, q, db)
 	if err != nil {

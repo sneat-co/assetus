@@ -6,7 +6,8 @@ import (
 	"testing"
 
 	"github.com/crediterra/money"
-	"github.com/dal-go/dalgo/dal"
+
+	"github.com/dal-go/record"
 	"github.com/sneat-co/assetus/backend/const4assetus"
 	"github.com/sneat-co/assetus/backend/dbo4assetus"
 	"github.com/sneat-co/assetus/backend/dto4assetus"
@@ -90,7 +91,7 @@ func TestAC_AssetDefaultTermsSetAndReadable(t *testing.T) {
 		t.Fatal("non-member SetAssetDefaultTerms: expected error, got nil")
 	}
 	// Must not be a not-found error — the record exists; the rejection is membership.
-	if errors.Is(err, dal.ErrRecordNotFound) {
+	if errors.Is(err, record.ErrRecordNotFound) {
 		t.Fatalf("non-member SetAssetDefaultTerms: got ErrRecordNotFound, expected auth error")
 	}
 }
@@ -169,7 +170,7 @@ func TestSetAssetDefaultTerms_AssetNotFound(t *testing.T) {
 			Prepay:   dbo4assetus.PrepayOptional,
 		},
 	})
-	if !errors.Is(err, dal.ErrRecordNotFound) {
+	if !errors.Is(err, record.ErrRecordNotFound) {
 		t.Errorf("SetAssetDefaultTerms on missing asset = %v, want ErrRecordNotFound", err)
 	}
 }

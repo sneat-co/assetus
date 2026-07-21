@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/dal-go/dalgo/dal"
+	"github.com/dal-go/record"
 	"github.com/sneat-co/assetus/backend/const4assetus"
 	"github.com/sneat-co/assetus/backend/dto4assetus"
 	"github.com/sneat-co/assetus/backend/extras4assetus"
@@ -130,7 +130,7 @@ func TestAssetLifecycle_PerAssetType(t *testing.T) {
 			}
 			if _, err = GetAsset(userCtx(ctx, testUserID), dto4assetus.GetAssetRequest{
 				SpaceRequest: spaceRequest(spaceID), AssetID: id,
-			}); !errors.Is(err, dal.ErrRecordNotFound) {
+			}); !errors.Is(err, record.ErrRecordNotFound) {
 				t.Errorf("get %s after delete = %v, want ErrRecordNotFound", tc.name, err)
 			}
 			list, err = ListAssets(userCtx(ctx, testUserID), dto4assetus.ListAssetsRequest{SpaceRequest: spaceRequest(spaceID)})

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/dal-go/dalgo/dal"
+	dalrecord "github.com/dal-go/record"
 	"github.com/sneat-co/assetus/backend/const4assetus"
 	"github.com/sneat-co/assetus/backend/dal4assetus"
 	"github.com/sneat-co/assetus/backend/dbo4assetus"
@@ -56,7 +56,7 @@ func TestAddVehicleRecord_RoundTrip(t *testing.T) {
 	// Re-read the persisted record from the vehicleRecords child collection.
 	rec := new(dbo4assetus.VehicleRecordDbo)
 	key := dal4assetus.NewVehicleRecordKey(spaceID, assetID, resp.ID)
-	record := dal.NewRecordWithData(key, rec)
+	record := dalrecord.NewRecordWithData(key, rec)
 	if err = db.Get(context.Background(), record); err != nil {
 		t.Fatalf("failed to read persisted vehicle record: %v", err)
 	}
@@ -130,7 +130,7 @@ func TestAddVehicleRecord_AssetNotFound(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected not-found rejection")
 	}
-	if !errors.Is(err, dal.ErrRecordNotFound) {
+	if !errors.Is(err, dalrecord.ErrRecordNotFound) {
 		t.Errorf("expected ErrRecordNotFound, got: %v", err)
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/dal-go/dalgo/dal"
+	"github.com/dal-go/record"
 	"github.com/sneat-co/assetus/backend/dal4assetus"
 	"github.com/sneat-co/assetus/backend/dbo4assetus"
 	"github.com/sneat-co/assetus/backend/dto4assetus"
@@ -20,7 +21,7 @@ func RecordHistoryEvent(ctx facade.ContextWithUser, request dto4assetus.RecordHi
 	return dal4assetus.RunAssetWorker(ctx, request.SpaceID, request.AssetID,
 		func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *dal4assetus.AssetWorkerParams) (err error) {
 			if !params.Asset.Record.Exists() {
-				return fmt.Errorf("%w: asset %q not found in space %q", dal.ErrRecordNotFound, request.AssetID, request.SpaceID)
+				return fmt.Errorf("%w: asset %q not found in space %q", record.ErrRecordNotFound, request.AssetID, request.SpaceID)
 			}
 			occurredAt := params.Started
 			if request.OccurredAt != nil {
@@ -48,7 +49,7 @@ func GetHistory(ctx facade.ContextWithUser, request dto4assetus.GetHistoryReques
 	err = dal4assetus.RunAssetWorker(ctx, request.SpaceID, request.AssetID,
 		func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *dal4assetus.AssetWorkerParams) (err error) {
 			if !params.Asset.Record.Exists() {
-				return fmt.Errorf("%w: asset %q not found in space %q", dal.ErrRecordNotFound, request.AssetID, request.SpaceID)
+				return fmt.Errorf("%w: asset %q not found in space %q", record.ErrRecordNotFound, request.AssetID, request.SpaceID)
 			}
 			return nil
 		})

@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/dal-go/dalgo/dal"
+	"github.com/dal-go/record"
 	"github.com/sneat-co/assetus/backend/const4assetus"
 	"github.com/sneat-co/assetus/backend/dto4assetus"
 	"github.com/sneat-co/sneat-go-core/coretypes"
@@ -59,7 +59,7 @@ func TestAC_MemberMarksAssetBookable(t *testing.T) {
 		t.Fatal("non-member SetBookable: expected error, got nil")
 	}
 	// Must not be a not-found error — the record exists; the rejection is membership.
-	if errors.Is(err, dal.ErrRecordNotFound) {
+	if errors.Is(err, record.ErrRecordNotFound) {
 		t.Fatalf("non-member SetBookable: got ErrRecordNotFound, expected auth error")
 	}
 }
@@ -82,7 +82,7 @@ func TestSetBookable_AssetNotFound(t *testing.T) {
 	err := SetBookable(userCtx(ctx, testUserID), SetBookableRequest{
 		SpaceID: spaceID, AssetID: "no-such-asset", Bookable: true,
 	})
-	if !errors.Is(err, dal.ErrRecordNotFound) {
+	if !errors.Is(err, record.ErrRecordNotFound) {
 		t.Errorf("SetBookable on missing asset = %v, want ErrRecordNotFound", err)
 	}
 }

@@ -4,7 +4,8 @@ import (
 	"fmt"
 
 	"github.com/dal-go/dalgo/dal"
-	"github.com/dal-go/dalgo/update"
+	"github.com/dal-go/record"
+	"github.com/dal-go/record/update"
 	"github.com/sneat-co/assetus/backend/dal4assetus"
 	"github.com/sneat-co/assetus/backend/dbo4assetus"
 	"github.com/sneat-co/sneat-go-core/coretypes"
@@ -46,7 +47,7 @@ func SetConfirmationMode(ctx facade.ContextWithUser, req SetConfirmationModeRequ
 		func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *dal4assetus.AssetWorkerParams) error {
 			if !params.Asset.Record.Exists() {
 				return fmt.Errorf("%w: asset %q not found in space %q",
-					dal.ErrRecordNotFound, req.AssetID, req.SpaceID)
+					record.ErrRecordNotFound, req.AssetID, req.SpaceID)
 			}
 			asset := params.Asset.Data
 			asset.ConfirmationMode = req.Mode
