@@ -66,10 +66,10 @@ func TestAssetLifecycle_PerAssetType(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			const spaceID coretypes.SpaceID = "space1"
-			newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+			ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
 
 			// CREATE
-			created, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+			created, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 				SpaceRequest: spaceRequest(spaceID),
 				Name:         tc.name + " under test",
 				Category:     tc.category,
@@ -89,7 +89,7 @@ func TestAssetLifecycle_PerAssetType(t *testing.T) {
 			}
 
 			// LIST — present and active.
-			list, err := ListAssets(userCtx(testUserID), dto4assetus.ListAssetsRequest{SpaceRequest: spaceRequest(spaceID)})
+			list, err := ListAssets(userCtx(ctx, testUserID), dto4assetus.ListAssetsRequest{SpaceRequest: spaceRequest(spaceID)})
 			if err != nil {
 				t.Fatalf("list after create %s: %v", tc.name, err)
 			}
@@ -98,7 +98,7 @@ func TestAssetLifecycle_PerAssetType(t *testing.T) {
 			}
 
 			// DETAILS — readable, typed extra round-tripped.
-			got, err := GetAsset(userCtx(testUserID), dto4assetus.GetAssetRequest{
+			got, err := GetAsset(userCtx(ctx, testUserID), dto4assetus.GetAssetRequest{
 				SpaceRequest: spaceRequest(spaceID), AssetID: id,
 			})
 			if err != nil {
@@ -123,17 +123,17 @@ func TestAssetLifecycle_PerAssetType(t *testing.T) {
 			}
 
 			// DELETE — hard delete removes it from details and the list.
-			if err = RemoveAsset(userCtx(testUserID), dto4assetus.RemoveAssetRequest{
+			if err = RemoveAsset(userCtx(ctx, testUserID), dto4assetus.RemoveAssetRequest{
 				SpaceRequest: spaceRequest(spaceID), AssetID: id, HardDelete: true,
 			}); err != nil {
 				t.Fatalf("delete %s: %v", tc.name, err)
 			}
-			if _, err = GetAsset(userCtx(testUserID), dto4assetus.GetAssetRequest{
+			if _, err = GetAsset(userCtx(ctx, testUserID), dto4assetus.GetAssetRequest{
 				SpaceRequest: spaceRequest(spaceID), AssetID: id,
 			}); !errors.Is(err, dal.ErrRecordNotFound) {
 				t.Errorf("get %s after delete = %v, want ErrRecordNotFound", tc.name, err)
 			}
-			list, err = ListAssets(userCtx(testUserID), dto4assetus.ListAssetsRequest{SpaceRequest: spaceRequest(spaceID)})
+			list, err = ListAssets(userCtx(ctx, testUserID), dto4assetus.ListAssetsRequest{SpaceRequest: spaceRequest(spaceID)})
 			if err != nil {
 				t.Fatalf("list after delete %s: %v", tc.name, err)
 			}
@@ -148,20 +148,20 @@ func TestAssetLifecycle_PerAssetType(t *testing.T) {
 // status Archived while preserving the record (details still readable).
 func TestAssetLifecycle_SoftArchive(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
-	created, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	created, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID), Name: "Archive me",
 		Category: const4assetus.CategoryOther, Condition: const4assetus.ConditionGood,
 	})
 	if err != nil {
 		t.Fatalf("create: %v", err)
 	}
-	if err = RemoveAsset(userCtx(testUserID), dto4assetus.RemoveAssetRequest{
+	if err = RemoveAsset(userCtx(ctx, testUserID), dto4assetus.RemoveAssetRequest{
 		SpaceRequest: spaceRequest(spaceID), AssetID: created.ID, // HardDelete false → soft-archive
 	}); err != nil {
 		t.Fatalf("soft-archive: %v", err)
 	}
-	got, err := GetAsset(userCtx(testUserID), dto4assetus.GetAssetRequest{
+	got, err := GetAsset(userCtx(ctx, testUserID), dto4assetus.GetAssetRequest{
 		SpaceRequest: spaceRequest(spaceID), AssetID: created.ID,
 	})
 	if err != nil {

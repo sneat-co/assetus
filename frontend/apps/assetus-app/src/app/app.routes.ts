@@ -37,7 +37,9 @@ export const appRoutes: Route[] = [
     // space/:spaceType/:spaceID mount point.
     path: 'space/:spaceType/:spaceID',
     loadChildren: () =>
-      import('./space/assetus-space.routes').then((m) => m.assetusSpaceRoutes),
+      import('./space/assetus-space.routes').then(
+        (m) => m.assetusAppSpaceRoutes,
+      ),
   },
   {
     // sneat-auth-menu-item navigates here on sign-out; mirror sneat-app and

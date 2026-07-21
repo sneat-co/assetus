@@ -5,8 +5,8 @@
   "prefix": "yachtius",
   "sourceRoot": "apps/yachtius-app/src",
   "tags": [
-    "type:app",
-    "scope:yachtius"
+    "layer:app",
+    "domain:yachtius"
   ],
   "targets": {
     "build": {

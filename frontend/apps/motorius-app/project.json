@@ -5,8 +5,8 @@
   "prefix": "motorius",
   "sourceRoot": "apps/motorius-app/src",
   "tags": [
-    "type:app",
-    "scope:motorius"
+    "layer:app",
+    "domain:motorius"
   ],
   "targets": {
     "build": {

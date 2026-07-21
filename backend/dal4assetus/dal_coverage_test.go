@@ -22,7 +22,7 @@ import (
 // record (members = userIDs), wires facade.GetSneatDB to it, and returns the
 // DB. Copied from facade4assetus/helpers_test.go so membership-gated worker
 // tests in this package have the same setup.
-func newTestDBWithSpace(t *testing.T, spaceID coretypes.SpaceID, spaceType coretypes.SpaceType, userIDs ...string) dal.DB {
+func newTestDBWithSpace(t *testing.T, spaceID coretypes.SpaceID, spaceType coretypes.SpaceType, userIDs ...string) (context.Context, dal.DB) {
 	t.Helper()
 	db := sneatcoretesting.NewMemoryDB()
 	now := time.Now()
@@ -43,8 +43,7 @@ func newTestDBWithSpace(t *testing.T, spaceID coretypes.SpaceID, spaceType coret
 	}); err != nil {
 		t.Fatalf("failed to seed space: %v", err)
 	}
-	facade.GetSneatDB = func(context.Context) (dal.DB, error) { return db, nil }
-	return db
+	return facade.WithSneatDB(context.Background(), db), db
 }
 
 func validHistoryEvent(occurredAt time.Time) *dbo4assetus.AssetHistoryEventDbo {
@@ -277,8 +276,8 @@ func TestGetAssetForUpdate_LoadsPersistedAsset(t *testing.T) {
 
 func TestRunAssetWorker_MemberCreatesAsset(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	db := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, "user1")
-	ctx := facade.NewContextWithUserID(context.Background(), "user1")
+	baseCtx, db := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, "user1")
+	ctx := facade.NewContextWithUserID(baseCtx, "user1")
 
 	const assetID = "asset1"
 	err := RunAssetWorker(ctx, spaceID, assetID, func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *AssetWorkerParams) error {
@@ -319,8 +318,8 @@ func TestRunAssetWorker_MemberCreatesAsset(t *testing.T) {
 
 func TestRunAssetWorker_NonMemberRejected(t *testing.T) {
 	const spaceID coretypes.SpaceID = "space1"
-	_ = newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, "user1")
-	ctx := facade.NewContextWithUserID(context.Background(), "intruder")
+	baseCtx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, "user1")
+	ctx := facade.NewContextWithUserID(baseCtx, "intruder")
 
 	called := false
 	err := RunAssetWorker(ctx, spaceID, "asset1", func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *AssetWorkerParams) error {

@@ -15,9 +15,9 @@ import (
 	"github.com/sneat-co/sneat-go-core/facade"
 )
 
-func seedAsset(t *testing.T, spaceID coretypes.SpaceID) string {
+func seedAsset(t *testing.T, ctx context.Context, spaceID coretypes.SpaceID) string {
 	t.Helper()
-	created, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	created, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		Name:         "Original Name",
 		Category:     const4assetus.CategoryBooks,
@@ -32,15 +32,15 @@ func seedAsset(t *testing.T, spaceID coretypes.SpaceID) string {
 // AC: member-edits-asset — name & category update; history is unchanged.
 func TestUpdateAsset_MemberEdits_HistoryUnchanged(t *testing.T) {
 	const spaceID coretypes.SpaceID = "family1"
-	_ = newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
-	id := seedAsset(t, spaceID)
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	id := seedAsset(t, ctx, spaceID)
 
-	before, err := GetHistory(userCtx(testUserID), dto4assetus.GetHistoryRequest{SpaceRequest: spaceRequest(spaceID), AssetID: id})
+	before, err := GetHistory(userCtx(ctx, testUserID), dto4assetus.GetHistoryRequest{SpaceRequest: spaceRequest(spaceID), AssetID: id})
 	if err != nil {
 		t.Fatalf("GetHistory before failed: %v", err)
 	}
 
-	resp, err := UpdateAsset(userCtx(testUserID), dto4assetus.UpdateAssetRequest{
+	resp, err := UpdateAsset(userCtx(ctx, testUserID), dto4assetus.UpdateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		AssetID:      id,
 		Name:         "Updated Name",
@@ -56,7 +56,7 @@ func TestUpdateAsset_MemberEdits_HistoryUnchanged(t *testing.T) {
 	}
 
 	// AC: history-is-append-only (after a metadata edit) — history unchanged.
-	after, err := GetHistory(userCtx(testUserID), dto4assetus.GetHistoryRequest{SpaceRequest: spaceRequest(spaceID), AssetID: id})
+	after, err := GetHistory(userCtx(ctx, testUserID), dto4assetus.GetHistoryRequest{SpaceRequest: spaceRequest(spaceID), AssetID: id})
 	if err != nil {
 		t.Fatalf("GetHistory after failed: %v", err)
 	}
@@ -71,10 +71,10 @@ func TestUpdateAsset_MemberEdits_HistoryUnchanged(t *testing.T) {
 // AC: condition-can-be-updated — Good -> Needs Repair persists.
 func TestUpdateAsset_ConditionUpdated(t *testing.T) {
 	const spaceID coretypes.SpaceID = "family1"
-	_ = newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
-	id := seedAsset(t, spaceID)
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	id := seedAsset(t, ctx, spaceID)
 
-	resp, err := UpdateAsset(userCtx(testUserID), dto4assetus.UpdateAssetRequest{
+	resp, err := UpdateAsset(userCtx(ctx, testUserID), dto4assetus.UpdateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		AssetID:      id,
 		Name:         "Original Name",
@@ -95,10 +95,10 @@ func TestUpdateAsset_ConditionUpdated(t *testing.T) {
 // ownership-lifecycle status is preserved, and the history is NOT altered.
 func TestUpdateAsset_RichFieldsReplacedHistoryUnchanged(t *testing.T) {
 	const spaceID coretypes.SpaceID = "family1"
-	db := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
-	id := seedAsset(t, spaceID)
+	ctx, db := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	id := seedAsset(t, ctx, spaceID)
 
-	before, err := GetHistory(userCtx(testUserID), dto4assetus.GetHistoryRequest{SpaceRequest: spaceRequest(spaceID), AssetID: id})
+	before, err := GetHistory(userCtx(ctx, testUserID), dto4assetus.GetHistoryRequest{SpaceRequest: spaceRequest(spaceID), AssetID: id})
 	if err != nil {
 		t.Fatalf("GetHistory before failed: %v", err)
 	}
@@ -117,7 +117,7 @@ func TestUpdateAsset_RichFieldsReplacedHistoryUnchanged(t *testing.T) {
 	}
 
 	year := 2021
-	resp, err := UpdateAsset(userCtx(testUserID), dto4assetus.UpdateAssetRequest{
+	resp, err := UpdateAsset(userCtx(ctx, testUserID), dto4assetus.UpdateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		AssetID:      id,
 		Name:         "Updated Car",
@@ -158,7 +158,7 @@ func TestUpdateAsset_RichFieldsReplacedHistoryUnchanged(t *testing.T) {
 	}
 
 	// History unchanged by the edit.
-	after, err := GetHistory(userCtx(testUserID), dto4assetus.GetHistoryRequest{SpaceRequest: spaceRequest(spaceID), AssetID: id})
+	after, err := GetHistory(userCtx(ctx, testUserID), dto4assetus.GetHistoryRequest{SpaceRequest: spaceRequest(spaceID), AssetID: id})
 	if err != nil {
 		t.Fatalf("GetHistory after failed: %v", err)
 	}
@@ -170,10 +170,10 @@ func TestUpdateAsset_RichFieldsReplacedHistoryUnchanged(t *testing.T) {
 // AC: non-member-cannot-edit — a non-member is rejected; asset unchanged.
 func TestUpdateAsset_NonMemberRejected(t *testing.T) {
 	const spaceID coretypes.SpaceID = "family1"
-	_ = newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
-	id := seedAsset(t, spaceID)
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	id := seedAsset(t, ctx, spaceID)
 
-	_, err := UpdateAsset(userCtx("intruder"), dto4assetus.UpdateAssetRequest{
+	_, err := UpdateAsset(userCtx(ctx, "intruder"), dto4assetus.UpdateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		AssetID:      id,
 		Name:         "Hacked",
@@ -188,7 +188,7 @@ func TestUpdateAsset_NonMemberRejected(t *testing.T) {
 		t.Errorf("expected ErrUnauthorized, got %v", err)
 	}
 	// Asset must be unchanged.
-	got, err := GetAsset(userCtx(testUserID), dto4assetus.GetAssetRequest{SpaceRequest: spaceRequest(spaceID), AssetID: id})
+	got, err := GetAsset(userCtx(ctx, testUserID), dto4assetus.GetAssetRequest{SpaceRequest: spaceRequest(spaceID), AssetID: id})
 	if err != nil {
 		t.Fatalf("GetAsset failed: %v", err)
 	}

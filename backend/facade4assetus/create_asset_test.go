@@ -22,9 +22,9 @@ import (
 // visibility inherited from the Space default (Family).
 func TestCreateAsset_MemberCreates(t *testing.T) {
 	const spaceID coretypes.SpaceID = "family1"
-	db := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	ctx, db := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
 
-	resp, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	resp, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		Name:         "Harry Potter Collection",
 		Category:     const4assetus.CategoryBooks,
@@ -61,9 +61,9 @@ func TestCreateAsset_MemberCreates(t *testing.T) {
 // visibility resolves to family (the owning Space default).
 func TestCreateAsset_ConditionOptionalVisibilityDefault(t *testing.T) {
 	const spaceID coretypes.SpaceID = "family1"
-	db := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	ctx, db := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
 
-	resp, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	resp, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		Name:         "Legacy Item Without Condition",
 		Category:     const4assetus.CategoryOther,
@@ -94,9 +94,9 @@ func TestCreateAsset_ConditionOptionalVisibilityDefault(t *testing.T) {
 // AC: non-member-cannot-create — a non-member is rejected and no record persists.
 func TestCreateAsset_NonMemberRejected(t *testing.T) {
 	const spaceID coretypes.SpaceID = "family1"
-	db := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, "someone-else")
+	ctx, db := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, "someone-else")
 
-	resp, err := CreateAsset(userCtx("intruder"), dto4assetus.CreateAssetRequest{
+	resp, err := CreateAsset(userCtx(ctx, "intruder"), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		Name:         "Sneaky Asset",
 		Category:     const4assetus.CategoryOther,
@@ -121,9 +121,9 @@ func TestCreateAsset_NonMemberRejected(t *testing.T) {
 // (Family), another overrides to Private.
 func TestCreateAsset_VisibilityInheritAndOverride(t *testing.T) {
 	const spaceID coretypes.SpaceID = "family1"
-	_ = newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
 
-	inherited, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	inherited, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		Name:         "Inherited Visibility Item",
 		Category:     const4assetus.CategoryGames,
@@ -136,7 +136,7 @@ func TestCreateAsset_VisibilityInheritAndOverride(t *testing.T) {
 		t.Errorf("inherited visibility = %q, want family", inherited.Asset.Visibility)
 	}
 
-	override, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	override, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		Name:         "Private Item",
 		Category:     const4assetus.CategoryElectronics,
@@ -177,7 +177,7 @@ func vehicleExtraRequest(t *testing.T) extra.WithExtraField {
 // extra with engine data) persists with every field set and round-trips on read.
 func TestCreateAsset_FullRichFieldSet(t *testing.T) {
 	const spaceID coretypes.SpaceID = "family1"
-	db := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	ctx, db := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
 
 	year := 2018
 	acq := time.Date(2020, 5, 1, 0, 0, 0, 0, time.UTC)
@@ -210,7 +210,7 @@ func TestCreateAsset_FullRichFieldSet(t *testing.T) {
 		},
 		WithExtraField: vehicleExtraRequest(t),
 	}
-	resp, err := CreateAsset(userCtx(testUserID), req)
+	resp, err := CreateAsset(userCtx(ctx, testUserID), req)
 	if err != nil {
 		t.Fatalf("CreateAsset failed: %v", err)
 	}
@@ -267,9 +267,9 @@ func TestCreateAsset_FullRichFieldSet(t *testing.T) {
 // AC: status settable on create — status=draft persists; empty status -> active.
 func TestCreateAsset_StatusDraftAndDefault(t *testing.T) {
 	const spaceID coretypes.SpaceID = "family1"
-	_ = newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
 
-	draft, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	draft, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		Name:         "Draft Asset",
 		Category:     const4assetus.CategoryOther,
@@ -282,7 +282,7 @@ func TestCreateAsset_StatusDraftAndDefault(t *testing.T) {
 		t.Errorf("status = %q, want draft", draft.Asset.Status)
 	}
 
-	active, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	active, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		Name:         "Active Asset",
 		Category:     const4assetus.CategoryOther,
@@ -298,9 +298,9 @@ func TestCreateAsset_StatusDraftAndDefault(t *testing.T) {
 // AC: backward-compatible — a create with only flat fields still works.
 func TestCreateAsset_FlatOnlyStillWorks(t *testing.T) {
 	const spaceID coretypes.SpaceID = "family1"
-	_ = newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
 
-	resp, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	resp, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		Name:         "Just A Name",
 		Category:     const4assetus.CategoryOther,
@@ -319,10 +319,10 @@ func TestCreateAsset_FlatOnlyStillWorks(t *testing.T) {
 // AC: validation — out-of-category type and invalid possession are rejected.
 func TestCreateAsset_RichValidationRejects(t *testing.T) {
 	const spaceID coretypes.SpaceID = "family1"
-	_ = newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
 
 	// A vehicle subtype on a non-vehicle category must be rejected.
-	if _, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	if _, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		Name:         "Bad Type",
 		Category:     const4assetus.CategoryBooks,
@@ -332,7 +332,7 @@ func TestCreateAsset_RichValidationRejects(t *testing.T) {
 	}
 
 	// An invalid possession must be rejected.
-	if _, err := CreateAsset(userCtx(testUserID), dto4assetus.CreateAssetRequest{
+	if _, err := CreateAsset(userCtx(ctx, testUserID), dto4assetus.CreateAssetRequest{
 		SpaceRequest: spaceRequest(spaceID),
 		Name:         "Bad Possession",
 		Category:     const4assetus.CategoryOther,

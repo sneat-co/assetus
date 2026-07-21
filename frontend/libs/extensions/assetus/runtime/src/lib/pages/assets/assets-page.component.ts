@@ -18,7 +18,6 @@ import {
   IonTitle,
   IonToolbar,
 } from '@ionic/angular/standalone';
-import { ContactusServicesModule } from '@sneat/extension-contactus-internal';
 import { SpaceServiceModule } from '@sneat/space-services';
 import {
   SpaceBaseComponent,
@@ -48,7 +47,6 @@ type AssetsFilter = 'active' | 'archived';
   templateUrl: './assets-page.component.html',
   imports: [
     FormsModule,
-    ContactusServicesModule,
     SpaceServiceModule,
     IonHeader,
     IonToolbar,
