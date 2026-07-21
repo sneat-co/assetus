@@ -4,7 +4,8 @@ import (
 	"fmt"
 
 	"github.com/dal-go/dalgo/dal"
-	"github.com/dal-go/dalgo/update"
+	"github.com/dal-go/record"
+	"github.com/dal-go/record/update"
 	"github.com/sneat-co/assetus/backend/const4assetus"
 	"github.com/sneat-co/assetus/backend/dal4assetus"
 	"github.com/sneat-co/assetus/backend/dbo4assetus"
@@ -31,7 +32,7 @@ func softArchiveAsset(ctx facade.ContextWithUser, request dto4assetus.RemoveAsse
 	return dal4assetus.RunAssetWorker(ctx, request.SpaceID, request.AssetID,
 		func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *dal4assetus.AssetWorkerParams) (err error) {
 			if !params.Asset.Record.Exists() {
-				return fmt.Errorf("%w: asset %q not found in space %q", dal.ErrRecordNotFound, request.AssetID, request.SpaceID)
+				return fmt.Errorf("%w: asset %q not found in space %q", record.ErrRecordNotFound, request.AssetID, request.SpaceID)
 			}
 			if err = params.GetRecords(ctx, tx); err != nil {
 				return fmt.Errorf("failed to load module entry: %w", err)
@@ -69,7 +70,7 @@ func hardDeleteAsset(ctx facade.ContextWithUser, request dto4assetus.RemoveAsset
 	return dal4assetus.RunAssetWorker(ctx, request.SpaceID, request.AssetID,
 		func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *dal4assetus.AssetWorkerParams) (err error) {
 			if !params.Asset.Record.Exists() {
-				return fmt.Errorf("%w: asset %q not found in space %q", dal.ErrRecordNotFound, request.AssetID, request.SpaceID)
+				return fmt.Errorf("%w: asset %q not found in space %q", record.ErrRecordNotFound, request.AssetID, request.SpaceID)
 			}
 			if err = params.GetRecords(ctx, tx); err != nil {
 				return fmt.Errorf("failed to load module entry: %w", err)

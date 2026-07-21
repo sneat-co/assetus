@@ -1,7 +1,7 @@
 package dal4assetus
 
 import (
-	"github.com/dal-go/dalgo/record"
+	"github.com/dal-go/record"
 	"github.com/sneat-co/assetus/backend/dbo4assetus"
 	"github.com/sneat-co/sneat-go-core/coretypes"
 )

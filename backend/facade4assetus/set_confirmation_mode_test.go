@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/dal-go/dalgo/dal"
+	"github.com/dal-go/record"
 	"github.com/sneat-co/assetus/backend/const4assetus"
 	"github.com/sneat-co/assetus/backend/dbo4assetus"
 	"github.com/sneat-co/assetus/backend/dto4assetus"
@@ -62,7 +62,7 @@ func TestSetConfirmationMode_SetAndReadable(t *testing.T) {
 		t.Fatal("non-member SetConfirmationMode: expected error, got nil")
 	}
 	// Must not be a not-found error — the record exists; the rejection is membership.
-	if errors.Is(err, dal.ErrRecordNotFound) {
+	if errors.Is(err, record.ErrRecordNotFound) {
 		t.Fatalf("non-member SetConfirmationMode: got ErrRecordNotFound, expected auth error")
 	}
 }
@@ -134,7 +134,7 @@ func TestSetConfirmationMode_AssetNotFound(t *testing.T) {
 		AssetID: "no-such-asset",
 		Mode:    dbo4assetus.ConfirmationModeManual,
 	})
-	if !errors.Is(err, dal.ErrRecordNotFound) {
+	if !errors.Is(err, record.ErrRecordNotFound) {
 		t.Errorf("SetConfirmationMode on missing asset = %v, want ErrRecordNotFound", err)
 	}
 }

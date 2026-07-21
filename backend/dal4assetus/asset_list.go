@@ -6,6 +6,7 @@ import (
 	"reflect"
 
 	"github.com/dal-go/dalgo/dal"
+	"github.com/dal-go/record"
 	"github.com/sneat-co/assetus/backend/const4assetus"
 	"github.com/sneat-co/assetus/backend/dbo4assetus"
 	"github.com/sneat-co/sneat-core-modules/spaceus/dbo4spaceus"
@@ -32,8 +33,8 @@ func assetsCollectionRef(spaceID coretypes.SpaceID) dal.CollectionRef {
 // ListAssetHistory's collection-read pattern.
 func ListAssets(ctx context.Context, db dal.DB, spaceID coretypes.SpaceID) ([]AssetListEntry, error) {
 	q := dal.From(assetsCollectionRef(spaceID)).NewQuery().
-		SelectIntoRecord(func() dal.Record {
-			return dal.NewRecordWithIncompleteKey(dbo4assetus.AssetsCollection, reflect.String, new(dbo4assetus.AssetDbo))
+		SelectIntoRecord(func() record.Record {
+			return record.NewRecordWithIncompleteKey(dbo4assetus.AssetsCollection, reflect.String, new(dbo4assetus.AssetDbo))
 		})
 	records, err := dal.ExecuteQueryAndReadAllToRecords(ctx, q, db)
 	if err != nil {

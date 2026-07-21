@@ -4,7 +4,8 @@ import (
 	"fmt"
 
 	"github.com/dal-go/dalgo/dal"
-	"github.com/dal-go/dalgo/update"
+	"github.com/dal-go/record"
+	"github.com/dal-go/record/update"
 	"github.com/sneat-co/assetus/backend/const4assetus"
 	"github.com/sneat-co/assetus/backend/dbo4assetus"
 	"github.com/sneat-co/sneat-core-modules/spaceus/dal4spaceus"
@@ -37,7 +38,7 @@ func RunAssetWorker(ctx facade.ContextWithUser, spaceID coretypes.SpaceID, asset
 				Asset:                   NewAssetEntry(spaceID, assetID),
 			}
 			if assetID != "" {
-				if err = GetAssetForUpdate(ctx, tx, params.Asset); err != nil && !dal.IsNotFound(err) {
+				if err = GetAssetForUpdate(ctx, tx, params.Asset); err != nil && !record.IsNotFound(err) {
 					return fmt.Errorf("failed to get asset for update: %w", err)
 				}
 			}

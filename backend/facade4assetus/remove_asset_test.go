@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/dal-go/dalgo/dal"
+	"github.com/dal-go/record"
 	"github.com/sneat-co/assetus/backend/const4assetus"
 	"github.com/sneat-co/assetus/backend/dal4assetus"
 	"github.com/sneat-co/assetus/backend/dto4assetus"
@@ -56,7 +56,7 @@ func TestRemoveAsset_HardDeleteRemovesRecordAndHistory(t *testing.T) {
 	_, err := GetAsset(userCtx(ctx, testUserID), dto4assetus.GetAssetRequest{SpaceRequest: spaceRequest(spaceID), AssetID: id})
 	if err == nil {
 		t.Error("asset still retrievable after hard-delete")
-	} else if !errors.Is(err, dal.ErrRecordNotFound) {
+	} else if !errors.Is(err, record.ErrRecordNotFound) {
 		t.Errorf("expected ErrRecordNotFound, got %v", err)
 	}
 	// History must be gone too (read directly via dal, bypassing the existence gate).
