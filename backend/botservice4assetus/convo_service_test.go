@@ -7,8 +7,13 @@ import (
 	"time"
 
 	"github.com/dal-go/dalgo/dal"
+	"github.com/sneat-co/assetus/backend/const4assetus"
 	"github.com/sneat-co/assetus/backend/contract4assetus"
+	"github.com/sneat-co/assetus/backend/dto4assetus"
+	"github.com/sneat-co/assetus/backend/extras4assetus"
+	"github.com/sneat-co/assetus/backend/facade4assetus"
 	"github.com/sneat-co/sneat-core-modules/spaceus/dbo4spaceus"
+	"github.com/sneat-co/sneat-core-modules/spaceus/dto4spaceus"
 	"github.com/sneat-co/sneat-go-core/coretypes"
 	"github.com/sneat-co/sneat-go-core/facade"
 	"github.com/sneat-co/sneat-go-core/models/dbmodels"
@@ -27,6 +32,164 @@ func TestServiceRequiresUserContext(t *testing.T) {
 	}
 	if err := service.ArchiveAsset(ctx, "space1", "asset1"); err == nil || !strings.Contains(err.Error(), "user context") {
 		t.Fatalf("ArchiveAsset() error = %v, want user-context error", err)
+	}
+}
+
+func TestServiceValidatesRichMetadataWithoutPersistence(t *testing.T) {
+	service := New()
+	valid := []contract4assetus.CreateAssetRequest{
+		{
+			SpaceID: "space1", Name: "Alex's passport", Category: "document",
+			Metadata: contract4assetus.AssetMetadata{
+				Type: "passport", Identifier: "P1234567", CountryID: "ie",
+				IssuedBy: "Department of Foreign Affairs", IssuedOn: "2024-01-15", ExpiresOn: "2034-01-14",
+			},
+		},
+		{
+			SpaceID: "space1", Name: "Family car", Category: "vehicles",
+			Metadata: contract4assetus.AssetMetadata{
+				Type: "car", Make: "Tesla", Model: "Model 3", Identifier: "241-D-12345",
+				VIN: "5YJ3E1EA7KF000001", YearOfBuild: 2024, InspectionDue: "2028-01-01",
+			},
+		},
+		{
+			SpaceID: "space1", Name: "MacBook Pro", Category: "electronics",
+			Metadata: contract4assetus.AssetMetadata{
+				Type: "laptop", Make: "Apple", Model: "MacBook Pro", SerialNumber: "C02TEST",
+				WarrantyExpiresOn: "2027-07-28",
+			},
+		},
+		{
+			SpaceID: "space1", Name: "Road bike", Category: "sports_equipment",
+			Metadata: contract4assetus.AssetMetadata{
+				Type: "bicycle", Make: "Trek", Model: "Domane", Identifier: "FRAME123", BicycleKind: "road",
+			},
+		},
+	}
+	for _, request := range valid {
+		if err := service.ValidateCreateAsset(request); err != nil {
+			t.Errorf("ValidateCreateAsset(%q): %v", request.Name, err)
+		}
+	}
+
+	invalid := []contract4assetus.CreateAssetRequest{
+		{
+			SpaceID: "space1", Name: "Incomplete car", Category: "vehicles",
+			Metadata: contract4assetus.AssetMetadata{Make: "Tesla"},
+		},
+		{
+			SpaceID: "space1", Name: "Bad passport", Category: "document",
+			Metadata: contract4assetus.AssetMetadata{Type: "passport", Identifier: "P123", ExpiresOn: "next week"},
+		},
+		{
+			SpaceID: "space1", Name: "Misclassified laptop", Category: "tools",
+			Metadata: contract4assetus.AssetMetadata{SerialNumber: "C02TEST"},
+		},
+		{
+			SpaceID: "space1", Name: "Future relic", Category: "other",
+			Metadata: contract4assetus.AssetMetadata{YearOfBuild: time.Now().Year() + 2},
+		},
+	}
+	for _, request := range invalid {
+		if err := service.ValidateCreateAsset(request); err == nil {
+			t.Errorf("ValidateCreateAsset(%q) unexpectedly succeeded", request.Name)
+		}
+	}
+}
+
+func TestNewCreateAssetDTOMapsTypedExtras(t *testing.T) {
+	tests := []struct {
+		name     string
+		category string
+		metadata contract4assetus.AssetMetadata
+		assert   func(*testing.T, any)
+	}{
+		{
+			name: "vehicle", category: "vehicles",
+			metadata: contract4assetus.AssetMetadata{
+				Make: "Tesla", Model: "Model 3", Identifier: "241-D-12345", VIN: "5YJTEST",
+				WarrantyExpiresOn: "2028-01-01", NextServiceDue: "2027-02-01",
+				TaxExpires: "2027-03-01", InspectionDue: "2028-04-01",
+			},
+			assert: func(t *testing.T, value any) {
+				extra, ok := value.(*extras4assetus.AssetVehicleExtra)
+				if !ok {
+					t.Fatalf("extra = %T, want *AssetVehicleExtra", value)
+				}
+				if extra.Make != "Tesla" || extra.Model != "Model 3" || extra.RegNumber != "241-D-12345" ||
+					extra.Vin != "5YJTEST" || extra.WarrantyExpiresOn != "2028-01-01" ||
+					extra.NextServiceDue != "2027-02-01" || extra.TaxExpires != "2027-03-01" ||
+					extra.NctExpires != "2028-04-01" {
+					t.Fatalf("vehicle extra = %#v", extra)
+				}
+			},
+		},
+		{
+			name: "electronics", category: "electronics",
+			metadata: contract4assetus.AssetMetadata{
+				Make: "Apple", Model: "iPhone 17", SerialNumber: "SERIAL", IMEI: "IMEI",
+				WarrantyExpiresOn: "2028-01-01",
+			},
+			assert: func(t *testing.T, value any) {
+				extra, ok := value.(*extras4assetus.AssetElectronicsExtra)
+				if !ok {
+					t.Fatalf("extra = %T, want *AssetElectronicsExtra", value)
+				}
+				if extra.Make != "Apple" || extra.Model != "iPhone 17" || extra.SerialNumber != "SERIAL" ||
+					extra.Imei != "IMEI" || extra.WarrantyExpiresOn != "2028-01-01" {
+					t.Fatalf("electronics extra = %#v", extra)
+				}
+			},
+		},
+		{
+			name: "appliance", category: "appliances",
+			metadata: contract4assetus.AssetMetadata{
+				Make: "Bosch", Model: "Series 8", SerialNumber: "SERIAL", InstalledOn: "2026-01-01",
+				WarrantyExpiresOn: "2031-01-01", NextServiceDue: "2027-01-01",
+			},
+			assert: func(t *testing.T, value any) {
+				extra, ok := value.(*extras4assetus.AssetApplianceExtra)
+				if !ok {
+					t.Fatalf("extra = %T, want *AssetApplianceExtra", value)
+				}
+				if extra.Make != "Bosch" || extra.Model != "Series 8" || extra.SerialNumber != "SERIAL" ||
+					extra.InstalledOn != "2026-01-01" || extra.WarrantyExpiresOn != "2031-01-01" ||
+					extra.NextServiceDue != "2027-01-01" {
+					t.Fatalf("appliance extra = %#v", extra)
+				}
+			},
+		},
+		{
+			name: "sports", category: "sports_equipment",
+			metadata: contract4assetus.AssetMetadata{
+				Make: "Trek", Model: "Domane", Identifier: "FRAME", BicycleKind: "road",
+			},
+			assert: func(t *testing.T, value any) {
+				extra, ok := value.(*extras4assetus.AssetSportsEquipmentExtra)
+				if !ok {
+					t.Fatalf("extra = %T, want *AssetSportsEquipmentExtra", value)
+				}
+				if extra.Make != "Trek" || extra.Model != "Domane" || extra.FrameNumber != "FRAME" ||
+					extra.BicycleKind != extras4assetus.BicycleKindRoad {
+					t.Fatalf("sports extra = %#v", extra)
+				}
+			},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			dto, err := newCreateAssetDTO(contract4assetus.CreateAssetRequest{
+				SpaceID: "space1", Name: test.name, Category: test.category, Metadata: test.metadata,
+			})
+			if err != nil {
+				t.Fatalf("newCreateAssetDTO: %v", err)
+			}
+			value, err := dto.GetExtraData()
+			if err != nil {
+				t.Fatalf("GetExtraData: %v", err)
+			}
+			test.assert(t, value)
+		})
 	}
 }
 
@@ -68,5 +231,67 @@ func TestServiceCreatesListsAndArchives(t *testing.T) {
 	}
 	if err := service.ArchiveAsset(ctx, string(spaceID), created.ID); err != nil {
 		t.Fatalf("ArchiveAsset: %v", err)
+	}
+}
+
+func TestServicePersistsDocumentMetadata(t *testing.T) {
+	const (
+		userID  = "user1"
+		spaceID = coretypes.SpaceID("space1")
+	)
+	db := sneatcoretesting.NewMemoryDB()
+	space := dbo4spaceus.NewSpaceEntry(spaceID)
+	now := time.Now()
+	space.Data.Type = coretypes.SpaceTypeFamily
+	space.Data.Title = "Test family"
+	space.Data.Status = dbmodels.StatusActive
+	space.Data.CreatedAt = now
+	space.Data.CreatedBy = "seed"
+	space.Data.IncreaseVersion(now, "seed")
+	space.Data.UserIDs = []string{userID}
+	if err := db.RunReadwriteTransaction(context.Background(), func(ctx context.Context, tx dal.ReadwriteTransaction) error {
+		return tx.Insert(ctx, space.Record)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	ctx := facade.NewContextWithUserID(facade.WithSneatDB(context.Background(), db), userID)
+	service := New()
+
+	created, err := service.CreateAsset(ctx, contract4assetus.CreateAssetRequest{
+		SpaceID: string(spaceID), Name: "Alex's passport", Category: "document",
+		Metadata: contract4assetus.AssetMetadata{
+			Type: "passport", Description: "Irish passport", Condition: "good", Notes: "Keep in safe",
+			CountryID: "ie", Identifier: "P1234567", IssuedBy: "DFA",
+			IssuedOn: "2024-01-15", ExpiresOn: "2034-01-14",
+		},
+	})
+	if err != nil {
+		t.Fatalf("CreateAsset: %v", err)
+	}
+	got, err := facade4assetus.GetAsset(ctx, dto4assetus.GetAssetRequest{
+		SpaceRequest: dto4spaceus.SpaceRequest{SpaceID: spaceID},
+		AssetID:      created.ID,
+	})
+	if err != nil {
+		t.Fatalf("GetAsset: %v", err)
+	}
+	if got.Asset.Description != "Irish passport" ||
+		got.Asset.Condition != const4assetus.ConditionGood ||
+		got.Asset.Notes != "Keep in safe" ||
+		got.Asset.CountryID != "IE" ||
+		got.Asset.Type != const4assetus.TypeDocumentPassport {
+		t.Fatalf("persisted top-level metadata = %#v", got.Asset.AssetBase)
+	}
+	extraData, err := got.Asset.GetExtraData()
+	if err != nil {
+		t.Fatalf("GetExtraData: %v", err)
+	}
+	document, ok := extraData.(*extras4assetus.AssetDocumentExtra)
+	if !ok {
+		t.Fatalf("extra = %T, want *AssetDocumentExtra", extraData)
+	}
+	if document.Number != "P1234567" || document.IssuedBy != "DFA" ||
+		document.IssuedOn != "2024-01-15" || document.ExpiresOn != "2034-01-14" {
+		t.Fatalf("persisted document metadata = %#v", document)
 	}
 }
