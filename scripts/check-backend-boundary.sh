@@ -13,7 +13,7 @@ fi
 
 backend_imports=$(git grep -nE 'github\.com/sneat-co/[^" ]+/backend' -- backend || true)
 if [ -n "$backend_imports" ]; then
-	foreign_backend_imports=$(printf '%s\n' "$backend_imports" | rg -v 'github\.com/sneat-co/(assetus|ext-[^/]+)/backend' || true)
+	foreign_backend_imports=$(printf '%s\n' "$backend_imports" | grep -Ev 'github\.com/sneat-co/(assetus|ext-[^/]+)/backend' || true)
 	if [ -n "$foreign_backend_imports" ]; then
 		printf '%s\n' "$foreign_backend_imports" >&2
 		echo "Assetus backend boundary violation: sibling concrete backend dependency found" >&2
