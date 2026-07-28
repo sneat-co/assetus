@@ -18,6 +18,7 @@ require (
 	github.com/bits-and-blooms/bitset v1.24.4 // indirect
 	github.com/dal-go/record v0.1.0
 	github.com/mschoch/smat v0.2.0 // indirect
+	github.com/sneat-co/ext-contactus/backend v0.1.7
 	github.com/strongo/analytics v0.2.5 // indirect
 	github.com/strongo/delaying v0.2.3 // indirect
 	github.com/strongo/logus v0.4.1 // indirect

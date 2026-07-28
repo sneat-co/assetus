@@ -2,6 +2,7 @@ package botservice4assetus
 
 import (
 	"context"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -9,9 +10,11 @@ import (
 	"github.com/dal-go/dalgo/dal"
 	"github.com/sneat-co/assetus/backend/const4assetus"
 	"github.com/sneat-co/assetus/backend/contract4assetus"
+	"github.com/sneat-co/assetus/backend/dbo4assetus"
 	"github.com/sneat-co/assetus/backend/dto4assetus"
 	"github.com/sneat-co/assetus/backend/extras4assetus"
 	"github.com/sneat-co/assetus/backend/facade4assetus"
+	"github.com/sneat-co/ext-contactus/backend/contract4contactus"
 	"github.com/sneat-co/sneat-core-modules/spaceus/dbo4spaceus"
 	"github.com/sneat-co/sneat-core-modules/spaceus/dto4spaceus"
 	"github.com/sneat-co/sneat-go-core/coretypes"
@@ -19,6 +22,22 @@ import (
 	"github.com/sneat-co/sneat-go-core/models/dbmodels"
 	"github.com/sneat-co/sneat-go-core/sneatcoretesting"
 )
+
+type fakeContactService struct {
+	contacts []contract4contactus.Contact
+}
+
+func (s fakeContactService) CreateContact(context.Context, contract4contactus.CreateContactRequest) (contract4contactus.Contact, error) {
+	return contract4contactus.Contact{}, nil
+}
+
+func (s fakeContactService) ListContacts(context.Context, string) ([]contract4contactus.Contact, error) {
+	return append([]contract4contactus.Contact(nil), s.contacts...), nil
+}
+
+func (s fakeContactService) DeleteContact(context.Context, string, string) error {
+	return nil
+}
 
 func TestServiceRequiresUserContext(t *testing.T) {
 	service := New()
@@ -32,6 +51,39 @@ func TestServiceRequiresUserContext(t *testing.T) {
 	}
 	if err := service.ArchiveAsset(ctx, "space1", "asset1"); err == nil || !strings.Contains(err.Error(), "user context") {
 		t.Fatalf("ArchiveAsset() error = %v, want user-context error", err)
+	}
+	name := "Updated"
+	if _, err := service.GetAsset(ctx, "space1", "asset1"); err == nil || !strings.Contains(err.Error(), "user context") {
+		t.Fatalf("GetAsset() error = %v, want user-context error", err)
+	}
+	update := contract4assetus.UpdateAssetRequest{
+		SpaceID: "space1", AssetID: "asset1",
+		Patch: contract4assetus.AssetPatch{Name: &name},
+	}
+	if _, err := service.PreviewUpdateAsset(ctx, update); err == nil || !strings.Contains(err.Error(), "user context") {
+		t.Fatalf("PreviewUpdateAsset() error = %v, want user-context error", err)
+	}
+	if _, err := service.UpdateAsset(ctx, update); err == nil || !strings.Contains(err.Error(), "user context") {
+		t.Fatalf("UpdateAsset() error = %v, want user-context error", err)
+	}
+	assign := contract4assetus.AssignContactRequest{
+		SpaceID: "space1", AssetID: "asset1",
+		ContactID: "contact1", Role: "user",
+	}
+	if _, err := service.PreviewAssignContact(ctx, assign); err == nil || !strings.Contains(err.Error(), "user context") {
+		t.Fatalf("PreviewAssignContact() error = %v, want user-context error", err)
+	}
+	if _, err := service.AssignContact(ctx, assign); err == nil || !strings.Contains(err.Error(), "user context") {
+		t.Fatalf("AssignContact() error = %v, want user-context error", err)
+	}
+	unassign := contract4assetus.UnassignContactRequest{
+		SpaceID: "space1", AssetID: "asset1", ContactID: "contact1", Role: "user",
+	}
+	if _, err := service.PreviewUnassignContact(ctx, unassign); err == nil || !strings.Contains(err.Error(), "user context") {
+		t.Fatalf("PreviewUnassignContact() error = %v, want user-context error", err)
+	}
+	if _, err := service.UnassignContact(ctx, unassign); err == nil || !strings.Contains(err.Error(), "user context") {
+		t.Fatalf("UnassignContact() error = %v, want user-context error", err)
 	}
 }
 
@@ -272,11 +324,15 @@ func TestServiceCreatesListsAndArchives(t *testing.T) {
 		t.Fatalf("created = %#v", created)
 	}
 	assets, err := service.ListAssets(ctx, string(spaceID))
-	if err != nil || len(assets) != 1 || assets[0] != created {
+	if err != nil || len(assets) != 1 || !reflect.DeepEqual(assets[0], created) {
 		t.Fatalf("ListAssets = %#v, %v", assets, err)
 	}
 	if err := service.ArchiveAsset(ctx, string(spaceID), created.ID); err != nil {
 		t.Fatalf("ArchiveAsset: %v", err)
+	}
+	assets, err = service.ListAssets(ctx, string(spaceID))
+	if err != nil || len(assets) != 0 {
+		t.Fatalf("ListAssets after archive = %#v, %v", assets, err)
 	}
 }
 
@@ -340,4 +396,207 @@ func TestServicePersistsDocumentMetadata(t *testing.T) {
 		document.IssuedOn != "2024-01-15" || document.ExpiresOn != "2034-01-14" {
 		t.Fatalf("persisted document metadata = %#v", document)
 	}
+}
+
+func TestServicePreviewsAndPersistsRichUpdates(t *testing.T) {
+	ctx, spaceID := newAssetusTestContext(t)
+	service := New()
+	created, err := service.CreateAsset(ctx, contract4assetus.CreateAssetRequest{
+		SpaceID: string(spaceID), Name: "Passport", Category: "document",
+		Metadata: contract4assetus.AssetMetadata{
+			Type: "passport", Identifier: "P1234567", CountryID: "IE",
+			IssuedOn: "2024-01-15", ExpiresOn: "2034-01-14",
+		},
+	})
+	if err != nil {
+		t.Fatalf("CreateAsset: %v", err)
+	}
+	newName := "Alex's passport"
+	newExpiry := "2035-01-14"
+	request := contract4assetus.UpdateAssetRequest{
+		SpaceID: string(spaceID), AssetID: created.ID,
+		Patch: contract4assetus.AssetPatch{Name: &newName, ExpiresOn: &newExpiry},
+	}
+	preview, err := service.PreviewUpdateAsset(ctx, request)
+	if err != nil {
+		t.Fatalf("PreviewUpdateAsset: %v", err)
+	}
+	if preview.Name != newName || preview.Metadata.ExpiresOn != newExpiry {
+		t.Fatalf("preview = %#v", preview)
+	}
+	before, err := service.GetAsset(ctx, string(spaceID), created.ID)
+	if err != nil {
+		t.Fatalf("GetAsset before update: %v", err)
+	}
+	if before.Name != "Passport" || before.Metadata.ExpiresOn != "2034-01-14" {
+		t.Fatalf("preview persisted changes: %#v", before)
+	}
+	updated, err := service.UpdateAsset(ctx, request)
+	if err != nil {
+		t.Fatalf("UpdateAsset: %v", err)
+	}
+	if updated.Name != newName || updated.Metadata.ExpiresOn != newExpiry ||
+		updated.Metadata.Identifier != "P1234567" {
+		t.Fatalf("updated = %#v", updated)
+	}
+}
+
+func TestApplyAssetPatchPreservesUnmanagedTypedMetadata(t *testing.T) {
+	asset := &dbo4assetus.AssetDbo{AssetBase: dbo4assetus.AssetBase{
+		Name: "Policy", Category: const4assetus.CategoryDocument,
+		Type: const4assetus.TypeDocumentInsurance,
+	}}
+	if err := asset.SetExtra(extras4assetus.AssetExtraTypeDocument, &extras4assetus.AssetDocumentExtra{
+		DocType:       const4assetus.TypeDocumentInsurance,
+		Number:        "POLICY-1",
+		BatchNumber:   "BATCH-1",
+		CoversAssetID: "vehicle-1",
+		ExpiresOn:     "2027-01-01",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	expiry := "2028-01-01"
+	if err := applyAssetPatch(asset, contract4assetus.AssetPatch{ExpiresOn: &expiry}); err != nil {
+		t.Fatalf("applyAssetPatch: %v", err)
+	}
+	value, err := asset.GetExtraData()
+	if err != nil {
+		t.Fatal(err)
+	}
+	document := value.(*extras4assetus.AssetDocumentExtra)
+	if document.ExpiresOn != expiry || document.BatchNumber != "BATCH-1" ||
+		document.CoversAssetID != "vehicle-1" {
+		t.Fatalf("document extra lost unmanaged fields: %#v", document)
+	}
+}
+
+func TestServiceAssignsAndUnassignsContactsWithAssetusRoles(t *testing.T) {
+	ctx, spaceID := newAssetusTestContext(t)
+	service := New(fakeContactService{contacts: []contract4contactus.Contact{
+		{ID: "alice", Name: "Alice"},
+	}})
+	created, err := service.CreateAsset(ctx, contract4assetus.CreateAssetRequest{
+		SpaceID: string(spaceID), Name: "Driving licence", Category: "document",
+	})
+	if err != nil {
+		t.Fatalf("CreateAsset: %v", err)
+	}
+	assign := contract4assetus.AssignContactRequest{
+		SpaceID: string(spaceID), AssetID: created.ID,
+		ContactID: "alice", Role: "holder",
+	}
+	preview, err := service.PreviewAssignContact(ctx, assign)
+	if err != nil {
+		t.Fatalf("PreviewAssignContact: %v", err)
+	}
+	if len(preview.Assignments) != 1 || preview.Assignments[0].DisplayName != "Alice" {
+		t.Fatalf("preview assignments = %#v", preview.Assignments)
+	}
+	before, err := service.GetAsset(ctx, string(spaceID), created.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(before.Assignments) != 0 {
+		t.Fatalf("preview persisted assignment: %#v", before.Assignments)
+	}
+	assigned, err := service.AssignContact(ctx, assign)
+	if err != nil {
+		t.Fatalf("AssignContact: %v", err)
+	}
+	if len(assigned.Assignments) != 1 ||
+		assigned.Assignments[0] != (contract4assetus.ContactAssignment{
+			ContactID: "alice", DisplayName: "Alice", Role: "holder",
+		}) {
+		t.Fatalf("assigned = %#v", assigned.Assignments)
+	}
+	assigned, err = service.AssignContact(ctx, assign)
+	if err != nil || len(assigned.Assignments) != 1 {
+		t.Fatalf("duplicate assignment = %#v, %v", assigned.Assignments, err)
+	}
+	invalid := assign
+	invalid.Role = "driver"
+	if _, err = service.PreviewAssignContact(ctx, invalid); err == nil ||
+		!strings.Contains(err.Error(), "not valid") {
+		t.Fatalf("invalid role error = %v", err)
+	}
+	unassign := contract4assetus.UnassignContactRequest{
+		SpaceID: string(spaceID), AssetID: created.ID, ContactID: "alice", Role: "holder",
+	}
+	preview, err = service.PreviewUnassignContact(ctx, unassign)
+	if err != nil || len(preview.Assignments) != 0 {
+		t.Fatalf("PreviewUnassignContact = %#v, %v", preview.Assignments, err)
+	}
+	stillAssigned, err := service.GetAsset(ctx, string(spaceID), created.ID)
+	if err != nil || len(stillAssigned.Assignments) != 1 {
+		t.Fatalf("preview removed assignment: %#v, %v", stillAssigned.Assignments, err)
+	}
+	unassigned, err := service.UnassignContact(ctx, unassign)
+	if err != nil || len(unassigned.Assignments) != 0 {
+		t.Fatalf("UnassignContact = %#v, %v", unassigned.Assignments, err)
+	}
+}
+
+func TestServiceContactOperationsFailClosedWithoutContactus(t *testing.T) {
+	ctx, spaceID := newAssetusTestContext(t)
+	service := New()
+	if _, err := service.ListAssignableContacts(ctx, string(spaceID)); err == nil ||
+		!strings.Contains(err.Error(), "not configured") {
+		t.Fatalf("ListAssignableContacts error = %v", err)
+	}
+}
+
+func TestServiceMutationClarificationErrors(t *testing.T) {
+	ctx, spaceID := newAssetusTestContext(t)
+	service := New(fakeContactService{contacts: []contract4contactus.Contact{
+		{ID: "alice", Name: "Alice"},
+	}})
+	created, err := service.CreateAsset(ctx, contract4assetus.CreateAssetRequest{
+		SpaceID: string(spaceID), Name: "Laptop", Category: "electronics",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = service.PreviewUpdateAsset(ctx, contract4assetus.UpdateAssetRequest{
+		SpaceID: string(spaceID), AssetID: created.ID,
+	}); err == nil || !strings.Contains(err.Error(), "patch") {
+		t.Fatalf("empty patch error = %v", err)
+	}
+	if _, err = service.PreviewAssignContact(ctx, contract4assetus.AssignContactRequest{
+		SpaceID: string(spaceID), AssetID: created.ID,
+		ContactID: "missing", Role: "user",
+	}); err == nil || !strings.Contains(err.Error(), "not assignable") {
+		t.Fatalf("missing contact error = %v", err)
+	}
+	if _, err = service.PreviewUnassignContact(ctx, contract4assetus.UnassignContactRequest{
+		SpaceID: string(spaceID), AssetID: created.ID,
+	}); err == nil || !strings.Contains(err.Error(), "contactID") {
+		t.Fatalf("missing unassignment error = %v", err)
+	}
+	if _, err = service.PreviewUnassignContact(ctx, contract4assetus.UnassignContactRequest{
+		SpaceID: string(spaceID), AssetID: created.ID, ContactID: "alice", Role: "user",
+	}); err == nil || !strings.Contains(err.Error(), "not assigned") {
+		t.Fatalf("unknown unassignment error = %v", err)
+	}
+}
+
+func newAssetusTestContext(t *testing.T) (facade.ContextWithUser, coretypes.SpaceID) {
+	t.Helper()
+	const userID = "user1"
+	spaceID := coretypes.SpaceID("space1")
+	db := sneatcoretesting.NewMemoryDB()
+	space := dbo4spaceus.NewSpaceEntry(spaceID)
+	now := time.Now()
+	space.Data.Type = coretypes.SpaceTypeFamily
+	space.Data.Title = "Test family"
+	space.Data.Status = dbmodels.StatusActive
+	space.Data.CreatedAt = now
+	space.Data.CreatedBy = "seed"
+	space.Data.IncreaseVersion(now, "seed")
+	space.Data.UserIDs = []string{userID}
+	if err := db.RunReadwriteTransaction(context.Background(), func(ctx context.Context, tx dal.ReadwriteTransaction) error {
+		return tx.Insert(ctx, space.Record)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	return facade.NewContextWithUserID(facade.WithSneatDB(context.Background(), db), userID), spaceID
 }
