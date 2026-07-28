@@ -14,6 +14,7 @@ import (
 	"github.com/sneat-co/assetus/backend/dto4assetus"
 	"github.com/sneat-co/assetus/backend/extras4assetus"
 	"github.com/sneat-co/assetus/backend/facade4assetus"
+	"github.com/sneat-co/ext-contactus/backend/contract4contactus"
 	"github.com/sneat-co/sneat-core-modules/core/extra"
 	"github.com/sneat-co/sneat-core-modules/spaceus/dto4spaceus"
 	"github.com/sneat-co/sneat-go-core/coretypes"
@@ -24,11 +25,17 @@ import (
 
 // Service implements the Assetus conversational client contract using the
 // existing membership-gated application facades.
-type Service struct{}
+type Service struct {
+	contacts contract4contactus.ConvoService
+}
 
 // New returns the default Assetus conversational service implementation.
-func New() contract4assetus.ConvoService {
-	return Service{}
+func New(contactServices ...contract4contactus.ConvoService) contract4assetus.ConvoService {
+	var contacts contract4contactus.ConvoService
+	if len(contactServices) > 0 {
+		contacts = contactServices[0]
+	}
+	return Service{contacts: contacts}
 }
 
 func contextWithUser(ctx context.Context) (facade.ContextWithUser, error) {
@@ -86,11 +93,7 @@ func (Service) CreateAsset(ctx context.Context, request contract4assetus.CreateA
 	if err != nil {
 		return contract4assetus.Asset{}, err
 	}
-	return contract4assetus.Asset{
-		ID:       response.ID,
-		Name:     response.Asset.Name,
-		Category: string(response.Asset.Category),
-	}, nil
+	return toContractAsset(response.ID, response.Asset)
 }
 
 func newCreateAssetDTO(request contract4assetus.CreateAssetRequest) (dto4assetus.CreateAssetRequest, error) {
@@ -293,14 +296,14 @@ func (Service) ListAssets(ctx context.Context, spaceID string) ([]contract4asset
 	}
 	assets := make([]contract4assetus.Asset, 0, len(response.Assets))
 	for _, item := range response.Assets {
-		if item.Asset == nil {
+		if item.Asset == nil || item.Asset.Status == const4assetus.StatusArchived {
 			continue
 		}
-		assets = append(assets, contract4assetus.Asset{
-			ID:       item.ID,
-			Name:     item.Asset.Name,
-			Category: string(item.Asset.Category),
-		})
+		asset, mapErr := toContractAsset(item.ID, item.Asset)
+		if mapErr != nil {
+			return nil, fmt.Errorf("map asset %q: %w", item.ID, mapErr)
+		}
+		assets = append(assets, asset)
 	}
 	return assets, nil
 }
