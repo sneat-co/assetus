@@ -97,6 +97,52 @@ func TestServiceValidatesRichMetadataWithoutPersistence(t *testing.T) {
 	}
 }
 
+func TestServiceValidationCoversCategorySpecificMetadataBranches(t *testing.T) {
+	service := New()
+
+	for _, category := range []string{"document", "vehicles", "electronics", "appliances", "sports_equipment", "other"} {
+		request := contract4assetus.CreateAssetRequest{
+			SpaceID: "space1", Name: "Top-level metadata only", Category: category,
+			Metadata: contract4assetus.AssetMetadata{Description: "Description", Notes: "Notes"},
+		}
+		if err := service.ValidateCreateAsset(request); err != nil {
+			t.Errorf("ValidateCreateAsset(%q) top-level metadata: %v", category, err)
+		}
+		dto, err := newCreateAssetDTO(request)
+		if err != nil {
+			t.Fatalf("newCreateAssetDTO(%q): %v", category, err)
+		}
+		if dto.ExtraType != "" {
+			t.Errorf("newCreateAssetDTO(%q) extraType = %q, want empty", category, dto.ExtraType)
+		}
+	}
+
+	incompatible := []contract4assetus.CreateAssetRequest{
+		{SpaceID: "space1", Name: "Document", Category: "document", Metadata: contract4assetus.AssetMetadata{Make: "Unexpected"}},
+		{SpaceID: "space1", Name: "Vehicle", Category: "vehicles", Metadata: contract4assetus.AssetMetadata{IssuedBy: "Unexpected"}},
+		{SpaceID: "space1", Name: "Electronics", Category: "electronics", Metadata: contract4assetus.AssetMetadata{Identifier: "Unexpected"}},
+		{SpaceID: "space1", Name: "Appliance", Category: "appliances", Metadata: contract4assetus.AssetMetadata{VIN: "Unexpected"}},
+		{SpaceID: "space1", Name: "Sports gear", Category: "sports_equipment", Metadata: contract4assetus.AssetMetadata{WarrantyExpiresOn: "2028-01-01"}},
+	}
+	for _, request := range incompatible {
+		if err := service.ValidateCreateAsset(request); err == nil || !strings.Contains(err.Error(), "not supported") {
+			t.Errorf("ValidateCreateAsset(%q) error = %v, want unsupported metadata", request.Category, err)
+		}
+	}
+
+	for _, request := range []contract4assetus.CreateAssetRequest{
+		{},
+		{
+			SpaceID: "space1", Name: "Ancient artifact", Category: "other",
+			Metadata: contract4assetus.AssetMetadata{YearOfBuild: -1},
+		},
+	} {
+		if err := service.ValidateCreateAsset(request); err == nil {
+			t.Errorf("ValidateCreateAsset(%#v) unexpectedly succeeded", request)
+		}
+	}
+}
+
 func TestNewCreateAssetDTOMapsTypedExtras(t *testing.T) {
 	tests := []struct {
 		name     string
