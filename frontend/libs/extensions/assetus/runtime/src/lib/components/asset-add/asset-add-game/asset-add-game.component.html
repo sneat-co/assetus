@@ -1,0 +1,53 @@
+@if (gameKind) {
+  <h1 class="ion-padding">New {{ gameKindTitle }}</h1>
+} @else {
+  <h1 class="ion-padding">New game</h1>
+}
+
+@if (!gameKind) {
+  <ion-card>
+    <sneat-select-from-list
+      [(ngModel)]="gameKind"
+      [isFilterable]="false"
+      title="Kind"
+      [items]="gameKinds"
+    />
+  </ion-card>
+}
+
+@if (gameKind) {
+  <ion-card>
+    <ion-item>
+      <ion-input
+        label="Name"
+        labelPlacement="stacked"
+        [(ngModel)]="assetName"
+        [placeholder]="defaultName()"
+      />
+    </ion-item>
+    <ion-item>
+      <ion-input
+        label="Publisher / manufacturer"
+        labelPlacement="stacked"
+        [(ngModel)]="publisher"
+      />
+    </ion-item>
+  </ion-card>
+
+  <ion-button
+    color="primary"
+    size="large"
+    class="ion-margin"
+    expand="full"
+    [disabled]="!canSubmit || isSubmitting"
+    (click)="submitGameForm()"
+  >
+    @if (isSubmitting) {
+      Adding game...
+    } @else {
+      Add game
+    }
+  </ion-button>
+}
+
+<div style="height: 300px"></div>
