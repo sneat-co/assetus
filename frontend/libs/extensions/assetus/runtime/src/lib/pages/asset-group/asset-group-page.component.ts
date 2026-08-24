@@ -9,7 +9,7 @@ import {
   IonLabel,
   IonTitle,
   IonToolbar,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { Period } from '@sneat/dto';
 import { IAssetContext } from '@sneat/extension-assetus-contract';
 import { IAssetDtoGroup } from '@sneat/extension-assetus-contract';

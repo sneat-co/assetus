@@ -25,9 +25,11 @@ describe('AssetGroupPageComponent', () => {
 
   it('periodChanged updates the active period', () => {
     const fixture = TestBed.createComponent(AssetGroupPageComponent);
-    (fixture.componentInstance as unknown as {
-      periodChanged(p: string): void;
-    }).periodChanged('year');
+    (
+      fixture.componentInstance as unknown as {
+        periodChanged(p: string): void;
+      }
+    ).periodChanged('year');
     expect(
       (fixture.componentInstance as unknown as { period: string }).period,
     ).toBe('year');

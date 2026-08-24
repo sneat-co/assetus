@@ -1,14 +1,20 @@
+import { TestBed } from '@angular/core/testing';
 import { Period } from '@sneat/dto';
 import { PeriodSegmentComponent } from './period-segment.component';
 
 // Smoke + logic spec for the ported PeriodSegmentComponent. The component has no
-// injected dependencies, so it can be exercised without a TestBed (matching the
-// pure-spec style already used in this lib).
+// injected dependencies, but model() still requires Angular's injection
+// context during construction.
 describe('PeriodSegmentComponent', () => {
+  let fixture: ReturnType<
+    typeof TestBed.createComponent<PeriodSegmentComponent>
+  >;
   let component: PeriodSegmentComponent;
 
   beforeEach(() => {
-    component = new PeriodSegmentComponent();
+    TestBed.configureTestingModule({ imports: [PeriodSegmentComponent] });
+    fixture = TestBed.createComponent(PeriodSegmentComponent);
+    component = fixture.componentInstance;
   });
 
   it('should create', () => {
@@ -22,7 +28,7 @@ describe('PeriodSegmentComponent', () => {
 
     component.segmentChanged({ detail: { value: newPeriod } } as CustomEvent);
 
-    expect(component.period).toBe(newPeriod);
+    expect(component.period()).toBe(newPeriod);
     expect(changedSpy).toHaveBeenCalledWith(newPeriod);
   });
 });

@@ -7,7 +7,7 @@
 @if (dwellingType) {
   <assetus-edit-dwelling-card
     [space]="space"
-    [(dwellingAsset)]="dwellingAsset"
+    [dwellingAsset]="dwellingAsset()"
     (dwellingAssetChange)="onAssetChanged($event)"
   />
 } @else {
@@ -22,9 +22,9 @@
   </ion-card>
 }
 
-@if (dwellingAsset?.dbo?.type || dwellingAsset?.dbo?.countryID) {
+@if (dwellingAsset()?.dbo?.type || dwellingAsset()?.dbo?.countryID) {
   <ion-button
-    [color]="dwellingAsset?.dbo?.type ? 'primary' : 'light'"
+    [color]="dwellingAsset()?.dbo?.type ? 'primary' : 'light'"
     size="large"
     class="ion-margin"
     expand="full"

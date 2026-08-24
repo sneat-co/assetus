@@ -1,7 +1,7 @@
 import { Route } from '@angular/router';
 import { assetusSpaceRoutes } from '@sneat/extension-assetus';
 import { calendariusRoutes } from '@sneat/extension-calendarius-internal';
-import { contactusRoutes } from '@sneat/extension-contactus-internal';
+import { contactusRoutes } from '@sneat/extension-contactus';
 
 const yachtiusRoutes: Route[] = [
   {

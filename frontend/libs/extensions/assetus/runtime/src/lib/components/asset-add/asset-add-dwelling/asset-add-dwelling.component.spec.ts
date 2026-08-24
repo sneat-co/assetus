@@ -42,22 +42,24 @@ describe('AssetAddDwellingComponent', () => {
   });
 
   it('creates and renders with a populated dwelling asset', () => {
-    component.dwellingAsset = dwellingAssetInput({
-      rent_price: { value: 0, currency: 'USD' },
-    });
+    fixture.componentRef.setInput(
+      'dwellingAsset',
+      dwellingAssetInput({
+        rent_price: { value: 0, currency: 'USD' },
+      }),
+    );
     fixture.detectChanges();
     expect(component).toBeTruthy();
   });
 
   it('maps the dwelling type onto the current dwelling asset', () => {
-    component.dwellingAsset = dwellingAssetInput();
+    fixture.componentRef.setInput('dwellingAsset', dwellingAssetInput());
     (component as unknown as { dwellingType: string }).dwellingType = 'house';
     (
       component as unknown as { onDwellingTypeChanged(): void }
     ).onDwellingTypeChanged();
     expect(
-      (component as unknown as { dwellingAsset: { dbo: { type: string } } })
-        .dwellingAsset.dbo.type,
+      component.dwellingAsset()?.dbo?.type,
     ).toBe('house');
   });
 
@@ -69,8 +71,8 @@ describe('AssetAddDwellingComponent', () => {
     (
       component as unknown as { onDwellingTypeChanged(): void }
     ).onDwellingTypeChanged();
-    expect(component.dwellingAsset?.dbo?.type).toBe('house');
-    expect(component.dwellingAsset?.dbo?.category).toBe('dwelling');
+    expect(component.dwellingAsset()?.dbo?.type).toBe('house');
+    expect(component.dwellingAsset()?.dbo?.category).toBe('dwelling');
   });
 
   it('onAssetChanged replaces the current dwelling asset', () => {
@@ -78,24 +80,24 @@ describe('AssetAddDwellingComponent', () => {
     (
       component as unknown as { onAssetChanged(a: unknown): void }
     ).onAssetChanged(replacement);
-    expect(component.dwellingAsset).toBe(replacement);
+    expect(component.dwellingAsset()).toBe(replacement);
   });
 
   it('ngOnChanges seeds a draft dwelling when space arrives', () => {
     seedSpace();
     component.ngOnChanges({ space: {} as never });
-    expect(component.dwellingAsset?.dbo?.category).toBe('dwelling');
-    expect(component.dwellingAsset?.space?.id).toBe('s1');
+    expect(component.dwellingAsset()?.dbo?.category).toBe('dwelling');
+    expect(component.dwellingAsset()?.space?.id).toBe('s1');
   });
 
   it('ngOnChanges ignores change sets without a space key', () => {
     component.ngOnChanges({ dwellingAsset: {} as never });
-    expect(component.dwellingAsset).toBeUndefined();
+    expect(component.dwellingAsset()).toBeUndefined();
   });
 
   it('submitDwellingForm throws when there is no dwelling asset', () => {
     seedSpace();
-    component.dwellingAsset = undefined;
+    fixture.componentRef.setInput('dwellingAsset', undefined);
     expect(() =>
       (
         component as unknown as { submitDwellingForm(): void }
@@ -105,10 +107,13 @@ describe('AssetAddDwellingComponent', () => {
 
   it('submitDwellingForm coerces numeric extras and creates the asset', () => {
     seedSpace();
-    component.dwellingAsset = dwellingAssetInput({
-      numberOfBedrooms: '3',
-      areaSqM: '85',
-    });
+    fixture.componentRef.setInput(
+      'dwellingAsset',
+      dwellingAssetInput({
+        numberOfBedrooms: '3',
+        areaSqM: '85',
+      }),
+    );
     (
       component as unknown as { submitDwellingForm(): void }
     ).submitDwellingForm();
@@ -127,7 +132,7 @@ describe('AssetAddDwellingComponent', () => {
 
   it('submitDwellingForm creates the asset without numeric extras', () => {
     seedSpace();
-    component.dwellingAsset = dwellingAssetInput({});
+    fixture.componentRef.setInput('dwellingAsset', dwellingAssetInput({}));
     (
       component as unknown as { submitDwellingForm(): void }
     ).submitDwellingForm();

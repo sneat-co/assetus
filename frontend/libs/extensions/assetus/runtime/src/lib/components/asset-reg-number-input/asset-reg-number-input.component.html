@@ -2,11 +2,11 @@
   <ion-input
     label="Registration #"
     [formControl]="regNumberControl"
-    [placeholder]="placeholder"
+    [placeholder]="placeholder()"
     (keyup.enter)="submit()"
   />
   <ion-buttons slot="end">
-    @if (!isSkipped && !assetID) {
+    @if (!isSkipped() && !assetID()) {
       <ion-button color="medium" (click)="skipOrNext()">
         @if (regNumberControl.value) {
           Next
@@ -16,7 +16,7 @@
       </ion-button>
     }
 
-    @if (!isValidated && (!assetID || regNumberControl.dirty)) {
+    @if (!isValidated && (!assetID() || regNumberControl.dirty)) {
       <ion-button
         fill="solid"
         color="primary"
@@ -28,10 +28,10 @@
       </ion-button>
     }
 
-    @if (assetID && regNumberControl.dirty) {
+    @if (assetID() && regNumberControl.dirty) {
       <ion-button
         (click)="
-          regNumberControl.setValue(regNumber || '');
+          regNumberControl.setValue(regNumber() || '');
           regNumberControl.markAsPristine()
         "
       >

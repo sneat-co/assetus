@@ -1,10 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  Input,
   OnChanges,
   inject,
   signal,
+  input
 } from '@angular/core';
 import {
   IonIcon,
@@ -14,7 +14,7 @@ import {
   IonListHeader,
   IonNote,
   IonText,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { ErrorLogger, IErrorLogger } from '@sneat/core';
 import {
   ASSET_SERVICE,
@@ -42,17 +42,19 @@ export class AssetHistoryTimelineComponent implements OnChanges {
   private readonly assetService: IAssetService = inject(ASSET_SERVICE);
   private readonly errorLogger = inject<IErrorLogger>(ErrorLogger);
 
-  @Input() spaceID?: string;
-  @Input() assetID?: string;
+  readonly spaceID = input<string>();
+  readonly assetID = input<string>();
 
   protected readonly $events = signal<IHistoryEvent[]>([]);
 
   ngOnChanges(): void {
-    if (!this.spaceID || !this.assetID) {
+    const spaceID = this.spaceID();
+    const assetID = this.assetID();
+    if (!spaceID || !assetID) {
       this.$events.set([]);
       return;
     }
-    this.assetService.getHistory(this.spaceID, this.assetID).subscribe({
+    this.assetService.getHistory(spaceID, assetID).subscribe({
       next: (res) => this.$events.set(res.events ?? []),
       error: this.errorLogger.logErrorHandler('Failed to load asset history'),
     });

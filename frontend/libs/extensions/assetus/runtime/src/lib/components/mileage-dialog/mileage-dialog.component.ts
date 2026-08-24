@@ -1,4 +1,4 @@
-import { Component, Input, inject } from '@angular/core';
+import { Component, inject, input } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {
   ModalController,
@@ -12,7 +12,7 @@ import {
   IonSelectOption,
   IonTitle,
   IonToolbar,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { IIdAndBrief } from '@sneat/core';
 import { ErrorLogger, IErrorLogger } from '@sneat/core';
 import {
@@ -53,8 +53,14 @@ export class MileAgeDialogComponent {
   private readonly assetService: IAssetService = inject(ASSET_SERVICE);
   private readonly modalCtrl = inject(ModalController);
 
-  @Input() space?: IIdAndBrief<ISpaceBrief>;
-  @Input() asset?: IIdAndBrief<IAssetDbo>;
+  readonly space = input<IIdAndBrief<ISpaceBrief>>();
+  // TODO: Skipped for migration because:
+  //  This input is used in a control flow expression (e.g. `@if` or `*ngIf`)
+  //  and migrating would break narrowing currently.
+  // TODO: Skipped for migration because:
+  //  This input is used in a control flow expression (e.g. `@if` or `*ngIf`)
+  //  and migrating would break narrowing currently.
+  readonly asset = input<IIdAndBrief<IAssetDbo>>();
 
   protected currencyList: CurrencyCode[] = CurrencyList;
   protected fuelVolumeUnitTypes = FuelVolumeUnitTypes;
@@ -83,10 +89,12 @@ export class MileAgeDialogComponent {
   });
 
   submit(): void {
-    if (!this.asset?.id) {
+    const asset = this.asset();
+    if (!asset?.id) {
       throw new Error('assetId is not set');
     }
-    if (!this.space?.id) {
+    const space = this.space();
+    if (!space?.id) {
       throw new Error('spaceId is not set');
     }
 
@@ -116,8 +124,8 @@ export class MileAgeDialogComponent {
     }
 
     const request: ICreateVehicleRecordRequest = {
-      spaceID: this.space.id,
-      assetID: this.asset.id,
+      spaceID: space.id,
+      assetID: asset.id,
       fuelVolume: this.fuelVolume.value || undefined,
       fuelVolumeUnit: this.fuelVolumeUnit.value || undefined,
       fuelCost: this.fuelCost.value || undefined,

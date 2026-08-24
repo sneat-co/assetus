@@ -1,9 +1,9 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, EventEmitter, Output, model } from '@angular/core';
 import {
   IonLabel,
   IonSegment,
   IonSegmentButton,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { Period } from '@sneat/dto';
 
 // Ported from legacy ext-assetus-components (legacy assetus components lib).
@@ -13,13 +13,16 @@ import { Period } from '@sneat/dto';
   imports: [IonSegment, IonSegmentButton, IonLabel],
 })
 export class PeriodSegmentComponent {
-  @Input()
-  public period?: Period;
+  // TODO: Skipped for migration because:
+  //  Your application code writes to the input. This prevents migration.
+  // TODO: Skipped for migration because:
+  //  Your application code writes to the input. This prevents migration.
+  public readonly period = model<Period>();
 
   @Output() changed = new EventEmitter<Period>();
 
   segmentChanged(ev: CustomEvent): void {
-    this.period = ev.detail.value;
-    this.changed.emit(this.period);
+    this.period.set(ev.detail.value);
+    this.changed.emit(this.period());
   }
 }

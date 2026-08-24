@@ -17,7 +17,7 @@ import {
   IonTitle,
   IonToolbar,
   ModalController,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { SpaceServiceModule } from '@sneat/space-services';
 import {
   SpaceBaseComponent,

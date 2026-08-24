@@ -9,9 +9,9 @@
       />
     </ion-item>
     <sneat-country-selector
-      [countryID]="dwellingAsset?.dbo?.countryID"
-      [readonly]="!!dwellingAsset?.dbo?.countryID"
-      [defaultCountryID]="space?.dbo?.countryID"
+      [countryID]="dwellingAsset()?.dbo?.countryID"
+      [readonly]="!!dwellingAsset()?.dbo?.countryID"
+      [defaultCountryID]="space()?.dbo?.countryID"
       label="Country"
       (countryIDChange)="onCountryChanged($event)"
     />
@@ -27,13 +27,13 @@
 </ion-card>
 
 <assetus-asset-possession-card
-  [asset]="dwellingAsset"
+  [asset]="dwellingAsset()"
   (assetChange)="onAssetChanged($event)"
 />
 
 <ion-card>
   <ion-list>
-    @if (dwellingAsset?.dbo?.possession === "renting") {
+    @if (dwellingAsset()?.dbo?.possession === "renting") {
       <ion-item>
         <ion-input
           label="Rent price"

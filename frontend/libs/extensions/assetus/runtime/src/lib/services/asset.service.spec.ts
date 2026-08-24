@@ -40,7 +40,15 @@ const fs = vi.hoisted(() => {
       return this.date;
     }
   }
-  return { collection, query, orderBy, collectionData, state, Firestore, Timestamp };
+  return {
+    collection,
+    query,
+    orderBy,
+    collectionData,
+    state,
+    Firestore,
+    Timestamp,
+  };
 });
 
 vi.mock('@angular/fire/firestore', () => ({

@@ -20,24 +20,28 @@ describe('VehicleCardComponent', () => {
   });
 
   it('creates and renders', () => {
-    component.space = { id: 's1' } as never;
-    component.vehicleAsset = {
+    fixture.componentRef.setInput('space', { id: 's1' } as never);
+    fixture.componentRef.setInput('vehicleAsset', {
       id: 'a1',
       space: { id: 's1' },
-      dbo: { category: 'vehicle', countryID: 'IE', extra: { make: '', model: '' } },
-    } as never;
+      dbo: {
+        category: 'vehicle',
+        countryID: 'IE',
+        extra: { make: '', model: '' },
+      },
+    } as never);
     fixture.detectChanges();
     expect(component).toBeTruthy();
   });
 
   it('emits an updated vehicle context when the make changes', () => {
-    component.vehicleAsset = {
+    fixture.componentRef.setInput('vehicleAsset', {
       id: 'a1',
       space: { id: 's1' },
       dbo: { category: 'vehicle', extra: { make: '', model: '' } },
-    } as never;
+    } as never);
     let emitted: { dbo: { extra: { make: string } } } | undefined;
-    component.vehicleAssetChange.subscribe((v) => (emitted = v as never));
+    component.vehicleAsset.subscribe((v) => (emitted = v as never));
 
     component.makeChanged('Audi');
 
@@ -45,11 +49,11 @@ describe('VehicleCardComponent', () => {
   });
 
   const setVehicle = (): void => {
-    component.vehicleAsset = {
+    fixture.componentRef.setInput('vehicleAsset', {
       id: 'a1',
       space: { id: 's1' },
       dbo: { category: 'vehicle', extra: { make: '', model: '' } },
-    } as never;
+    } as never);
   };
 
   const onRegNumberChanged = (v: string): void =>
@@ -61,24 +65,25 @@ describe('VehicleCardComponent', () => {
       component as unknown as { onRegNumberSkipped(): void }
     ).onRegNumberSkipped();
   const onAssetChanged = (a: unknown): void =>
-    (component as unknown as { onAssetChanged(a: unknown): void }).onAssetChanged(
-      a,
-    );
+    (
+      component as unknown as { onAssetChanged(a: unknown): void }
+    ).onAssetChanged(a);
   const modelChanged = (m: string): void =>
     (component as unknown as { modelChanged(m: string): void }).modelChanged(m);
 
   it('sets the regNumber form control from the dbo extra on changes', () => {
-    component.vehicleAsset = {
+    fixture.componentRef.setInput('vehicleAsset', {
       id: 'a1',
       space: { id: 's1' },
       dbo: {
         category: 'vehicles',
         extra: { make: '', model: '', regNumber: 'AA-11' },
       },
-    } as never;
+    } as never);
     component.ngOnChanges({ vehicleAsset: {} as never });
     expect(
-      (component as unknown as { regNumber: { value: string } }).regNumber.value,
+      (component as unknown as { regNumber: { value: string } }).regNumber
+        .value,
     ).toBe('AA-11');
   });
 
@@ -87,12 +92,12 @@ describe('VehicleCardComponent', () => {
       .regNumber;
     ctrl.setValue('USER-TYPED');
     ctrl.markAsDirty();
-    component.vehicleAsset = {
+    fixture.componentRef.setInput('vehicleAsset', {
       id: 'a1',
       space: { id: 's1' },
       brief: { extra: { regNumber: 'AA-11' } },
       dbo: { category: 'vehicle', extra: { make: '', model: '' } },
-    } as never;
+    } as never);
     component.ngOnChanges({ vehicleAsset: {} as never });
     expect(ctrl.value).toBe('USER-TYPED');
   });
@@ -105,7 +110,7 @@ describe('VehicleCardComponent', () => {
   it('emits a new countryID when the country changes', () => {
     setVehicle();
     let emitted: { dbo: { countryID: string } } | undefined;
-    component.vehicleAssetChange.subscribe((v) => (emitted = v as never));
+    component.vehicleAsset.subscribe((v) => (emitted = v as never));
 
     component.countryChanged('FR');
 
@@ -113,9 +118,9 @@ describe('VehicleCardComponent', () => {
   });
 
   it('does not emit on country change without a dbo', () => {
-    component.vehicleAsset = undefined;
+    fixture.componentRef.setInput('vehicleAsset', undefined);
     const spy = vi.fn();
-    component.vehicleAssetChange.subscribe(spy);
+    component.vehicleAsset.subscribe(spy);
     component.countryChanged('FR');
     expect(spy).not.toHaveBeenCalled();
   });
@@ -123,7 +128,7 @@ describe('VehicleCardComponent', () => {
   it('emits the new model on model change', () => {
     setVehicle();
     let emitted: { dbo: { extra: { model: string } } } | undefined;
-    component.vehicleAssetChange.subscribe((v) => (emitted = v as never));
+    component.vehicleAsset.subscribe((v) => (emitted = v as never));
 
     modelChanged('A4');
 
@@ -133,7 +138,7 @@ describe('VehicleCardComponent', () => {
   it('emits the reg number on reg number change', () => {
     setVehicle();
     let emitted: { dbo: { extra: { regNumber: string } } } | undefined;
-    component.vehicleAssetChange.subscribe((v) => (emitted = v as never));
+    component.vehicleAsset.subscribe((v) => (emitted = v as never));
 
     onRegNumberChanged('XY-99');
 
@@ -153,7 +158,7 @@ describe('VehicleCardComponent', () => {
 
   it('re-emits the asset passed to onAssetChanged', () => {
     let emitted: { id: string } | undefined;
-    component.vehicleAssetChange.subscribe((v) => (emitted = v as never));
+    component.vehicleAsset.subscribe((v) => (emitted = v as never));
 
     onAssetChanged({ id: 'a2', dbo: { category: 'vehicle' } } as never);
 

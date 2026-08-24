@@ -1,27 +1,27 @@
 <ion-toolbar>
   <ion-title
     >Add miles & fuel &#64;
-    @switch (asset?.brief?.extraType) {
+    @switch (asset()?.brief?.extraType) {
       @case ("vehicle") {
-        @if (asset?.brief?.extra?.["make"] && asset?.brief?.extra?.["model"]) {
-          {{ asset?.brief?.extra?.["make"] }}/{{
-            asset?.brief?.extra?.["model"]
+        @if (asset()?.brief?.extra?.["make"] && asset()?.brief?.extra?.["model"]) {
+          {{ asset()?.brief?.extra?.["make"] }}/{{
+            asset()?.brief?.extra?.["model"]
           }}
         }
         @if (
-          asset?.brief?.name &&
-          asset?.brief?.extra?.["make"] &&
-          asset?.brief?.extra?.["model"]
+          asset()?.brief?.name &&
+          asset()?.brief?.extra?.["make"] &&
+          asset()?.brief?.extra?.["model"]
         ) {
           &mdash;
         }
       }
       @case ("dwelling") {
-        {{ asset?.brief?.extra?.["address"] || asset?.brief?.name }}
+        {{ asset()?.brief?.extra?.["address"] || asset()?.brief?.name }}
       }
     }
-    @if (asset?.brief?.name) {
-      {{ asset?.brief?.name }}
+    @if (asset()?.brief?.name) {
+      {{ asset()?.brief?.name }}
     }
   </ion-title>
 </ion-toolbar>

@@ -18,31 +18,37 @@ describe('AssetCardComponent', () => {
   });
 
   it('creates and renders the asset name', () => {
-    component.asset = {
+    fixture.componentRef.setInput('asset', {
       id: 'a1',
       space: { id: 's1' },
       dbo: { category: 'vehicles', name: 'My Car' },
-    } as never;
+    } as never);
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
-    expect(host.querySelector('ion-card-title')?.textContent).toContain('My Car');
+    expect(host.querySelector('ion-card-title')?.textContent).toContain(
+      'My Car',
+    );
   });
 
   it('defaults the segment to income when the live financialDirection is income', () => {
-    component.asset = {
+    fixture.componentRef.setInput('asset', {
       id: 'a1',
       space: { id: 's1' },
       dbo: {
         category: 'vehicles',
         financialDirection: 'income',
       },
-    } as never;
+    } as never);
     component.ngOnChanges({ asset: {} as never });
-    expect((component as unknown as { segment: string }).segment).toBe('income');
+    expect((component as unknown as { segment: string }).segment).toBe(
+      'income',
+    );
   });
 
   it('segmentChanged updates the active segment', () => {
     component.segmentChanged({ detail: { value: 'income' } } as CustomEvent);
-    expect((component as unknown as { segment: string }).segment).toBe('income');
+    expect((component as unknown as { segment: string }).segment).toBe(
+      'income',
+    );
   });
 });

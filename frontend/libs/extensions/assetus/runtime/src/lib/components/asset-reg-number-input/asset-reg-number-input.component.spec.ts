@@ -19,6 +19,10 @@ describe('AssetRegNumberInputComponent', () => {
     });
     fixture = TestBed.createComponent(AssetRegNumberInputComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('space', undefined);
+    fixture.componentRef.setInput('assetID', undefined);
+    fixture.componentRef.setInput('countyID', undefined);
+    fixture.componentRef.setInput('regNumber', undefined);
   });
 
   it('creates and renders', () => {
@@ -27,7 +31,7 @@ describe('AssetRegNumberInputComponent', () => {
   });
 
   it('syncs the form control from the regNumber input on change', () => {
-    component.regNumber = 'ABC123';
+    fixture.componentRef.setInput('regNumber', 'ABC123');
     component.ngOnChanges({ regNumber: {} as never });
     expect(
       (component as unknown as { regNumberControl: { value: string } })
@@ -38,8 +42,8 @@ describe('AssetRegNumberInputComponent', () => {
   it('submit propagates the reg number upward and marks the control pristine', () => {
     const regNumberChange = vi.fn();
     component.regNumberChange.subscribe(regNumberChange);
-    component.space = { id: 's1' } as never;
-    component.assetID = 'a1';
+    fixture.componentRef.setInput('space', { id: 's1' } as never);
+    fixture.componentRef.setInput('assetID', 'a1');
     const control = (
       component as unknown as {
         regNumberControl: {
@@ -61,8 +65,8 @@ describe('AssetRegNumberInputComponent', () => {
   it('submit is a no-op without a space id', () => {
     const regNumberChange = vi.fn();
     component.regNumberChange.subscribe(regNumberChange);
-    component.space = undefined;
-    component.assetID = 'a1';
+    fixture.componentRef.setInput('space', undefined);
+    fixture.componentRef.setInput('assetID', 'a1');
     (component as unknown as { submit(): void }).submit();
     expect(regNumberChange).not.toHaveBeenCalled();
   });
@@ -72,12 +76,12 @@ describe('AssetRegNumberInputComponent', () => {
       regNumberControl: { setValue(v: string): void; markAsDirty(): void };
       readonly showSave: boolean;
     };
-    component.regNumber = 'OLD';
+    fixture.componentRef.setInput('regNumber', 'OLD');
     expect(c.showSave).toBe(false); // pristine
     c.regNumberControl.setValue('NEW');
     c.regNumberControl.markAsDirty();
     expect(c.showSave).toBe(true);
-    component.hideSaveButton = true;
+    fixture.componentRef.setInput('hideSaveButton', true);
     expect(c.showSave).toBe(false);
   });
 
@@ -130,13 +134,15 @@ describe('AssetRegNumberInputComponent', () => {
     (component as unknown as { regNumberInput: unknown }).regNumberInput = {
       setFocus,
     };
-    (component as unknown as { focusToRegNumberInput(): void }).focusToRegNumberInput();
+    (
+      component as unknown as { focusToRegNumberInput(): void }
+    ).focusToRegNumberInput();
     expect(setFocus).toHaveBeenCalled();
   });
 
   it('renders the Validate/Skip controls in the new-asset flow', () => {
-    component.assetID = undefined;
-    component.isSkipped = false;
+    fixture.componentRef.setInput('assetID', undefined);
+    fixture.componentRef.setInput('isSkipped', false);
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
     expect(host.textContent).toContain('Validate');

@@ -1,10 +1,10 @@
 import {
   Component,
-  Input,
   OnChanges,
   OnDestroy,
   SimpleChanges,
   inject,
+  input
 } from '@angular/core';
 import {
   IonBadge,
@@ -15,7 +15,7 @@ import {
   IonLabel,
   IonSpinner,
   ModalController,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { IIdAndBrief } from '@sneat/core';
 import {
   ASSET_SERVICE,
@@ -53,17 +53,14 @@ export class AssetsListComponent implements OnChanges, OnDestroy {
   protected assets?: IIdAndBrief<IAssetDbo>[];
   protected mileAgeAsset?: IIdAndBrief<IAssetDbo>;
 
-  @Input() allAssets?: IIdAndBrief<IAssetDbo>[];
-  @Input({ required: true }) space?: ISpaceContext;
-  @Input() assetType?: AssetCategory;
-  @Input() filter = '';
+  readonly allAssets = input<IIdAndBrief<IAssetDbo>[]>();
+  readonly space = input.required<ISpaceContext | undefined>();
+  readonly assetType = input<AssetCategory>();
+  readonly filter = input('');
 
-  @Input() sorter: (
-    a: IIdAndBrief<IAssetDbo>,
-    b: IIdAndBrief<IAssetDbo>,
-  ) => number = () => {
+  readonly sorter = input<(a: IIdAndBrief<IAssetDbo>, b: IIdAndBrief<IAssetDbo>) => number>(() => {
     return 0;
-  };
+});
 
   protected deletingIDs: string[] = [];
   private assetsSub?: Subscription;
@@ -83,15 +80,16 @@ export class AssetsListComponent implements OnChanges, OnDestroy {
   private watchAssetsIfNeeded(): void {
     this.assetsSub?.unsubscribe();
     this.assetsSub = undefined;
-    if (this.allAssets !== undefined) {
+    if (this.allAssets() !== undefined) {
       return;
     }
-    if (!this.space?.id) {
+    const space = this.space();
+    if (!space?.id) {
       this.watchedAssets = undefined;
       this.assets = undefined;
       return;
     }
-    this.assetsSub = this.assetService.watchAssets(this.space.id).subscribe({
+    this.assetsSub = this.assetService.watchAssets(space.id).subscribe({
       next: (assets) => {
         this.watchedAssets = assets.map(({ id, dbo }) => ({ id, brief: dbo }));
         this.applyFilter();
@@ -104,8 +102,10 @@ export class AssetsListComponent implements OnChanges, OnDestroy {
   }
 
   private applyFilter(): void {
-    const allAssets = this.allAssets ?? this.watchedAssets;
-    const { assetType, filter } = this;
+    const allAssets = this.allAssets() ?? this.watchedAssets;
+    const { assetType: assetTypeInput, filter: filterInput } = this;
+    const assetType = assetTypeInput();
+    const filter = filterInput();
     if (!allAssets) {
       this.assets = undefined;
       return;
@@ -125,7 +125,7 @@ export class AssetsListComponent implements OnChanges, OnDestroy {
       );
     }
     this.assets = this.assets
-      ? [...this.assets].sort(this.sorter)
+      ? [...this.assets].sort(this.sorter())
       : this.assets;
   }
 
@@ -162,14 +162,15 @@ export class AssetsListComponent implements OnChanges, OnDestroy {
     if (!asset) {
       return;
     }
-    if (!this.space) {
+    const space = this.space();
+    if (!space) {
       this.errorLogger.logError(
         'can not navigate to asset page without team context',
       );
       return;
     }
     this.spaceNavService
-      .navigateForwardToSpacePage(this.space, `asset/${asset.id}`, {
+      .navigateForwardToSpacePage(space, `asset/${asset.id}`, {
         state: { asset },
       })
       .catch(
@@ -199,7 +200,7 @@ export class AssetsListComponent implements OnChanges, OnDestroy {
         return;
       }
       this.assetService
-        .removeAsset({ spaceID: this.space?.id || '', assetID: asset.id })
+        .removeAsset({ spaceID: this.space()?.id || '', assetID: asset.id })
         .subscribe({
           next: () => {
             this.assets = this.assets?.filter((a) => a.id !== id);

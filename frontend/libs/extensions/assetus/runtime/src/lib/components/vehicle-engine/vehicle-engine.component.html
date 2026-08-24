@@ -1,4 +1,4 @@
-@if (!vehicleAsset?.dbo?.extra?.engineType) {
+@if (!vehicleAsset()?.dbo?.extra?.engineType) {
   <sneat-select-from-list
     label="Engine type"
     [items]="engineTypes"
@@ -7,7 +7,7 @@
   />
 }
 
-@if (vehicleAsset?.dbo?.extra?.engineFuel) {
+@if (vehicleAsset()?.dbo?.extra?.engineFuel) {
   <ion-item-group>
     @if (hasCombustion) {
       <ion-item>

@@ -24,27 +24,29 @@ describe('AssetPossessionCardComponent', () => {
   });
 
   it('emits the asset with the new possession on change', () => {
-    component.asset = {
+    fixture.componentRef.setInput('asset', {
       id: 'a1',
       space: { id: 's1' },
       dbo: { category: 'vehicle', possession: 'owning' },
-    } as never;
+    } as never);
     let emitted: { dbo: { possession: string } } | undefined;
-    component.assetChange.subscribe((v) => (emitted = v as never));
+    component.asset.subscribe((v) => (emitted = v as never));
 
-    (component as unknown as { onPossessionChanged(p: string): void })
-      .onPossessionChanged('renting');
+    (
+      component as unknown as { onPossessionChanged(p: string): void }
+    ).onPossessionChanged('renting');
 
     expect(emitted?.dbo.possession).toBe('renting');
   });
 
   it('does not emit when there is no asset dbo', () => {
-    component.asset = undefined;
+    fixture.componentRef.setInput('asset', undefined);
     const spy = vi.fn();
-    component.assetChange.subscribe(spy);
+    component.asset.subscribe(spy);
 
-    (component as unknown as { onPossessionChanged(p: string): void })
-      .onPossessionChanged('renting');
+    (
+      component as unknown as { onPossessionChanged(p: string): void }
+    ).onPossessionChanged('renting');
 
     expect(spy).not.toHaveBeenCalled();
   });

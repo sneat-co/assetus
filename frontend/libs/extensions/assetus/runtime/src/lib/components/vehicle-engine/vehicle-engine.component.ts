@@ -1,5 +1,5 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { IonInput, IonItem, IonItemGroup } from '@ionic/angular/standalone';
+import { Component, model } from '@angular/core';
+import { IonInput, IonItem, IonItemGroup } from '@ionic/angular';
 import { ISelectItem, SelectFromListComponent } from '@sneat/ui';
 import {
   EngineType,
@@ -20,12 +20,14 @@ import { IAssetVehicleContext } from '@sneat/extension-assetus-contract';
   imports: [SelectFromListComponent, IonItemGroup, IonItem, IonInput],
 })
 export class VehicleEngineComponent {
-  @Input() public vehicleAsset?: IAssetVehicleContext;
-  @Output() public readonly vehicleAssetChange =
-    new EventEmitter<IAssetVehicleContext>();
+  // TODO: Skipped for migration because:
+  //  Your application code writes to the input. This prevents migration.
+  // TODO: Skipped for migration because:
+  //  Your application code writes to the input. This prevents migration.
+  public readonly vehicleAsset = model<IAssetVehicleContext>();
 
   protected get hasBattery(): boolean {
-    const et = this.vehicleAsset?.dbo?.extra?.engineType;
+    const et = this.vehicleAsset()?.dbo?.extra?.engineType;
     return (
       et === EngineTypeElectric ||
       et === EngineTypePHEV ||
@@ -34,7 +36,7 @@ export class VehicleEngineComponent {
   }
 
   protected get hasCombustion(): boolean {
-    const et = this.vehicleAsset?.dbo?.extra?.engineType;
+    const et = this.vehicleAsset()?.dbo?.extra?.engineType;
     return (
       et === EngineTypeCombustion ||
       et === EngineTypePHEV ||
@@ -59,7 +61,8 @@ export class VehicleEngineComponent {
   protected onEngineTypeChanged(v: string): void {
     let engineType: EngineType = EngineTypes.unknown;
     let engineFuel: FuelType = FuelTypes.unknown;
-    if (this.vehicleAsset?.dbo) {
+    const vehicleAsset = this.vehicleAsset();
+    if (vehicleAsset?.dbo) {
       switch (v) {
         case FuelTypes.diesel:
           engineType = EngineTypes.combustion;
@@ -94,18 +97,17 @@ export class VehicleEngineComponent {
           engineFuel = FuelTypes.other;
           break;
       }
-      this.vehicleAsset = {
-        ...this.vehicleAsset,
+      this.vehicleAsset.set({
+        ...vehicleAsset,
         dbo: {
-          ...this.vehicleAsset.dbo,
+          ...vehicleAsset.dbo,
           extra: {
-            ...(this.vehicleAsset.dbo?.extra || { make: '', model: '' }),
+            ...(vehicleAsset.dbo?.extra || { make: '', model: '' }),
             engineType: engineType,
             engineFuel: engineFuel,
           },
         },
-      };
-      this.vehicleAssetChange.emit(this.vehicleAsset);
+      });
     }
   }
 }

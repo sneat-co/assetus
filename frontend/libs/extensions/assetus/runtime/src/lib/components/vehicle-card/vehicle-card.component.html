@@ -2,16 +2,16 @@
   <ion-list>
     <sneat-country-input
       mode="list"
-      [countryID]="vehicleAsset?.dbo?.countryID || ''"
+      [countryID]="vehicleAsset()?.dbo?.countryID || ''"
       label="Country of registration"
       (countryIDChange)="countryChanged($event)"
     />
-    @if (vehicleAsset?.dbo?.countryID) {
+    @if (vehicleAsset()?.dbo?.countryID) {
       <assetus-asset-reg-number
-        [space]="space"
-        [assetID]="vehicleAsset?.id"
-        [regNumber]="vehicleAsset?.dbo?.extra?.regNumber"
-        [countyID]="vehicleAsset?.dbo?.countryID"
+        [space]="space()"
+        [assetID]="vehicleAsset()?.id"
+        [regNumber]="vehicleAsset()?.dbo?.extra?.regNumber"
+        [countyID]="vehicleAsset()?.dbo?.countryID"
         [hideSaveButton]="true"
         [isSkipped]="regNumberSkipped"
         (isSkippedChange)="onRegNumberSkipped()"
@@ -23,33 +23,33 @@
 
 <ion-card>
   @if (
-    vehicleAsset?.id ||
-    (vehicleAsset?.dbo?.type &&
-      vehicleAsset?.dbo?.countryID &&
-      (regNumberSkipped || !!vehicleAsset?.dbo?.extra?.regNumber))
+    vehicleAsset()?.id ||
+    (vehicleAsset()?.dbo?.type &&
+      vehicleAsset()?.dbo?.countryID &&
+      (regNumberSkipped || !!vehicleAsset()?.dbo?.extra?.regNumber))
   ) {
     <assetus-make-model-card
-      [assetType]="vehicleAsset?.dbo?.type"
-      [make]="vehicleAsset?.dbo?.extra?.make"
-      [model]="vehicleAsset?.dbo?.extra?.model"
+      [assetType]="vehicleAsset()?.dbo?.type"
+      [make]="vehicleAsset()?.dbo?.extra?.make"
+      [model]="vehicleAsset()?.dbo?.extra?.model"
       (makeChange)="makeChanged($event)"
       (modelChange)="modelChanged($event)"
     />
   }
-  @if (vehicleAsset?.dbo?.extra?.model) {
+  @if (vehicleAsset()?.dbo?.extra?.model) {
     <ion-item-divider>
       <ion-label>Engine</ion-label>
     </ion-item-divider>
     <assetus-vehicle-engine
-      [vehicleAsset]="vehicleAsset"
+      [vehicleAsset]="vehicleAsset()"
       (vehicleAssetChange)="onAssetChanged($event)"
     />
   }
 </ion-card>
 
-@if (vehicleAsset?.dbo?.extra?.model) {
+@if (vehicleAsset()?.dbo?.extra?.model) {
   <assetus-asset-possession-card
-    [asset]="vehicleAsset"
+    [asset]="vehicleAsset()"
     (assetChange)="onAssetChanged($event)"
   />
 }

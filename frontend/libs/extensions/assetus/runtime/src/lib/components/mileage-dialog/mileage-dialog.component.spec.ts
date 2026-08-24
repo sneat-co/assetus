@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ModalController } from '@ionic/angular/standalone';
+import { ModalController } from '@ionic/angular';
 import { ASSET_SERVICE } from '@sneat/extension-assetus-contract';
 import { of } from 'rxjs';
 import { componentTestProviders } from '../../../testing/test-providers';
@@ -40,13 +40,13 @@ describe('MileAgeDialogComponent', () => {
   });
 
   it('submit throws when the space id is missing', () => {
-    component.asset = { id: 'a1', brief: {} } as never;
+    fixture.componentRef.setInput('asset', { id: 'a1', brief: {} } as never);
     expect(() => component.submit()).toThrowError(/spaceId is not set/);
   });
 
   it('submit posts a vehicle record and dismisses the modal', () => {
-    component.asset = { id: 'a1', brief: {} } as never;
-    component.space = { id: 's1', brief: {} } as never;
+    fixture.componentRef.setInput('asset', { id: 'a1', brief: {} } as never);
+    fixture.componentRef.setInput('space', { id: 's1', brief: {} } as never);
     component.submit();
     expect(addVehicleRecord).toHaveBeenCalledWith(
       expect.objectContaining({ spaceID: 's1', assetID: 'a1' }),

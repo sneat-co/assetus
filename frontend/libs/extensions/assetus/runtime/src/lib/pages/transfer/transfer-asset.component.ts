@@ -1,4 +1,4 @@
-import { Component, Input, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, inject, signal, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   IonButton,
@@ -13,7 +13,7 @@ import {
   IonTitle,
   IonToolbar,
   ModalController,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { ErrorLogger, IErrorLogger, IIdAndBrief } from '@sneat/core';
 import { IUserSpaceBrief } from '@sneat/auth-models';
 import { SneatUserService } from '@sneat/auth-core';
@@ -50,8 +50,8 @@ export class TransferAssetComponent implements OnInit {
   private readonly userService = inject(SneatUserService);
   private readonly errorLogger = inject<IErrorLogger>(ErrorLogger);
 
-  @Input({ required: true }) spaceID!: string;
-  @Input({ required: true }) assetID!: string;
+  readonly spaceID = input.required<string>();
+  readonly assetID = input.required<string>();
 
   protected readonly $spaces = signal<readonly IIdAndBrief<IUserSpaceBrief>[]>(
     [],
@@ -66,7 +66,7 @@ export class TransferAssetComponent implements OnInit {
           ? zipMapBriefsWithIDs(state.record.spaces) || []
           : [];
         // A transfer must change owner, so exclude the current owning space.
-        this.$spaces.set(spaces.filter((s) => s.id !== this.spaceID));
+        this.$spaces.set(spaces.filter((s) => s.id !== this.spaceID()));
       },
       error: this.errorLogger.logErrorHandler('Failed to load spaces'),
     });
@@ -79,8 +79,8 @@ export class TransferAssetComponent implements OnInit {
     this.transferring = true;
     this.assetService
       .transferAsset({
-        spaceID: this.spaceID,
-        assetID: this.assetID,
+        spaceID: this.spaceID(),
+        assetID: this.assetID(),
         toSpaceID: this.toSpaceID,
       })
       .subscribe({

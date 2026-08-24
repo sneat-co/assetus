@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 // A service spec imports @sneat/api, which transitively pulls @ionic/angular.
@@ -14,6 +15,7 @@ export default defineConfig({
     ],
   },
   test: {
+    setupFiles: [fileURLToPath(new URL('./vitest.setup.ts', import.meta.url))],
     // asset.service.spec mocks @angular/fire/firestore (getHistory reads
     // Firestore directly). Isolated forks give every test file its own module
     // registry so that mock can never leak into sibling specs that use the real

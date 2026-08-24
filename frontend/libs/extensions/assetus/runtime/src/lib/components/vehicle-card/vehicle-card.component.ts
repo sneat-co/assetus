@@ -1,11 +1,11 @@
 import {
   Component,
-  EventEmitter,
   Input,
   OnChanges,
-  Output,
   SimpleChanges,
   ViewChild,
+  input,
+  model,
 } from '@angular/core';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import {
@@ -13,7 +13,7 @@ import {
   IonItemDivider,
   IonLabel,
   IonList,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { carMakes } from '@sneat/extension-assetus-contract';
 import { IAssetContext, IAssetVehicleContext } from '@sneat/extension-assetus-contract';
 import { IAssetVehicleExtra } from '@sneat/extension-assetus-contract';
@@ -43,10 +43,13 @@ import { VehicleEngineComponent } from '../vehicle-engine/vehicle-engine.compone
   ],
 })
 export class VehicleCardComponent implements OnChanges {
-  @Input({ required: true }) space?: ISpaceContext;
+  readonly space = input.required<ISpaceContext | undefined>();
 
-  @Input({ required: true }) vehicleAsset?: IAssetVehicleContext;
-  @Output() readonly vehicleAssetChange = new EventEmitter<IAssetContext>();
+  // TODO: Skipped for migration because:
+  //  Your application code writes to the input. This prevents migration.
+  // TODO: Skipped for migration because:
+  //  Your application code writes to the input. This prevents migration.
+  readonly vehicleAsset = model.required<IAssetVehicleContext | undefined>();
 
   protected readonly regNumber = new FormControl<string>('');
 
@@ -59,16 +62,28 @@ export class VehicleCardComponent implements OnChanges {
   yearBuildNumber?: number;
   yearBuildVal?: string;
 
+  // TODO: Skipped for migration because:
+  //  Accessor inputs cannot be migrated as they are too complex.
+  // TODO: Skipped for migration because:
+  //  Accessor inputs cannot be migrated as they are too complex.
   @Input() set make(v: string) {
     this.makeVal = v;
     this.makes = Object.keys(carMakes);
     this.populateModels();
   }
 
+  // TODO: Skipped for migration because:
+  //  Accessor inputs cannot be migrated as they are too complex.
+  // TODO: Skipped for migration because:
+  //  Accessor inputs cannot be migrated as they are too complex.
   @Input() set model(v: string) {
     this.modelVal = v;
   }
 
+  // TODO: Skipped for migration because:
+  //  Accessor inputs cannot be migrated as they are too complex.
+  // TODO: Skipped for migration because:
+  //  Accessor inputs cannot be migrated as they are too complex.
   @Input() set yearBuild(v: number) {
     this.yearBuildNumber = v;
     this.yearBuildVal = v.toString();
@@ -80,7 +95,7 @@ export class VehicleCardComponent implements OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['vehicleAsset']) {
       if (!this.regNumber.dirty) {
-        const extra = this.vehicleAsset?.dbo?.extra as
+        const extra = this.vehicleAsset()?.dbo?.extra as
           | IAssetVehicleExtra
           | undefined;
         this.regNumber.setValue(extra?.regNumber || '');
@@ -89,12 +104,12 @@ export class VehicleCardComponent implements OnChanges {
   }
 
   countryChanged(value: string): void {
-    if (this.vehicleAsset?.dbo) {
-      this.vehicleAsset = {
-        ...this.vehicleAsset,
-        dbo: { ...this.vehicleAsset.dbo, countryID: value },
-      };
-      this.vehicleAssetChange.emit(this.vehicleAsset);
+    const vehicleAsset = this.vehicleAsset();
+    if (vehicleAsset?.dbo) {
+      this.vehicleAsset.set({
+        ...vehicleAsset,
+        dbo: { ...vehicleAsset.dbo, countryID: value },
+      });
       setTimeout(
         () => this.regNumberInputComponent?.focusToRegNumberInput(),
         100,
@@ -110,58 +125,62 @@ export class VehicleCardComponent implements OnChanges {
 
   protected onRegNumberChanged(value: string): void {
     this.regNumber.setValue(value);
-    if (this.vehicleAsset?.dbo) {
+    const vehicleAsset = this.vehicleAsset();
+    if (vehicleAsset?.dbo) {
       const extra = {
-        ...(this.vehicleAsset.dbo.extra as IAssetVehicleExtra),
+        ...(vehicleAsset.dbo.extra as IAssetVehicleExtra),
         regNumber: value,
       };
-      this.vehicleAsset = {
-        ...this.vehicleAsset,
+      this.vehicleAsset.set({
+        ...vehicleAsset,
         dbo: {
-          ...this.vehicleAsset.dbo,
+          ...vehicleAsset.dbo,
           extra,
         },
-      };
-      this.vehicleAssetChange.emit(this.vehicleAsset);
+      });
     }
   }
 
-  makeChanged(make: string): void {
-    this.makeVal = make;
-    if (this.vehicleAsset?.dbo) {
-      this.vehicleAsset = {
-        ...this.vehicleAsset,
+  makeChanged(make?: string): void {
+    const value = make ?? '';
+    this.makeVal = value;
+    const vehicleAsset = this.vehicleAsset();
+    if (vehicleAsset?.dbo) {
+      this.vehicleAsset.set({
+        ...vehicleAsset,
         dbo: {
-          ...this.vehicleAsset.dbo,
+          ...vehicleAsset.dbo,
           extra: {
-            ...(this.vehicleAsset.dbo.extra as IAssetVehicleExtra),
-            make,
+            ...(vehicleAsset.dbo.extra as IAssetVehicleExtra),
+            make: value,
           },
         },
-      };
-      this.vehicleAssetChange.emit(this.vehicleAsset);
+      });
     }
     this.populateModels();
   }
 
-  protected onAssetChanged(asset: IAssetContext): void {
-    this.vehicleAsset = asset as IAssetVehicleContext;
-    this.vehicleAssetChange.emit(this.vehicleAsset);
+  protected onAssetChanged(asset?: IAssetContext): void {
+    if (!asset) {
+      return;
+    }
+    this.vehicleAsset.set(asset as IAssetVehicleContext);
   }
 
-  protected modelChanged(model: string): void {
-    if (this.vehicleAsset?.dbo) {
-      this.vehicleAsset = {
-        ...this.vehicleAsset,
+  protected modelChanged(model?: string): void {
+    const value = model ?? '';
+    const vehicleAsset = this.vehicleAsset();
+    if (vehicleAsset?.dbo) {
+      this.vehicleAsset.set({
+        ...vehicleAsset,
         dbo: {
-          ...this.vehicleAsset.dbo,
+          ...vehicleAsset.dbo,
           extra: {
-            ...(this.vehicleAsset.dbo.extra as IAssetVehicleExtra),
-            model,
+            ...(vehicleAsset.dbo.extra as IAssetVehicleExtra),
+            model: value,
           },
         },
-      };
-      this.vehicleAssetChange.emit(this.vehicleAsset);
+      });
     }
   }
 

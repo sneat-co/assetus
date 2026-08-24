@@ -11,7 +11,7 @@ import {
   IonItem,
   IonTitle,
   IonToolbar,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { IIdAndBrief } from '@sneat/core';
 import { IAssetBrief } from '@sneat/extension-assetus-contract';
 import { AssetsListComponent } from '../../components';

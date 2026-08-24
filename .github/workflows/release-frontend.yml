@@ -1,23 +1,13 @@
-name: Release frontend package
+name: Release Assetus frontend runtime
 
 on:
   workflow_dispatch:
-    inputs:
-      package:
-        description: Assetus frontend package to publish
-        required: true
-        type: choice
-        default: shared
-        options:
-          - contract
-          - internal
-          - shared
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-frontend-${{ inputs.package }}
+  group: release-frontend-runtime
   cancel-in-progress: false
 
 jobs:
@@ -25,6 +15,6 @@ jobs:
     uses: sneat-co/cicd/.github/workflows/npm-publish.yml@main
     with:
       working-directory: frontend
-      build-command: pnpm nx build ext-assetus-${{ inputs.package }}
-      publish-command: pnpm nx release publish --projects=ext-assetus-${{ inputs.package }}
+      build-command: pnpm nx build ext-assetus-runtime
+      publish-command: pnpm nx release publish --projects=ext-assetus-runtime
     secrets: inherit

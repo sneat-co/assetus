@@ -1,6 +1,6 @@
-import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, OnChanges, SimpleChanges, model } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IonButton, IonCard } from '@ionic/angular/standalone';
+import { IonButton, IonCard } from '@ionic/angular';
 import { ClassName, ISelectItem, SelectFromListComponent } from '@sneat/ui';
 import { timestamp } from '@sneat/dto';
 import {
@@ -40,7 +40,11 @@ export class AssetAddDwellingComponent
   extends AddAssetBaseComponent
   implements OnChanges
 {
-  @Input() public dwellingAsset?: IAssetDwellingContext;
+  // TODO: Skipped for migration because:
+  //  Your application code writes to the input. This prevents migration.
+  // TODO: Skipped for migration because:
+  //  Your application code writes to the input. This prevents migration.
+  public readonly dwellingAsset = model<IAssetDwellingContext>();
 
   protected dwellingType?: AssetRealEstateType;
   protected readonly dwellingTypes: ISelectItem[] = [
@@ -50,8 +54,8 @@ export class AssetAddDwellingComponent
   ];
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['space'] && this.space && !this.dwellingAsset) {
-      this.dwellingAsset = this.newDwellingAsset();
+    if (changes['space'] && this.space && !this.dwellingAsset()) {
+      this.dwellingAsset.set(this.newDwellingAsset());
     }
   }
 
@@ -85,29 +89,33 @@ export class AssetAddDwellingComponent
   // bound [space], so ngOnChanges' space-change path never fires) and applies
   // the chosen type.
   protected onDwellingTypeChanged(): void {
-    const base = this.dwellingAsset ?? this.newDwellingAsset();
-    this.dwellingAsset = {
+    const base = this.dwellingAsset() ?? this.newDwellingAsset();
+    this.dwellingAsset.set({
       ...base,
       space: this.space ?? base.space,
       dbo: {
         ...base.dbo,
         type: this.dwellingType,
       } as unknown as IAssetDwellingContext['dbo'],
-    };
+    });
   }
 
-  protected onAssetChanged(asset: IAssetContext): void {
-    this.dwellingAsset = asset as IAssetDwellingContext;
+  protected onAssetChanged(asset?: IAssetContext): void {
+    if (!asset) {
+      return;
+    }
+    this.dwellingAsset.set(asset as IAssetDwellingContext);
   }
 
   protected submitDwellingForm(): void {
     if (!this.space) {
       throw new Error('no team context');
     }
-    if (!this.dwellingAsset) {
+    const dwellingAsset = this.dwellingAsset();
+    if (!dwellingAsset) {
       throw new Error('no dwellingType');
     }
-    const assetDto = this.dwellingAsset?.dbo;
+    const assetDto = dwellingAsset?.dbo;
     if (!assetDto) {
       throw new Error('no asset');
     }

@@ -9,7 +9,7 @@ import {
   IonInput,
   IonItem,
   IonPopover,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { ClassName, ISelectItem, SelectFromListComponent } from '@sneat/ui';
 import {
   AssetApplianceType,

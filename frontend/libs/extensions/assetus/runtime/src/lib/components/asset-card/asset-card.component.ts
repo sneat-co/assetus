@@ -1,4 +1,4 @@
-import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, OnChanges, SimpleChanges, input } from '@angular/core';
 import { RouterModule } from '@angular/router';
 import {
   IonCard,
@@ -7,7 +7,7 @@ import {
   IonCardTitle,
   IonItem,
   IonLabel,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { Period } from '@sneat/dto';
 import { IAssetContext } from '@sneat/extension-assetus-contract';
 
@@ -26,18 +26,25 @@ import { IAssetContext } from '@sneat/extension-assetus-contract';
   ],
 })
 export class AssetCardComponent implements OnChanges {
-  @Input() period?: Period;
-  @Input({ required: true }) asset?: IAssetContext;
+  readonly period = input<Period>();
+  // TODO: Skipped for migration because:
+  //  This input is used in a control flow expression (e.g. `@if` or `*ngIf`)
+  //  and migrating would break narrowing currently.
+  // TODO: Skipped for migration because:
+  //  This input is used in a control flow expression (e.g. `@if` or `*ngIf`)
+  //  and migrating would break narrowing currently.
+  readonly asset = input.required<IAssetContext | undefined>();
 
   protected segment: 'expenses' | 'income' = 'expenses';
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['asset'] && this.asset) {
+    const asset = this.asset();
+    if (changes['asset'] && asset) {
       // Default the segment from the live backend `financialDirection` field
       // (IAssetDbo). The legacy nested {incomes,expenses} totals shape this
       // previously inspected no longer exists on the live assetus backend
       // (totals is now IMoney[]).
-      if (this.asset?.dbo?.financialDirection === 'income') {
+      if (asset?.dbo?.financialDirection === 'income') {
         this.segment = 'income';
       }
     }

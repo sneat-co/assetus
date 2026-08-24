@@ -28,68 +28,70 @@ describe('MakeModelCardComponent', () => {
     (component as unknown as { isKnownMake(): boolean }).isKnownMake();
   const isKnownModel = (): boolean =>
     (component as unknown as { isKnownModel(): boolean }).isKnownModel();
-  const onMakeChanged = (e: Event): void =>
-    (component as unknown as { onMakeChanged(e: Event): void }).onMakeChanged(e);
-  const onModelChanged = (e: Event): void =>
-    (component as unknown as { onModelChanged(e: Event): void }).onModelChanged(
-      e,
-    );
+  const onMakeChanged = (make?: string): void =>
+    (
+      component as unknown as { onMakeChanged(make?: string): void }
+    ).onMakeChanged(make);
+  const onModelChanged = (model?: string): void =>
+    (
+      component as unknown as { onModelChanged(model?: string): void }
+    ).onModelChanged(model);
 
   it('emits the make and clears the model on a known make change', () => {
-    component.make = component.makes[0].id;
-    component.model = 'A4';
-    const makeEmitted: string[] = [];
-    const modelEmitted: string[] = [];
-    component.makeChange.subscribe((m) => makeEmitted.push(m));
-    component.modelChange.subscribe((m) => modelEmitted.push(m));
+    const make = component.makes[0].id;
+    fixture.componentRef.setInput('make', 'previous');
+    fixture.componentRef.setInput('model', 'A4');
+    const makeEmitted: (string | undefined)[] = [];
+    const modelEmitted: (string | undefined)[] = [];
+    component.make.subscribe((m) => makeEmitted.push(m));
+    component.model.subscribe((m) => modelEmitted.push(m));
 
-    onMakeChanged(new Event('change'));
+    onMakeChanged(make);
 
-    expect(makeEmitted).toEqual([component.make]);
-    expect(component.model).toBe('');
+    expect(makeEmitted).toEqual([make]);
+    expect(component.model()).toBe('');
     expect(modelEmitted).toContain('');
     // A known make repopulates the models list from its catalogue entry.
     expect(component.models.length).toBeGreaterThan(0);
   });
 
   it('empties the models list when the make is unknown', () => {
-    component.make = 'NotARealCarMake';
-    const makeEmitted: string[] = [];
-    component.makeChange.subscribe((m) => makeEmitted.push(m));
+    fixture.componentRef.setInput('make', 'previous');
+    const makeEmitted: (string | undefined)[] = [];
+    component.make.subscribe((m) => makeEmitted.push(m));
 
-    onMakeChanged(new Event('change'));
+    onMakeChanged('NotARealCarMake');
 
     expect(component.models).toEqual([]);
     expect(makeEmitted).toEqual(['NotARealCarMake']);
   });
 
   it('onModelChanged emits the current model', () => {
-    component.model = 'A6';
-    const modelEmitted: string[] = [];
-    component.modelChange.subscribe((m) => modelEmitted.push(m));
+    fixture.componentRef.setInput('model', 'previous');
+    const modelEmitted: (string | undefined)[] = [];
+    component.model.subscribe((m) => modelEmitted.push(m));
 
-    onModelChanged(new Event('change'));
+    onModelChanged('A6');
 
     expect(modelEmitted).toEqual(['A6']);
   });
 
   it('isKnownMake reflects whether the make is in the catalogue', () => {
-    component.make = undefined;
+    fixture.componentRef.setInput('make', undefined);
     expect(isKnownMake()).toBe(false);
-    component.make = 'NotARealCarMake';
+    fixture.componentRef.setInput('make', 'NotARealCarMake');
     expect(isKnownMake()).toBe(false);
-    component.make = component.makes[0].id;
+    fixture.componentRef.setInput('make', component.makes[0].id);
     expect(isKnownMake()).toBe(true);
   });
 
   it('isKnownModel matches by id or title case-insensitively', () => {
-    component.model = undefined;
+    fixture.componentRef.setInput('model', undefined);
     expect(isKnownModel()).toBe(false);
     component.models = [{ id: 'A4', title: 'A4' }];
-    component.model = 'a4';
+    fixture.componentRef.setInput('model', 'a4');
     expect(isKnownModel()).toBe(true);
-    component.model = 'Z9';
+    fixture.componentRef.setInput('model', 'Z9');
     expect(isKnownModel()).toBe(false);
   });
-
 });

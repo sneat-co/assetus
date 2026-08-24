@@ -18,11 +18,13 @@ describe('AssetDatesComponent', () => {
   });
 
   it('builds the vehicle date rows from the vehicle extra', () => {
-    component.asset = {
+    fixture.componentRef.setInput('asset', {
       category: 'vehicles',
       extra: { nctExpires: '2026-01-01', taxExpires: '2026-02-02' },
-    } as never;
-    const items = (component as unknown as { items: { name: string; value?: string }[] }).items;
+    } as never);
+    const items = (
+      component as unknown as { items: { name: string; value?: string }[] }
+    ).items;
     expect(items.map((i) => i.name)).toEqual([
       'nctExpires',
       'taxExpires',
@@ -32,7 +34,7 @@ describe('AssetDatesComponent', () => {
   });
 
   it('builds a single lease row for a dwelling', () => {
-    component.asset = { category: 'dwelling' } as never;
+    fixture.componentRef.setInput('asset', { category: 'dwelling' } as never);
     const items = (component as unknown as { items: { name: string }[] }).items;
     expect(items.map((i) => i.name)).toEqual(['leaseExpires']);
   });
@@ -41,22 +43,27 @@ describe('AssetDatesComponent', () => {
     const spy = vi.fn();
     component.changed.subscribe(spy);
     expect(() =>
-      component.onChange('nctExpires', { detail: { value: '2027-01-01' } } as CustomEvent),
+      component.onChange('nctExpires', {
+        detail: { value: '2027-01-01' },
+      } as CustomEvent),
     ).toThrowError(/not implemented/);
-    expect(spy).toHaveBeenCalledWith({ name: 'nctExpires', value: '2027-01-01' });
+    expect(spy).toHaveBeenCalledWith({
+      name: 'nctExpires',
+      value: '2027-01-01',
+    });
   });
 
   it('builds an empty list for an unknown asset category', () => {
-    component.asset = { category: 'other' } as never;
+    fixture.componentRef.setInput('asset', { category: 'other' } as never);
     const items = (component as unknown as { items: unknown[] }).items;
     expect(items).toEqual([]);
   });
 
   it('renders a date row per item once an asset is set', () => {
-    component.asset = {
+    fixture.componentRef.setInput('asset', {
       category: 'vehicles',
       extra: { nctExpires: '2026-01-01' },
-    } as never;
+    } as never);
     fixture.detectChanges();
     const text: string = fixture.nativeElement.textContent;
     expect(text).toContain('NCT expires');

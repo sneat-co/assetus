@@ -68,8 +68,7 @@ describe('AssetAddValuableComponent', () => {
 
   it('submitValuableForm maps appraisedValue number+currency into IMoney and creates the asset', () => {
     seedSpace();
-    (component as unknown as { valuableType: string }).valuableType =
-      'jewelry';
+    (component as unknown as { valuableType: string }).valuableType = 'jewelry';
     (component as unknown as { material: string }).material = '18k gold';
     (component as unknown as { appraisedValue: number }).appraisedValue = 5000;
     (component as unknown as { appraisedCurrency: string }).appraisedCurrency =
@@ -85,7 +84,11 @@ describe('AssetAddValuableComponent', () => {
       category: string;
       type: string;
       extraType: string;
-      extra: { material: string; appraisedValue: { value: number; currency: string }; appraisalDate: string };
+      extra: {
+        material: string;
+        appraisedValue: { value: number; currency: string };
+        appraisalDate: string;
+      };
     };
     expect(request.category).toBe('valuables');
     expect(request.type).toBe('jewelry');

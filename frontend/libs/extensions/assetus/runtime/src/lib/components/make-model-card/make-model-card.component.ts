@@ -1,12 +1,11 @@
 import {
   Component,
-  EventEmitter,
-  Input,
-  Output,
   ViewChild,
+  input,
+  model,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IonInput, IonItem } from '@ionic/angular/standalone';
+import { IonInput, IonItem } from '@ionic/angular';
 import { SelectFromListComponent } from '@sneat/ui';
 import { AssetType } from '@sneat/extension-assetus-contract';
 import { carMakes, IMake, IModel } from '@sneat/extension-assetus-contract';
@@ -18,12 +17,17 @@ import { carMakes, IMake, IModel } from '@sneat/extension-assetus-contract';
   imports: [SelectFromListComponent, FormsModule, IonItem, IonInput],
 })
 export class MakeModelCardComponent {
-  @Input() assetType?: AssetType;
-  @Input() make?: string;
-  @Input() model?: string;
-
-  @Output() makeChange = new EventEmitter<string>();
-  @Output() modelChange = new EventEmitter<string>();
+  readonly assetType = input<AssetType>();
+  // TODO: Skipped for migration because:
+  //  Your application code writes to the input. This prevents migration.
+  // TODO: Skipped for migration because:
+  //  Your application code writes to the input. This prevents migration.
+  readonly make = model<string>();
+  // TODO: Skipped for migration because:
+  //  Your application code writes to the input. This prevents migration.
+  // TODO: Skipped for migration because:
+  //  Your application code writes to the input. This prevents migration.
+  readonly model = model<string>();
 
   @ViewChild('modelSelector', { static: false })
   modelSelector?: SelectFromListComponent;
@@ -38,11 +42,12 @@ export class MakeModelCardComponent {
   ];
 
   protected isKnownMake(): boolean {
-    return !!this.make && !!carMakes[this.make];
+    const make = this.make();
+    return !!make && !!carMakes[make];
   }
 
   protected isKnownModel(): boolean {
-    const model = this.model?.toLowerCase();
+    const model = this.model()?.toLowerCase();
     return (
       !!model &&
       !!this.models?.length &&
@@ -50,22 +55,21 @@ export class MakeModelCardComponent {
     );
   }
 
-  protected onMakeChanged(event: Event): void {
-    const make = this.make ? carMakes[this.make] : undefined;
+  protected onMakeChanged(makeValue?: string): void {
+    this.make.set(makeValue);
+    const make = makeValue ? carMakes[makeValue] : undefined;
     if (make) {
       this.models = make.models.map((v) => ({ id: v.id, title: v.id }));
     } else {
       this.models = [];
     }
-    this.makeChange.emit(this.make);
-    if (this.model) {
-      this.model = '';
+    if (this.model()) {
+      this.model.set('');
     }
-    this.onModelChanged(event);
     this.modelSelector?.focus();
   }
 
-  protected onModelChanged(_event: Event): void {
-    this.modelChange.emit(this.model);
+  protected onModelChanged(model?: string): void {
+    this.model.set(model);
   }
 }

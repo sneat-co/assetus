@@ -30,9 +30,11 @@ describe('NewAssetPageComponent', () => {
     const category = fixture.componentInstance.categories[0];
     fixture.componentInstance.selectCategory(category);
     expect(
-      (fixture.componentInstance as unknown as {
-        category: { (): unknown };
-      }).category(),
+      (
+        fixture.componentInstance as unknown as {
+          category: { (): unknown };
+        }
+      ).category(),
     ).toBe(category);
   });
 

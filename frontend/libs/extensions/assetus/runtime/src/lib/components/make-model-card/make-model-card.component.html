@@ -1,12 +1,17 @@
-@if (make && !isKnownMake()) {
+@if (make() && !isKnownMake()) {
   <ion-item>
-    <ion-input label="Make" [(ngModel)]="make" placeholder="Make" />
+    <ion-input
+      label="Make"
+      [ngModel]="make()"
+      (ngModelChange)="onMakeChanged($event)"
+      placeholder="Make"
+    />
   </ion-item>
 } @else {
   <sneat-select-from-list
     label="Make"
     filterLabel="Choose Make"
-    [(ngModel)]="make"
+    [ngModel]="make()"
     (ngModelChange)="onMakeChanged($event)"
     labelPlacement="end"
     [isFilterable]="true"
@@ -14,15 +19,20 @@
     [canAdd]="true"
   />
 }
-@if (make && model && !isKnownModel()) {
+@if (make() && model() && !isKnownModel()) {
   <ion-item>
-    <ion-input label="Model" [(ngModel)]="model" placeholder="Model" />
+    <ion-input
+      label="Model"
+      [ngModel]="model()"
+      (ngModelChange)="onModelChanged($event)"
+      placeholder="Model"
+    />
   </ion-item>
 }
-@if (make && (!model || isKnownModel())) {
+@if (make() && (!model() || isKnownModel())) {
   <sneat-select-from-list
     #modelSelector
-    [(ngModel)]="model"
+    [ngModel]="model()"
     label="Model"
     filterLabel="Choose Model"
     (ngModelChange)="onModelChanged($event)"

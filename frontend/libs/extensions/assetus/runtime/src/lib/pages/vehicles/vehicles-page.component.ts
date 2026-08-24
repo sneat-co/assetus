@@ -11,7 +11,7 @@ import {
   IonItem,
   IonTitle,
   IonToolbar,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { AssetsListComponent } from '../../components';
 import {
   SpaceBaseComponent,

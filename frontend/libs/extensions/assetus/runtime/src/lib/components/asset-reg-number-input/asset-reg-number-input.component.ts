@@ -1,11 +1,11 @@
 import {
   Component,
   EventEmitter,
-  Input,
   OnChanges,
   Output,
   SimpleChanges,
   ViewChild,
+  input
 } from '@angular/core';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import {
@@ -15,7 +15,7 @@ import {
   IonInput,
   IonItem,
   IonLabel,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { ISpaceContext } from '@sneat/space-models';
 
 // Ported from legacy ext-assetus-components (legacy assetus components lib).
@@ -33,16 +33,16 @@ import { ISpaceContext } from '@sneat/space-models';
   ],
 })
 export class AssetRegNumberInputComponent implements OnChanges {
-  @Input({ required: true }) space?: ISpaceContext;
-  @Input({ required: true }) assetID?: string;
-  @Input({ required: true }) countyID?: string;
-  @Input({ required: true }) regNumber?: string = '';
-  @Input() hideSaveButton = false;
-  @Input() placeholder = '';
+  readonly space = input.required<ISpaceContext | undefined>();
+  readonly assetID = input.required<string | undefined>();
+  readonly countyID = input.required<string | undefined>();
+  readonly regNumber = input.required<string | undefined>();
+  readonly hideSaveButton = input(false);
+  readonly placeholder = input('');
 
   @Output() regNumberChange = new EventEmitter<string>();
 
-  @Input() isSkipped = false;
+  readonly isSkipped = input(false);
   @Output() isSkippedChange = new EventEmitter<boolean>();
 
   @ViewChild(IonInput, { static: true }) regNumberInput!: IonInput;
@@ -54,15 +54,15 @@ export class AssetRegNumberInputComponent implements OnChanges {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['regNumber'] && !this.regNumberControl.dirty) {
-      this.regNumberControl.setValue(this.regNumber || '');
+      this.regNumberControl.setValue(this.regNumber() || '');
     }
   }
 
   protected get showSave(): boolean {
     return (
-      !this.hideSaveButton &&
+      !this.hideSaveButton() &&
       this.regNumberControl.dirty &&
-      (this.regNumber || '') !== this.regNumberControl.value
+      (this.regNumber() || '') !== this.regNumberControl.value
     );
   }
 
@@ -83,9 +83,9 @@ export class AssetRegNumberInputComponent implements OnChanges {
   }
 
   protected submit(): void {
-    const space = this.space;
+    const space = this.space();
 
-    if (!space?.id || !this.assetID) {
+    if (!space?.id || !this.assetID()) {
       return;
     }
 

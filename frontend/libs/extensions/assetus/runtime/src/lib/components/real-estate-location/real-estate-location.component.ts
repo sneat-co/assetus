@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, input } from '@angular/core';
 import {
   IonButton,
   IonButtons,
@@ -7,7 +7,7 @@ import {
   IonItem,
   IonLabel,
   IonTextarea,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { IAssetContext } from '@sneat/extension-assetus-contract';
 
 // Ported from legacy ext-assetus-components (legacy assetus components lib).
@@ -25,5 +25,5 @@ import { IAssetContext } from '@sneat/extension-assetus-contract';
   ],
 })
 export class RealEstateLocationComponent {
-  @Input() asset?: IAssetContext;
+  readonly asset = input<IAssetContext>();
 }

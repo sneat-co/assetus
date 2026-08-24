@@ -20,7 +20,9 @@ import { AddAssetBaseComponent } from './add-asset-base.component';
 })
 class TestAddAssetComponent extends AddAssetBaseComponent {
   public callCreate(
-    request: Parameters<TestAddAssetComponent['createAssetAndGoToAssetPage']>[0],
+    request: Parameters<
+      TestAddAssetComponent['createAssetAndGoToAssetPage']
+    >[0],
     space: ISpaceContext,
   ): void {
     this.createAssetAndGoToAssetPage(request, space);
@@ -32,9 +34,7 @@ describe('AddAssetBaseComponent', () => {
     const createAsset = vi
       .fn()
       .mockReturnValue(of({ id: 'new1', asset: { id: 'new1' } }));
-    const navigate = vi.fn(
-      (..._args: unknown[]) => Promise.resolve(true),
-    );
+    const navigate = vi.fn((..._args: unknown[]) => Promise.resolve(true));
 
     TestBed.configureTestingModule({
       imports: [TestAddAssetComponent],
@@ -52,7 +52,9 @@ describe('AddAssetBaseComponent', () => {
     ).$spaceRef.set({ id: 's1' });
     (
       component as unknown as {
-        spaceParams: { spaceNavService: { navigateForwardToSpacePage: unknown } };
+        spaceParams: {
+          spaceNavService: { navigateForwardToSpacePage: unknown };
+        };
       }
     ).spaceParams.spaceNavService.navigateForwardToSpacePage = navigate;
 

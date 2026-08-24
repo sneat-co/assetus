@@ -34,9 +34,9 @@ describe('AssetHistoryTimelineComponent', () => {
   });
 
   it('loads history events when both ids are present', () => {
-    component.spaceID = 's1';
-    component.assetID = 'a1';
-    component.ngOnChanges();
+    fixture.componentRef.setInput('spaceID', 's1');
+    fixture.componentRef.setInput('assetID', 'a1');
+    fixture.detectChanges();
     expect(getHistory).toHaveBeenCalledWith('s1', 'a1');
     expect(
       (component as unknown as { $events: { (): unknown[] } }).$events(),
@@ -44,8 +44,8 @@ describe('AssetHistoryTimelineComponent', () => {
   });
 
   it('clears events and skips the call when ids are missing', () => {
-    component.spaceID = undefined;
-    component.ngOnChanges();
+    fixture.componentRef.setInput('spaceID', undefined);
+    fixture.detectChanges();
     expect(getHistory).not.toHaveBeenCalled();
     expect(
       (component as unknown as { $events: { (): unknown[] } }).$events(),
@@ -53,9 +53,11 @@ describe('AssetHistoryTimelineComponent', () => {
   });
 
   it('maps history event types to icon names', () => {
-    const iconFor = (component as unknown as {
-      iconFor(t: string): string;
-    }).iconFor.bind(component);
+    const iconFor = (
+      component as unknown as {
+        iconFor(t: string): string;
+      }
+    ).iconFor.bind(component);
     expect(iconFor('purchased')).toBe('cart');
     expect(iconFor('repaired')).toBe('build');
     expect(iconFor('transferred')).toBe('swap-horizontal');
@@ -87,9 +89,8 @@ describe('AssetHistoryTimelineComponent', () => {
         ],
       }),
     );
-    component.spaceID = 's1';
-    component.assetID = 'a1';
-    component.ngOnChanges();
+    fixture.componentRef.setInput('spaceID', 's1');
+    fixture.componentRef.setInput('assetID', 'a1');
     fixture.detectChanges();
 
     const host = fixture.nativeElement as HTMLElement;
@@ -102,9 +103,8 @@ describe('AssetHistoryTimelineComponent', () => {
 
   it('renders the empty placeholder when there are no events', () => {
     getHistory.mockReturnValueOnce(of({ events: [] }));
-    component.spaceID = 's1';
-    component.assetID = 'a1';
-    component.ngOnChanges();
+    fixture.componentRef.setInput('spaceID', 's1');
+    fixture.componentRef.setInput('assetID', 'a1');
     fixture.detectChanges();
 
     const host = fixture.nativeElement as HTMLElement;

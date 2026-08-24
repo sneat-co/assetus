@@ -1,6 +1,6 @@
-import { Component, EventEmitter, Input, Output } from '@angular/core';
+import { Component, model } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IonCard, IonItem, IonLabel } from '@ionic/angular/standalone';
+import { IonCard, IonItem, IonLabel } from '@ionic/angular';
 import { ISelectItem, SelectFromListComponent } from '@sneat/ui';
 import { AssetPossession, AssetPossessions } from '@sneat/extension-assetus-contract';
 import { IAssetContext } from '@sneat/extension-assetus-contract';
@@ -12,8 +12,11 @@ import { IAssetContext } from '@sneat/extension-assetus-contract';
   imports: [FormsModule, SelectFromListComponent, IonCard, IonItem, IonLabel],
 })
 export class AssetPossessionCardComponent {
-  @Input() public asset?: IAssetContext;
-  @Output() public readonly assetChange = new EventEmitter<IAssetContext>();
+  // TODO: Skipped for migration because:
+  //  Your application code writes to the input. This prevents migration.
+  // TODO: Skipped for migration because:
+  //  Your application code writes to the input. This prevents migration.
+  public readonly asset = model<IAssetContext>();
 
   // No iconName: select-from-list renders the item's iconName as a start-icon
   // on the selected value too, so a 'radio-button-off' here shows up as a stray
@@ -26,12 +29,12 @@ export class AssetPossessionCardComponent {
   );
 
   protected onPossessionChanged(possession: string): void {
-    if (this.asset?.dbo) {
-      this.asset = {
-        ...this.asset,
-        dbo: { ...this.asset.dbo, possession: possession as AssetPossession },
-      };
-      this.assetChange.emit(this.asset);
+    const asset = this.asset();
+    if (asset?.dbo) {
+      this.asset.set({
+        ...asset,
+        dbo: { ...asset.dbo, possession: possession as AssetPossession },
+      });
     }
   }
 }

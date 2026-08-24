@@ -6,7 +6,7 @@ import {
   IonItemDivider,
   IonItemGroup,
   IonLabel,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { IAssetDboBase, IAssetVehicleExtra } from '@sneat/extension-assetus-contract';
 
 interface AssetDate {
@@ -31,6 +31,10 @@ interface AssetDate {
 export class AssetDatesComponent {
   private assetDto?: IAssetDboBase;
 
+  // TODO: Skipped for migration because:
+  //  Accessor inputs cannot be migrated as they are too complex.
+  // TODO: Skipped for migration because:
+  //  Accessor inputs cannot be migrated as they are too complex.
   @Input() set asset(v: IAssetDboBase) {
     this.assetDto = v;
     switch (v.category) {

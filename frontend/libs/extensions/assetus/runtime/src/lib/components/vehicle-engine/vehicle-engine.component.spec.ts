@@ -6,7 +6,9 @@ import { VehicleEngineComponent } from './vehicle-engine.component';
 // dependencies, so a bare TestBed render exercises the standalone template,
 // and the engine-type mapping is asserted on the emitted vehicle context.
 describe('VehicleEngineComponent', () => {
-  let fixture: ReturnType<typeof TestBed.createComponent<VehicleEngineComponent>>;
+  let fixture: ReturnType<
+    typeof TestBed.createComponent<VehicleEngineComponent>
+  >;
   let component: VehicleEngineComponent;
 
   beforeEach(() => {
@@ -30,7 +32,7 @@ describe('VehicleEngineComponent', () => {
     (component as unknown as { hasCombustion: boolean }).hasCombustion;
 
   it('creates and renders the select branch when no engine type is set', () => {
-    component.vehicleAsset = {
+    fixture.componentRef.setInput('vehicleAsset', {
       id: 'a1',
       space: { id: 's1' },
       dbo: {
@@ -38,7 +40,7 @@ describe('VehicleEngineComponent', () => {
         extraType: 'vehicle',
         extra: { make: 'Audi', model: 'A4' },
       },
-    } as never;
+    } as never);
     fixture.detectChanges();
     expect(component).toBeTruthy();
     const html: string = fixture.nativeElement.innerHTML;
@@ -46,7 +48,7 @@ describe('VehicleEngineComponent', () => {
   });
 
   it('reports combustion-only for a combustion engine', () => {
-    component.vehicleAsset = {
+    fixture.componentRef.setInput('vehicleAsset', {
       id: 'a1',
       space: { id: 's1' },
       dbo: {
@@ -59,13 +61,13 @@ describe('VehicleEngineComponent', () => {
           engineFuel: 'petrol',
         },
       },
-    } as never;
+    } as never);
     expect(readHasCombustion()).toBe(true);
     expect(readHasBattery()).toBe(false);
   });
 
   it('reports battery-only for an electric engine', () => {
-    component.vehicleAsset = {
+    fixture.componentRef.setInput('vehicleAsset', {
       id: 'a1',
       space: { id: 's1' },
       dbo: {
@@ -78,13 +80,13 @@ describe('VehicleEngineComponent', () => {
           engineFuel: 'electric',
         },
       },
-    } as never;
+    } as never);
     expect(readHasBattery()).toBe(true);
     expect(readHasCombustion()).toBe(false);
   });
 
   it('reports both combustion and battery for a hybrid engine', () => {
-    component.vehicleAsset = {
+    fixture.componentRef.setInput('vehicleAsset', {
       id: 'a1',
       space: { id: 's1' },
       dbo: {
@@ -97,14 +99,14 @@ describe('VehicleEngineComponent', () => {
           engineFuel: 'petrol',
         },
       },
-    } as never;
+    } as never);
     fixture.detectChanges();
     expect(readHasBattery()).toBe(true);
     expect(readHasCombustion()).toBe(true);
   });
 
   it('maps "phev_diesel" to a phev engine type with diesel fuel and emits', () => {
-    component.vehicleAsset = {
+    fixture.componentRef.setInput('vehicleAsset', {
       id: 'a1',
       space: { id: 's1' },
       dbo: {
@@ -112,16 +114,20 @@ describe('VehicleEngineComponent', () => {
         extraType: 'vehicle',
         extra: { make: 'Audi', model: 'A4' },
       },
-    } as never;
+    } as never);
     const emitted: unknown[] = [];
-    component.vehicleAssetChange.subscribe((v) => emitted.push(v));
+    component.vehicleAsset.subscribe((v) => emitted.push(v));
 
-    (component as unknown as { onEngineTypeChanged(v: string): void })
-      .onEngineTypeChanged('phev_diesel');
+    (
+      component as unknown as { onEngineTypeChanged(v: string): void }
+    ).onEngineTypeChanged('phev_diesel');
 
     expect(emitted).toHaveLength(1);
-    const extra = (emitted[0] as { dbo: { extra: { engineType: string; engineFuel: string } } })
-      .dbo.extra;
+    const extra = (
+      emitted[0] as {
+        dbo: { extra: { engineType: string; engineFuel: string } };
+      }
+    ).dbo.extra;
     expect(extra.engineType).toBe('phev');
     expect(extra.engineFuel).toBe('diesel');
   });
@@ -137,7 +143,7 @@ describe('VehicleEngineComponent', () => {
   ])(
     'maps "%s" to engineType "%s" and engineFuel "%s"',
     (input, expectedType, expectedFuel) => {
-      component.vehicleAsset = {
+      fixture.componentRef.setInput('vehicleAsset', {
         id: 'a1',
         space: { id: 's1' },
         dbo: {
@@ -145,9 +151,9 @@ describe('VehicleEngineComponent', () => {
           extraType: 'vehicle',
           extra: { make: 'Audi', model: 'A4' },
         },
-      } as never;
+      } as never);
       const emitted: unknown[] = [];
-      component.vehicleAssetChange.subscribe((v) => emitted.push(v));
+      component.vehicleAsset.subscribe((v) => emitted.push(v));
 
       callOnEngineTypeChanged(input);
 
@@ -163,7 +169,7 @@ describe('VehicleEngineComponent', () => {
   );
 
   it('falls back to unknown engine type for an unrecognised value but still emits', () => {
-    component.vehicleAsset = {
+    fixture.componentRef.setInput('vehicleAsset', {
       id: 'a1',
       space: { id: 's1' },
       dbo: {
@@ -171,9 +177,9 @@ describe('VehicleEngineComponent', () => {
         extraType: 'vehicle',
         extra: { make: 'Audi', model: 'A4' },
       },
-    } as never;
+    } as never);
     const emitted: unknown[] = [];
-    component.vehicleAssetChange.subscribe((v) => emitted.push(v));
+    component.vehicleAsset.subscribe((v) => emitted.push(v));
 
     callOnEngineTypeChanged('hydrogen');
 
@@ -190,12 +196,13 @@ describe('VehicleEngineComponent', () => {
   });
 
   it('does not emit when there is no vehicle dbo', () => {
-    component.vehicleAsset = undefined;
+    fixture.componentRef.setInput('vehicleAsset', undefined);
     const spy = vi.fn();
-    component.vehicleAssetChange.subscribe(spy);
+    component.vehicleAsset.subscribe(spy);
 
-    (component as unknown as { onEngineTypeChanged(v: string): void })
-      .onEngineTypeChanged('petrol');
+    (
+      component as unknown as { onEngineTypeChanged(v: string): void }
+    ).onEngineTypeChanged('petrol');
 
     expect(spy).not.toHaveBeenCalled();
   });

@@ -44,18 +44,17 @@ describe('AssetAddVehicleComponent', () => {
   });
 
   it('creates and renders with a populated vehicle asset', () => {
-    component.vehicleAsset = vehicleAssetInput();
+    fixture.componentRef.setInput('vehicleAsset', vehicleAssetInput());
     fixture.detectChanges();
     expect(component).toBeTruthy();
   });
 
   it('maps the vehicle type onto the current vehicle asset', () => {
-    component.vehicleAsset = vehicleAssetInput();
+    fixture.componentRef.setInput('vehicleAsset', vehicleAssetInput());
     (component as unknown as { vehicleType: string }).vehicleType = 'car';
     component.onVehicleTypeChanged();
     expect(
-      (component as unknown as { vehicleAsset: { dbo: { type: string } } })
-        .vehicleAsset.dbo.type,
+      component.vehicleAsset()?.dbo?.type,
     ).toBe('car');
   });
 
@@ -65,8 +64,8 @@ describe('AssetAddVehicleComponent', () => {
     // must create the draft.
     (component as unknown as { vehicleType: string }).vehicleType = 'car';
     component.onVehicleTypeChanged();
-    expect(component.vehicleAsset?.dbo?.type).toBe('car');
-    expect(component.vehicleAsset?.dbo?.category).toBe('vehicles');
+    expect(component.vehicleAsset()?.dbo?.type).toBe('car');
+    expect(component.vehicleAsset()?.dbo?.category).toBe('vehicles');
   });
 
   it('onAssetChanged replaces the current vehicle asset', () => {
@@ -74,21 +73,21 @@ describe('AssetAddVehicleComponent', () => {
     (
       component as unknown as { onAssetChanged(a: unknown): void }
     ).onAssetChanged(replacement);
-    expect(component.vehicleAsset).toBe(replacement);
+    expect(component.vehicleAsset()).toBe(replacement);
   });
 
   it('ngOnChanges seeds a draft asset when space arrives', () => {
     seedSpace();
     component.ngOnChanges({ space: {} as never });
-    expect(component.vehicleAsset?.dbo?.category).toBe('vehicles');
-    expect(component.vehicleAsset?.space?.id).toBe('s1');
+    expect(component.vehicleAsset()?.dbo?.category).toBe('vehicles');
+    expect(component.vehicleAsset()?.space?.id).toBe('s1');
   });
 
   it('ngOnChanges keeps the provided asset but binds the space', () => {
     seedSpace();
-    component.vehicleAsset = vehicleAssetInput();
+    fixture.componentRef.setInput('vehicleAsset', vehicleAssetInput());
     component.ngOnChanges({ space: {} as never });
-    const asset = component.vehicleAsset as unknown as {
+    const asset = component.vehicleAsset() as unknown as {
       id: string;
       space?: { id: string };
     };
@@ -98,7 +97,7 @@ describe('AssetAddVehicleComponent', () => {
 
   it('ngOnChanges ignores change sets without a space key', () => {
     component.ngOnChanges({ vehicleAsset: {} as never });
-    expect(component.vehicleAsset).toBeUndefined();
+    expect(component.vehicleAsset()).toBeUndefined();
   });
 
   it('formatDate returns an empty string for a missing value', () => {
@@ -115,7 +114,7 @@ describe('AssetAddVehicleComponent', () => {
 
   it('submitVehicleForm throws when there is no vehicle type', () => {
     seedSpace();
-    component.vehicleAsset = vehicleAssetInput();
+    fixture.componentRef.setInput('vehicleAsset', vehicleAssetInput());
     expect(() =>
       (
         component as unknown as { submitVehicleForm(): void }
@@ -125,7 +124,7 @@ describe('AssetAddVehicleComponent', () => {
 
   it('submitVehicleForm throws when there is no asset', () => {
     seedSpace();
-    component.vehicleAsset = undefined;
+    fixture.componentRef.setInput('vehicleAsset', undefined);
     (component as unknown as { vehicleType: string }).vehicleType = 'car';
     expect(() =>
       (
@@ -136,12 +135,10 @@ describe('AssetAddVehicleComponent', () => {
 
   it('submitVehicleForm creates the asset and sets isSubmitting', () => {
     seedSpace();
-    component.vehicleAsset = vehicleAssetInput();
+    fixture.componentRef.setInput('vehicleAsset', vehicleAssetInput());
     (component as unknown as { vehicleType: string }).vehicleType = 'car';
     (component as unknown as { yearOfBuild: string }).yearOfBuild = '2020';
-    (
-      component as unknown as { submitVehicleForm(): void }
-    ).submitVehicleForm();
+    (component as unknown as { submitVehicleForm(): void }).submitVehicleForm();
     expect(createAsset).toHaveBeenCalledOnce();
     expect(
       (component as unknown as { isSubmitting: boolean }).isSubmitting,
@@ -156,11 +153,9 @@ describe('AssetAddVehicleComponent', () => {
 
   it('submitVehicleForm omits yearOfBuild when it is blank', () => {
     seedSpace();
-    component.vehicleAsset = vehicleAssetInput();
+    fixture.componentRef.setInput('vehicleAsset', vehicleAssetInput());
     (component as unknown as { vehicleType: string }).vehicleType = 'car';
-    (
-      component as unknown as { submitVehicleForm(): void }
-    ).submitVehicleForm();
+    (component as unknown as { submitVehicleForm(): void }).submitVehicleForm();
     const request = createAsset.mock.calls[0][0] as {
       yearOfBuild?: number;
     };

@@ -1,6 +1,6 @@
-import { Component, Input, OnChanges, SimpleChanges } from '@angular/core';
+import { Component, OnChanges, SimpleChanges, model } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { IonButton, IonCard } from '@ionic/angular/standalone';
+import { IonButton, IonCard } from '@ionic/angular';
 import { ISelectItem, SelectFromListComponent } from '@sneat/ui';
 import { timestamp } from '@sneat/dto';
 import { SpaceComponentBaseParams } from '@sneat/space-components';
@@ -46,7 +46,11 @@ export class AssetAddVehicleComponent
   extends AddAssetBaseComponent
   implements OnChanges
 {
-  @Input() public vehicleAsset?: IAssetVehicleContext;
+  // TODO: Skipped for migration because:
+  //  Your application code writes to the input. This prevents migration.
+  // TODO: Skipped for migration because:
+  //  Your application code writes to the input. This prevents migration.
+  public readonly vehicleAsset = model<IAssetVehicleContext>();
 
   protected vehicleType?: AssetVehicleType;
   protected readonly vehicleTypes: ISelectItem[] = [
@@ -67,8 +71,8 @@ export class AssetAddVehicleComponent
   protected nextServiceDue = ''; // ISO date string 'YYYY-MM-DD'
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['space'] && this.space && !this.vehicleAsset) {
-      this.vehicleAsset = this.newVehicleAsset();
+    if (changes['space'] && this.space && !this.vehicleAsset()) {
+      this.vehicleAsset.set(this.newVehicleAsset());
     }
   }
 
@@ -99,8 +103,11 @@ export class AssetAddVehicleComponent
     } as unknown as IAssetVehicleContext;
   }
 
-  protected onAssetChanged(asset: IAssetContext): void {
-    this.vehicleAsset = asset as IAssetVehicleContext;
+  protected onAssetChanged(asset?: IAssetContext): void {
+    if (!asset) {
+      return;
+    }
+    this.vehicleAsset.set(asset as IAssetVehicleContext);
   }
 
   // Called when the user picks the vehicle type. Creates the draft asset if it
@@ -108,8 +115,8 @@ export class AssetAddVehicleComponent
   // bound [space], so ngOnChanges' space-change path never fires) and applies
   // the chosen type with a fresh extra.
   onVehicleTypeChanged(): void {
-    const base = this.vehicleAsset ?? this.newVehicleAsset();
-    this.vehicleAsset = {
+    const base = this.vehicleAsset() ?? this.newVehicleAsset();
+    this.vehicleAsset.set({
       ...base,
       space: this.space ?? base.space,
       dbo: {
@@ -124,7 +131,7 @@ export class AssetAddVehicleComponent
           engineFuel: '',
         },
       } as unknown as IAssetVehicleContext['dbo'],
-    };
+    });
   }
 
   formatDate(value?: string | string[] | null): string {
@@ -140,7 +147,7 @@ export class AssetAddVehicleComponent
     if (!this.vehicleType) {
       throw 'no vehicleType';
     }
-    const assetDto = this.vehicleAsset?.dbo;
+    const assetDto = this.vehicleAsset()?.dbo;
     if (!assetDto) {
       throw new Error('no asset');
     }

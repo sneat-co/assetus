@@ -11,7 +11,7 @@ import {
   IonLabel,
   IonTitle,
   IonToolbar,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { IAssetContext } from '@sneat/extension-assetus-contract';
 import { RealEstateLocationComponent } from '../../components';
 import {

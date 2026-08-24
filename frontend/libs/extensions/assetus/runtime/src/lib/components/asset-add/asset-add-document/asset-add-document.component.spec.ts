@@ -115,7 +115,11 @@ describe('AssetAddDocumentComponent', () => {
     const req = createAsset.mock.calls[0][0] as {
       name: string;
       type: string;
-      extra: { expiresOn?: string; coversAssetID?: string; insuredAssetID?: string };
+      extra: {
+        expiresOn?: string;
+        coversAssetID?: string;
+        insuredAssetID?: string;
+      };
     };
     expect(req.type).toBe('insurance');
     expect(req.extra.expiresOn).toBe('2027-01-01');

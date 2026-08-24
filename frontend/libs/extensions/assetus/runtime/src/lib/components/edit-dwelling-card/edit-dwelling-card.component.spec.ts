@@ -30,26 +30,31 @@ describe('AddDwellingCardComponent', () => {
     });
     fixture = TestBed.createComponent(AddDwellingCardComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('space', undefined);
+    fixture.componentRef.setInput('dwellingAsset', undefined);
   });
 
   it('creates and renders', () => {
-    component.space = { id: 's1' } as never;
-    component.dwellingAsset = dwellingAsset();
+    fixture.componentRef.setInput('space', { id: 's1' } as never);
+    fixture.componentRef.setInput('dwellingAsset', dwellingAsset());
     fixture.detectChanges();
     expect(component).toBeTruthy();
   });
 
   it('hydrates local fields from the dwelling asset on changes', () => {
-    component.dwellingAsset = dwellingAsset({
-      category: 'dwelling',
-      name: 'Flat 1',
-      extra: {
-        address: { lines: '1 Main St' },
-        rent_price: { value: 1200, currency: 'EUR' },
-        numberOfBedrooms: 2,
-        areaSqM: 75,
-      },
-    });
+    fixture.componentRef.setInput(
+      'dwellingAsset',
+      dwellingAsset({
+        category: 'dwelling',
+        name: 'Flat 1',
+        extra: {
+          address: { lines: '1 Main St' },
+          rent_price: { value: 1200, currency: 'EUR' },
+          numberOfBedrooms: 2,
+          areaSqM: 75,
+        },
+      }),
+    );
     component.ngOnChanges({ dwellingAsset: {} as never });
     const c = component as unknown as {
       title: string;
@@ -68,7 +73,10 @@ describe('AddDwellingCardComponent', () => {
   });
 
   it('falls back to defaults when the asset has no fields', () => {
-    component.dwellingAsset = dwellingAsset({ category: 'dwelling' });
+    fixture.componentRef.setInput(
+      'dwellingAsset',
+      dwellingAsset({ category: 'dwelling' }),
+    );
     component.ngOnChanges({ dwellingAsset: {} as never });
     const c = component as unknown as {
       title: string;
@@ -81,76 +89,102 @@ describe('AddDwellingCardComponent', () => {
   });
 
   it('seeds the country from the space and emits when space changes', () => {
-    component.space = { id: 's1', dbo: { countryID: 'IE' } } as never;
-    component.dwellingAsset = dwellingAsset({
-      category: 'dwelling',
-      extra: {},
-    });
+    fixture.componentRef.setInput('space', {
+      id: 's1',
+      dbo: { countryID: 'IE' },
+    } as never);
+    fixture.componentRef.setInput(
+      'dwellingAsset',
+      dwellingAsset({
+        category: 'dwelling',
+        extra: {},
+      }),
+    );
     let emitted: { dbo: { countryID: string } } | undefined;
-    component.dwellingAssetChange.subscribe((v) => (emitted = v as never));
+    component.dwellingAsset.subscribe((v) => (emitted = v as never));
     component.ngOnChanges({ space: {} as never });
     expect(emitted?.dbo.countryID).toBe('IE');
     expect(
-      (component.dwellingAsset as unknown as { dbo: { countryID: string } }).dbo
-        .countryID,
+      component.dwellingAsset()?.dbo?.countryID,
     ).toBe('IE');
   });
 
   it('does not seed the country when the asset already has one', () => {
-    component.space = { id: 's1', dbo: { countryID: 'IE' } } as never;
-    component.dwellingAsset = dwellingAsset({
-      category: 'dwelling',
-      countryID: 'US',
-      extra: {},
-    });
+    fixture.componentRef.setInput('space', {
+      id: 's1',
+      dbo: { countryID: 'IE' },
+    } as never);
+    fixture.componentRef.setInput(
+      'dwellingAsset',
+      dwellingAsset({
+        category: 'dwelling',
+        countryID: 'US',
+        extra: {},
+      }),
+    );
     const emit = vi.fn();
-    component.dwellingAssetChange.subscribe(emit);
+    component.dwellingAsset.subscribe(emit);
     component.ngOnChanges({ space: {} as never });
     expect(emit).not.toHaveBeenCalled();
   });
 
   it('emits an updated dwelling when a brief field changes', () => {
-    component.dwellingAsset = dwellingAsset({ category: 'dwelling', extra: {} });
+    fixture.componentRef.setInput(
+      'dwellingAsset',
+      dwellingAsset({ category: 'dwelling', extra: {} }),
+    );
     let emitted: { dbo: { title: string } } | undefined;
-    component.dwellingAssetChange.subscribe((v) => (emitted = v as never));
+    component.dwellingAsset.subscribe((v) => (emitted = v as never));
     (
-      component as unknown as { onBriefFieldChanged(f: string, v: string): void }
+      component as unknown as {
+        onBriefFieldChanged(f: string, v: string): void;
+      }
     ).onBriefFieldChanged('title', 'New title');
     expect(emitted?.dbo.title).toBe('New title');
   });
 
   it('onBriefFieldChanged is a no-op when there is no asset dbo', () => {
-    component.dwellingAsset = undefined;
+    fixture.componentRef.setInput('dwellingAsset', undefined);
     const emit = vi.fn();
-    component.dwellingAssetChange.subscribe(emit);
+    component.dwellingAsset.subscribe(emit);
     (
-      component as unknown as { onBriefFieldChanged(f: string, v: string): void }
+      component as unknown as {
+        onBriefFieldChanged(f: string, v: string): void;
+      }
     ).onBriefFieldChanged('title', 'x');
     expect(emit).not.toHaveBeenCalled();
   });
 
   it('emits an updated dwelling when an extra field changes', () => {
-    component.dwellingAsset = dwellingAsset({
-      category: 'dwelling',
-      extra: { numberOfBedrooms: 1 },
-    });
+    fixture.componentRef.setInput(
+      'dwellingAsset',
+      dwellingAsset({
+        category: 'dwelling',
+        extra: { numberOfBedrooms: 1 },
+      }),
+    );
     let emitted: { dbo: { extra: { numberOfBedrooms: string } } } | undefined;
-    component.dwellingAssetChange.subscribe((v) => (emitted = v as never));
+    component.dwellingAsset.subscribe((v) => (emitted = v as never));
     (
-      component as unknown as { onExtraFieldChanged(f: string, v: string): void }
+      component as unknown as {
+        onExtraFieldChanged(f: string, v: string): void;
+      }
     ).onExtraFieldChanged('numberOfBedrooms', '4');
     expect(emitted?.dbo.extra.numberOfBedrooms).toBe('4');
   });
 
   it('emits an updated dwelling when a rent-price field changes', () => {
-    component.dwellingAsset = dwellingAsset({
-      category: 'dwelling',
-      extra: { rent_price: { value: 0, currency: 'USD' } },
-    });
+    fixture.componentRef.setInput(
+      'dwellingAsset',
+      dwellingAsset({
+        category: 'dwelling',
+        extra: { rent_price: { value: 0, currency: 'USD' } },
+      }),
+    );
     let emitted:
       | { dbo: { extra: { rent_price: { value: string } } } }
       | undefined;
-    component.dwellingAssetChange.subscribe((v) => (emitted = v as never));
+    component.dwellingAsset.subscribe((v) => (emitted = v as never));
     (
       component as unknown as {
         onRentPriceFieldChanged(f: string, v: string): void;
@@ -160,12 +194,15 @@ describe('AddDwellingCardComponent', () => {
   });
 
   it('onRentPriceFieldChanged is a no-op without a rent price', () => {
-    component.dwellingAsset = dwellingAsset({
-      category: 'dwelling',
-      extra: {},
-    });
+    fixture.componentRef.setInput(
+      'dwellingAsset',
+      dwellingAsset({
+        category: 'dwelling',
+        extra: {},
+      }),
+    );
     const emit = vi.fn();
-    component.dwellingAssetChange.subscribe(emit);
+    component.dwellingAsset.subscribe(emit);
     (
       component as unknown as {
         onRentPriceFieldChanged(f: string, v: string): void;
@@ -175,9 +212,12 @@ describe('AddDwellingCardComponent', () => {
   });
 
   it('emits an updated dwelling when the country changes', () => {
-    component.dwellingAsset = dwellingAsset({ category: 'dwelling', extra: {} });
+    fixture.componentRef.setInput(
+      'dwellingAsset',
+      dwellingAsset({ category: 'dwelling', extra: {} }),
+    );
     let emitted: { dbo: { countryID: string } } | undefined;
-    component.dwellingAssetChange.subscribe((v) => (emitted = v as never));
+    component.dwellingAsset.subscribe((v) => (emitted = v as never));
     (
       component as unknown as { onCountryChanged(v: string): void }
     ).onCountryChanged('FR');
@@ -187,11 +227,11 @@ describe('AddDwellingCardComponent', () => {
   it('onAssetChanged replaces and re-emits the dwelling asset', () => {
     const replacement = { id: 'a2', space: { id: 's1' }, dbo: {} } as never;
     let emitted: unknown;
-    component.dwellingAssetChange.subscribe((v) => (emitted = v));
+    component.dwellingAsset.subscribe((v) => (emitted = v));
     (
       component as unknown as { onAssetChanged(a: unknown): void }
     ).onAssetChanged(replacement);
-    expect(component.dwellingAsset).toBe(replacement);
+    expect(component.dwellingAsset()).toBe(replacement);
     expect(emitted).toBe(replacement);
   });
 });

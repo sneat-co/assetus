@@ -11,7 +11,7 @@ import {
   IonPopover,
   IonSelect,
   IonSelectOption,
-} from '@ionic/angular/standalone';
+} from '@ionic/angular';
 import { ClassName, ISelectItem, SelectFromListComponent } from '@sneat/ui';
 import {
   AssetValuableType,

@@ -1,8 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import {
-  ModalController,
-  provideIonicAngular,
-} from '@ionic/angular/standalone';
+import { ModalController, provideIonicAngular } from '@ionic/angular';
 import { ASSET_SERVICE } from '@sneat/extension-assetus-contract';
 import { SpaceNavService } from '@sneat/space-services';
 import { of } from 'rxjs';
@@ -69,6 +66,7 @@ describe('AssetsListComponent', () => {
     });
     fixture = TestBed.createComponent(AssetsListComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('space', undefined);
   });
 
   afterEach(() => {
@@ -82,8 +80,8 @@ describe('AssetsListComponent', () => {
   });
 
   it('filters the list to the requested asset type', () => {
-    component.allAssets = assets as never;
-    component.assetType = 'dwelling' as never;
+    fixture.componentRef.setInput('allAssets', assets as never);
+    fixture.componentRef.setInput('assetType', 'dwelling' as never);
     component.ngOnChanges({ allAssets: {} as never });
     const filtered = (component as unknown as { assets: { id: string }[] })
       .assets;
@@ -91,7 +89,7 @@ describe('AssetsListComponent', () => {
   });
 
   it('leaves assets undefined when no source list is provided', () => {
-    component.allAssets = undefined;
+    fixture.componentRef.setInput('allAssets', undefined);
     component.ngOnChanges({ allAssets: {} as never });
     expect(
       (component as unknown as { assets?: unknown[] }).assets,
@@ -111,8 +109,8 @@ describe('AssetsListComponent', () => {
         },
       ]),
     );
-    component.space = { id: 's1' } as never;
-    component.assetType = 'vehicles';
+    fixture.componentRef.setInput('space', { id: 's1' } as never);
+    fixture.componentRef.setInput('assetType', 'vehicles');
     component.ngOnChanges({ space: {} as never });
 
     expect(watchAssets).toHaveBeenCalledWith('s1');
@@ -124,8 +122,8 @@ describe('AssetsListComponent', () => {
   });
 
   it('filters by name without retaining non-matches', () => {
-    component.allAssets = assets as never;
-    component.filter = 'house';
+    fixture.componentRef.setInput('allAssets', assets as never);
+    fixture.componentRef.setInput('filter', 'house');
     component.ngOnChanges({ allAssets: {} as never });
     expect(
       (component as unknown as { assets: { id: string }[] }).assets.map(
@@ -135,13 +133,13 @@ describe('AssetsListComponent', () => {
   });
 
   it('navigates to the asset page on select', () => {
-    component.space = { id: 's1' } as never;
+    fixture.componentRef.setInput('space', { id: 's1' } as never);
     (component as unknown as { goAsset(a: unknown): void }).goAsset(assets[0]);
     expect(navigate).toHaveBeenCalled();
   });
 
   it('keeps the full list when no filter or assetType is set', () => {
-    component.allAssets = assets as never;
+    fixture.componentRef.setInput('allAssets', assets as never);
     component.ngOnChanges({ allAssets: {} as never });
     expect(
       (component as unknown as { assets: { id: string }[] }).assets.map(
@@ -151,8 +149,8 @@ describe('AssetsListComponent', () => {
   });
 
   it('renders the badges, make/model and action buttons for each asset', () => {
-    component.allAssets = richAssets as never;
-    component.space = { id: 's1' } as never;
+    fixture.componentRef.setInput('allAssets', richAssets as never);
+    fixture.componentRef.setInput('space', { id: 's1' } as never);
     component.ngOnChanges({ allAssets: {} as never });
     fixture.detectChanges();
 
@@ -170,8 +168,8 @@ describe('AssetsListComponent', () => {
   });
 
   it('filters tailored fields such as registration and property address', () => {
-    component.allAssets = richAssets as never;
-    component.filter = 'abc123';
+    fixture.componentRef.setInput('allAssets', richAssets as never);
+    fixture.componentRef.setInput('filter', 'abc123');
     component.ngOnChanges({ allAssets: {} as never });
     expect(
       (component as unknown as { assets: { id: string }[] }).assets.map(
@@ -179,7 +177,7 @@ describe('AssetsListComponent', () => {
       ),
     ).toEqual(['v1']);
 
-    component.filter = 'dublin';
+    fixture.componentRef.setInput('filter', 'dublin');
     component.ngOnChanges({ filter: {} as never });
     expect(
       (component as unknown as { assets: { id: string }[] }).assets.map(
@@ -195,7 +193,7 @@ describe('AssetsListComponent', () => {
   });
 
   it('renders the empty placeholder when the list is empty', () => {
-    component.allAssets = [] as never;
+    fixture.componentRef.setInput('allAssets', [] as never);
     component.ngOnChanges({ allAssets: {} as never });
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
@@ -205,8 +203,8 @@ describe('AssetsListComponent', () => {
   it('deletes an asset after the user confirms', () => {
     vi.useFakeTimers();
     vi.stubGlobal('confirm', () => true);
-    component.allAssets = assets as never;
-    component.space = { id: 's1' } as never;
+    fixture.componentRef.setInput('allAssets', assets as never);
+    fixture.componentRef.setInput('space', { id: 's1' } as never);
     component.ngOnChanges({ allAssets: {} as never });
 
     const event = {
@@ -230,8 +228,8 @@ describe('AssetsListComponent', () => {
   it('does not delete when the user cancels the confirm', () => {
     vi.useFakeTimers();
     vi.stubGlobal('confirm', () => false);
-    component.allAssets = assets as never;
-    component.space = { id: 's1' } as never;
+    fixture.componentRef.setInput('allAssets', assets as never);
+    fixture.componentRef.setInput('space', { id: 's1' } as never);
     component.ngOnChanges({ allAssets: {} as never });
 
     const event = {
