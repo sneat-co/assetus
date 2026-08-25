@@ -34,7 +34,9 @@
     "@sneat/extension-calendarius-contract": "0.26.3",
     "@sneat/extension-calendarius-internal": "0.26.3",
     "@sneat/extension-calendarius-shared": "0.26.3",
+    "@sneat/extension-contactus": "0.13.8",
     "@sneat/extension-contactus-contract": "0.12.2",
+    "@sneat/extension-contactus-ui": "0.13.8",
     "@sneat/grid": "0.26.3",
     "@sneat/logging": "0.26.3",
     "@sneat/random": "0.0.4",
@@ -49,9 +51,7 @@
     "express": "^4.21.2",
     "firebase": "12.13.0",
     "ionicons": "^8.0.13",
-    "rxjs": "~7.8.0",
-    "@sneat/extension-contactus": "0.13.8",
-    "@sneat/extension-contactus-ui": "0.13.8"
+    "rxjs": "~7.8.0"
   },
   "devDependencies": {
     "@analogjs/vite-plugin-angular": "2.7.0",
@@ -76,7 +76,7 @@
     "@nx/vitest": "23.1.1",
     "@nx/web": "23.1.1",
     "@nx/workspace": "23.1.1",
-    "@playwright/test": "^1.36.0",
+    "@playwright/test": "^1.62.1",
     "@schematics/angular": "22.1.5",
     "@swc-node/register": "1.11.1",
     "@swc/core": "1.15.8",

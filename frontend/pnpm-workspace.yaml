@@ -1,11 +1,4 @@
 overrides:
-  # Pinned to the version already cached by the sneat-co/cicd Playwright e2e
-  # workflow (its browser-cache key is derived from `pnpm exec playwright
-  # --version`, which is currently mis-parsed to the pnpm version — see
-  # https://github.com/sneat-co/cicd — so any @playwright/test bump silently
-  # serves stale/mismatched browser binaries in CI). Remove this pin once
-  # that cache-key bug is fixed upstream.
-  '@playwright/test': 1.61.0
   '@angular-devkit/core': 22.1.5
   '@angular-devkit/schematics': 22.1.5
   '@angular/router': 22.1.3
