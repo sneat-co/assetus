@@ -99,7 +99,9 @@
     "docker": {
       "skipVersionActions": true
     },
-    "releaseTagPattern": "v{version}",
+    "releaseTag": {
+      "pattern": "v{version}"
+    },
     "changelog": {
       "automaticFromRef": true
     },
