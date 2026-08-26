@@ -10,8 +10,8 @@ import (
 	"github.com/sneat-co/assetus/backend/contract4assetus"
 	"github.com/sneat-co/assetus/backend/dbo4assetus"
 	"github.com/sneat-co/assetus/backend/extras4assetus"
-	"github.com/sneat-co/ext-contactus/backend/contract4contactus"
 	"github.com/sneat-co/sneat-core-modules/core/extra"
+	"github.com/sneat-co/sneat-ext-contracts/contactus/contract4contactus"
 )
 
 func stringPointer(value string) *string { return &value }
