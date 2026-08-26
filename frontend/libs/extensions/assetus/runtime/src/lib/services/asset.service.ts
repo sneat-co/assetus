@@ -1,15 +1,17 @@
 import { Injectable, inject } from '@angular/core';
 import {
-  Firestore as AngularFirestore,
+  Firestore,
   CollectionReference,
+  DocumentData,
+  DocumentReference,
+  Query,
   Timestamp,
   collection,
-  collectionData,
   doc,
-  docData,
+  onSnapshot,
   orderBy,
   query,
-} from '@angular/fire/firestore';
+} from 'firebase/firestore';
 import { SneatApiService } from '@sneat/api';
 import { ISpaceContext } from '@sneat/space-models';
 import { Observable } from 'rxjs';
@@ -53,9 +55,54 @@ type IRawHistoryEvent = Omit<IHistoryEvent, 'occurredAt'> & {
 // sneat API (the SneatApiService prefixes the v0 base URL).
 const api = (endpoint: string): string => `assetus/${endpoint}`;
 
+// The modular `firebase/firestore` SDK has no `collectionData`/`docData`
+// observable wrappers (those were rxfire helpers the old Angular Firebase
+// integration re-exported), so this reimplements the same idField-merging
+// behavior directly on top of `onSnapshot` — mirroring the pattern
+// @sneat/api's own SneatFirestoreService uses.
+function watchCollectionData<T>(
+  ref: Query<DocumentData> | CollectionReference<DocumentData>,
+  idField: string,
+): Observable<T[]> {
+  return new Observable<T[]>((subscriber) => {
+    return onSnapshot(
+      ref,
+      (snapshot) => {
+        subscriber.next(
+          snapshot.docs.map(
+            (d) => ({ ...(d.data() as object), [idField]: d.id }) as T,
+          ),
+        );
+      },
+      (err) => subscriber.error(err),
+    );
+  });
+}
+
+function watchDocData<T>(
+  ref: DocumentReference<DocumentData>,
+  idField: string,
+): Observable<T> {
+  return new Observable<T>((subscriber) => {
+    return onSnapshot(
+      ref,
+      (snapshot) => {
+        const data = snapshot.data();
+        if (data) {
+          subscriber.next({
+            ...(data as object),
+            [idField]: snapshot.id,
+          } as T);
+        }
+      },
+      (err) => subscriber.error(err),
+    );
+  });
+}
+
 @Injectable({ providedIn: 'root' })
 export class AssetService {
-  private readonly afs = inject(AngularFirestore);
+  private readonly afs = inject(Firestore);
   private readonly sneatApiService = inject(SneatApiService);
 
   public createAsset(
@@ -117,9 +164,9 @@ export class AssetService {
       assetID,
       'history',
     ) as CollectionReference<IRawHistoryEvent>;
-    return collectionData<IRawHistoryEvent>(
+    return watchCollectionData<IRawHistoryEvent>(
       query(historyCol, orderBy('occurredAt', 'asc')),
-      { idField: 'id' },
+      'id',
     ).pipe(
       map((docs) => ({
         assetID,
@@ -150,11 +197,10 @@ export class AssetService {
   // directly rather than via HTTP). The backend writes assets to
   // spaces/{spaceID}/ext/assetus/assets/{assetID}.
   public watchAssets(spaceID: string): Observable<IIdAndAssetDbo[]> {
-    return collectionData<IAssetDbo>(this.assetsCollection(spaceID), {
-      idField: 'id',
-    }).pipe(
-      map((dbos) => dbos.map((dbo) => ({ id: dbo.id, dbo }))),
-    );
+    return watchCollectionData<IAssetDbo>(
+      this.assetsCollection(spaceID),
+      'id',
+    ).pipe(map((dbos) => dbos.map((dbo) => ({ id: dbo.id, dbo }))));
   }
 
   // Live watch of a single asset document, emitting an IAssetContext
@@ -170,7 +216,7 @@ export class AssetService {
       throw new Error('spaceID is required');
     }
     const assetDoc = doc(this.assetsCollection(space.id), id);
-    return docData<IAssetDbo>(assetDoc, { idField: 'id' }).pipe(
+    return watchDocData<IAssetDbo>(assetDoc, 'id').pipe(
       map((dbo) => ({ space, id, dbo })),
     );
   }

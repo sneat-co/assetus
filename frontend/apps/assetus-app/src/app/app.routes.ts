@@ -1,6 +1,5 @@
 import { Route } from '@angular/router';
-import { AuthGuard } from '@angular/fire/auth-guard';
-import { redirectToLoginIfNotSignedIn } from '@sneat/auth-core';
+import { sneatAuthGuard } from '@sneat/auth-core';
 import { spaceHomeRedirectGuard } from '@sneat/space-services';
 
 export const appRoutes: Route[] = [
@@ -16,8 +15,8 @@ export const appRoutes: Route[] = [
     redirectTo: 'assets',
   },
   {
-    // The app "home". Unauthenticated visitors -> /login (AuthGuard). Signed-in
-    // visitors are redirected to their active space's assets (or their family
+    // The app "home". Unauthenticated visitors -> /login (sneatAuthGuard).
+    // Signed-in visitors are redirected to their active space's assets (or their family
     // space's assets) by the shared spaceHomeRedirectGuard('assets'); the
     // spaces-list component
     // here only renders as a fallback for users with no space yet.
@@ -26,11 +25,8 @@ export const appRoutes: Route[] = [
       import('./home/assetus-home-page.component').then(
         (m) => m.AssetusHomePageComponent,
       ),
-    canActivate: [AuthGuard, spaceHomeRedirectGuard('assets')],
-    data: {
-      title: 'My assets',
-      authGuardPipe: () => redirectToLoginIfNotSignedIn,
-    },
+    canActivate: [sneatAuthGuard, spaceHomeRedirectGuard('assets')],
+    data: { title: 'My assets' },
   },
   {
     // Space-scoped routes host the assetus pages, mirroring sneat-app's
@@ -56,7 +52,7 @@ export const appRoutes: Route[] = [
       import('./my/my-profile-page.component').then(
         (m) => m.MyProfilePageComponent,
       ),
-    canActivate: [AuthGuard],
-    data: { title: 'My profile', authGuardPipe: () => redirectToLoginIfNotSignedIn },
+    canActivate: [sneatAuthGuard],
+    data: { title: 'My profile' },
   },
 ];

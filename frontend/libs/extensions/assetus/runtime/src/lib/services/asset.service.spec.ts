@@ -1,16 +1,20 @@
 import { Injector, runInInjectionContext } from '@angular/core';
-import { Firestore, Timestamp } from '@angular/fire/firestore';
+import { Firestore, Timestamp } from 'firebase/firestore';
 import { SneatApiService } from '@sneat/api';
 import { of } from 'rxjs';
 import { AssetService } from './asset.service';
 
 // getHistory now reads Firestore directly via the free functions collection/
-// query/orderBy/collectionData, so this spec mocks @angular/fire/firestore. The
-// vitest.config for this lib runs the suite with isolated forks specifically so
-// this module mock cannot leak into sibling specs that use the real Firestore
-// (a leak made the suite flaky). The mock keeps the real Firestore DI token and
-// Timestamp class so providers and `instanceof Timestamp` still behave; only the
-// reads are stubbed. vi.mock is hoisted, so its spies come from vi.hoisted.
+// query/orderBy plus a local onSnapshot-based watchCollectionData helper (the
+// modular `firebase/firestore` SDK has no collectionData/docData wrappers —
+// those were rxfire helpers the old Angular Firebase integration re-exported),
+// so this spec mocks `firebase/firestore`.
+// The vitest.config for this lib runs the suite with isolated forks
+// specifically so this module mock cannot leak into sibling specs that use
+// the real Firestore (a leak made the suite flaky). The mock keeps the real
+// Firestore DI token and Timestamp class so providers and `instanceof
+// Timestamp` still behave; only the reads are stubbed. vi.mock is hoisted, so
+// its spies come from vi.hoisted.
 const fs = vi.hoisted(() => {
   const collection = vi.fn(() => ({ __type: 'collection' }));
   const query = vi.fn((c: unknown, ...constraints: unknown[]) => ({
@@ -23,13 +27,25 @@ const fs = vi.hoisted(() => {
     field,
     dir,
   }));
-  // Swappable docs that collectionData emits per test.
-  const state: { docs: unknown[] } = { docs: [] };
-  const collectionData = vi.fn(() => of(state.docs));
-  // Stand-in Firestore token + Timestamp class. The spec never imports the real
-  // @angular/fire module (it can't JIT-compile under vitest); both the service
-  // and this spec import Firestore/Timestamp from the same mocked module, so
-  // their identities match.
+  // Swappable docs that onSnapshot emits per test. Each entry keeps its `id`
+  // at the top level (the idField-merged shape watchCollectionData produces)
+  // and is split back into a { id, data() } pair to mimic a real
+  // QueryDocumentSnapshot.
+  const state: { docs: Record<string, unknown>[] } = { docs: [] };
+  const toSnapshotDoc = (d: Record<string, unknown>) => {
+    const { id, ...data } = d;
+    return { id, data: () => data };
+  };
+  const onSnapshot = vi.fn(
+    (_ref: unknown, onNext: (snapshot: unknown) => void) => {
+      onNext({ docs: state.docs.map(toSnapshotDoc) });
+      return vi.fn(); // unsubscribe
+    },
+  );
+  // Stand-in Firestore token + Timestamp class. The spec never imports the
+  // real `firebase` module (it can't initialize an app under vitest); both
+  // the service and this spec import Firestore/Timestamp from the same
+  // mocked module, so their identities match.
   class Firestore {}
   class Timestamp {
     constructor(private readonly date: Date) {}
@@ -44,22 +60,21 @@ const fs = vi.hoisted(() => {
     collection,
     query,
     orderBy,
-    collectionData,
+    onSnapshot,
     state,
     Firestore,
     Timestamp,
   };
 });
 
-vi.mock('@angular/fire/firestore', () => ({
+vi.mock('firebase/firestore', () => ({
   Firestore: fs.Firestore,
   Timestamp: fs.Timestamp,
   collection: fs.collection,
   query: fs.query,
   orderBy: fs.orderBy,
-  collectionData: fs.collectionData,
-  doc: vi.fn(),
-  docData: vi.fn(),
+  onSnapshot: fs.onSnapshot,
+  doc: vi.fn((_collRef: unknown, id: string) => ({ __type: 'doc', id })),
 }));
 
 describe('AssetService', () => {
@@ -71,7 +86,7 @@ describe('AssetService', () => {
     fs.collection.mockClear();
     fs.query.mockClear();
     fs.orderBy.mockClear();
-    fs.collectionData.mockClear();
+    fs.onSnapshot.mockClear();
     fs.state.docs = [];
     post = vi.fn(() => of({}));
     get = vi.fn(() => of({}));
@@ -229,9 +244,10 @@ describe('AssetService', () => {
     // The query is built from the history collection + the orderBy constraint.
     const [collArg] = fs.query.mock.calls[0];
     expect(collArg).toEqual({ __type: 'collection' });
-    expect(fs.collectionData).toHaveBeenCalledWith(
+    expect(fs.onSnapshot).toHaveBeenCalledWith(
       expect.objectContaining({ __type: 'query' }),
-      { idField: 'id' },
+      expect.any(Function),
+      expect.any(Function),
     );
   });
 
