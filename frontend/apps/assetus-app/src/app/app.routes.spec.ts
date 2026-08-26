@@ -1,3 +1,4 @@
+import { sneatAuthGuard } from '@sneat/auth-core';
 import { appRoutes } from './app.routes';
 
 describe('appRoutes', () => {
@@ -12,9 +13,9 @@ describe('appRoutes', () => {
   it('guards /assets so unauthenticated users go to login and resolves the space', () => {
     const assets = appRoutes.find((r) => r.path === 'assets');
     expect(typeof assets?.loadComponent).toBe('function');
-    // AuthGuard (login redirect) + the space-assets redirect guard.
+    // sneatAuthGuard (login redirect) + the space-assets redirect guard.
     expect(assets?.canActivate?.length).toBe(2);
-    expect(typeof assets?.data?.['authGuardPipe']).toBe('function');
+    expect(assets?.canActivate?.[0]).toBe(sneatAuthGuard);
   });
 
   it('mounts the space-scoped routes lazily', () => {

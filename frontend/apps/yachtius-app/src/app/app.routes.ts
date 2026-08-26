@@ -1,6 +1,5 @@
 import { Route } from '@angular/router';
-import { AuthGuard } from '@angular/fire/auth-guard';
-import { redirectToLoginIfNotSignedIn } from '@sneat/auth-core';
+import { sneatAuthGuard } from '@sneat/auth-core';
 import { spaceHomeRedirectGuard } from '@sneat/space-services';
 
 export const appRoutes: Route[] = [
@@ -19,11 +18,8 @@ export const appRoutes: Route[] = [
       import('./home/yachtius-home-page.component').then(
         (m) => m.YachtiusHomePageComponent,
       ),
-    canActivate: [AuthGuard, spaceHomeRedirectGuard('boats')],
-    data: {
-      title: 'My boats',
-      authGuardPipe: () => redirectToLoginIfNotSignedIn,
-    },
+    canActivate: [sneatAuthGuard, spaceHomeRedirectGuard('boats')],
+    data: { title: 'My boats' },
   },
   {
     path: 'space/:spaceType/:spaceID',
@@ -41,7 +37,7 @@ export const appRoutes: Route[] = [
       import('./my/my-profile-page.component').then(
         (m) => m.MyProfilePageComponent,
       ),
-    canActivate: [AuthGuard],
-    data: { title: 'My profile', authGuardPipe: () => redirectToLoginIfNotSignedIn },
+    canActivate: [sneatAuthGuard],
+    data: { title: 'My profile' },
   },
 ];

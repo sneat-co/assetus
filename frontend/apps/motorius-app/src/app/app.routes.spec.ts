@@ -1,3 +1,4 @@
+import { sneatAuthGuard } from '@sneat/auth-core';
 import { appRoutes } from './app.routes';
 
 describe('appRoutes', () => {
@@ -12,9 +13,9 @@ describe('appRoutes', () => {
   it('guards /vehicles so unauthenticated users go to login and resolves the space', () => {
     const vehicles = appRoutes.find((r) => r.path === 'vehicles');
     expect(typeof vehicles?.loadComponent).toBe('function');
-    // AuthGuard (login redirect) + the space-vehicles redirect guard.
+    // sneatAuthGuard (login redirect) + the space-vehicles redirect guard.
     expect(vehicles?.canActivate?.length).toBe(2);
-    expect(typeof vehicles?.data?.['authGuardPipe']).toBe('function');
+    expect(vehicles?.canActivate?.[0]).toBe(sneatAuthGuard);
   });
 
   it('mounts the space-scoped routes lazily', () => {
