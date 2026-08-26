@@ -9,7 +9,7 @@ import { SneatApp } from '@sneat/core';
 import { authRoutes } from '@sneat/auth-ui';
 import { provideAssetus } from '@sneat/extension-assetus';
 import { provideContactus } from '@sneat/extension-contactus';
-import { provideCalendariusInternal } from '@sneat/extension-calendarius-internal';
+import { provideCalendarius } from '@sneat/extension-calendarius';
 import { appRoutes } from './app.routes';
 import { assetusAppEnvironmentConfig } from '../environments/environment';
 
@@ -19,7 +19,7 @@ export const appConfig: ApplicationConfig = {
     ...getStandardSneatProviders(assetusAppEnvironmentConfig),
     ...provideAssetus(),
     ...provideContactus(),
-    ...provideCalendariusInternal(),
+    ...provideCalendarius(),
     // 'assetus' is not yet a member of the @sneat/core SneatApp union; cast
     // until it is registered upstream (tracked follow-up).
     provideAppInfo({ appId: 'assetus' as SneatApp, appTitle: 'Assetus.app' }),
