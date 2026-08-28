@@ -54,6 +54,19 @@ jobs:
       working-directory: frontend
       targets: "lint test build"
 
+  frontend-app-lint:
+    name: Ionic application lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Setup pnpm + Node
+        uses: sneat-co/cicd/actions/setup-pnpm-node@main
+        with:
+          working-directory: frontend
+      - name: Lint every Ionic application
+        working-directory: frontend
+        run: pnpm exec nx run-many -t lint -p assetus-app motorius-app yachtius-app
+
   # E2E (unauthenticated smoke) runs only after both backend and frontend
   # succeed. One job per branded surface over assetus.
   e2e:
