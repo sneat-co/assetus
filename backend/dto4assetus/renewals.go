@@ -1,6 +1,18 @@
 package dto4assetus
 
-import "github.com/sneat-co/sneat-core-modules/spaceus/dto4spaceus"
+import (
+	"fmt"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/sneat-co/sneat-core-modules/spaceus/dto4spaceus"
+)
+
+const (
+	MaxFinancialRenewalsPageSize  = 64
+	MaxFinancialRenewalWindowDays = 366
+)
 
 // RenewalsRequest lists upcoming renewals across all asset types.
 type RenewalsRequest struct {
@@ -39,4 +51,46 @@ type RenewalItem struct {
 // Calendarius sync consumes to create renewal happenings.
 type RenewalsResponse struct {
 	Renewals []RenewalItem `json:"renewals"`
+}
+
+// FinancialRenewalsRequest scans one bounded page of Space assets and returns
+// renewal occurrences derived for the exact inclusive date window.
+type FinancialRenewalsRequest struct {
+	dto4spaceus.SpaceRequest
+	FromDate string `json:"fromDate"`
+	ToDate   string `json:"toDate"`
+	PageSize int    `json:"pageSize"`
+	Cursor   string `json:"cursor,omitempty"`
+}
+
+func (v FinancialRenewalsRequest) Validate() error {
+	if err := v.SpaceRequest.Validate(); err != nil {
+		return err
+	}
+	from, err := time.Parse(time.DateOnly, v.FromDate)
+	if err != nil || from.Format(time.DateOnly) != v.FromDate {
+		return fmt.Errorf("fromDate must be a real ISO date")
+	}
+	to, err := time.Parse(time.DateOnly, v.ToDate)
+	if err != nil || to.Format(time.DateOnly) != v.ToDate || to.Before(from) {
+		return fmt.Errorf("toDate must be a real ISO date on or after fromDate")
+	}
+	if int(to.Sub(from).Hours()/24)+1 > MaxFinancialRenewalWindowDays {
+		return fmt.Errorf("financial renewal window exceeds %d days", MaxFinancialRenewalWindowDays)
+	}
+	if v.PageSize < 1 || v.PageSize > MaxFinancialRenewalsPageSize {
+		return fmt.Errorf("pageSize must be between 1 and %d", MaxFinancialRenewalsPageSize)
+	}
+	if len(v.Cursor) > 1024 || !utf8.ValidString(v.Cursor) || strings.TrimSpace(v.Cursor) != v.Cursor || strings.ContainsAny(v.Cursor, "\r\n") {
+		return fmt.Errorf("cursor is invalid")
+	}
+	return nil
+}
+
+// FinancialRenewalsResponse is complete only after the final asset page.
+// A page can contain no renewals while HasMore remains true.
+type FinancialRenewalsResponse struct {
+	Renewals   []RenewalItem `json:"renewals"`
+	HasMore    bool          `json:"hasMore"`
+	NextCursor string        `json:"nextCursor,omitempty"`
 }
