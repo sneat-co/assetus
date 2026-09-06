@@ -93,8 +93,9 @@ func (v FinancialRenewalsRequest) Validate() error {
 	return nil
 }
 
-// FinancialRenewalsResponse is complete only after the final asset page.
-// A page can contain no renewals while HasMore remains true.
+// FinancialRenewalsResponse can claim a consistent snapshot only when the
+// bounded query finishes on its first page. Traversing multiple pages can
+// observe asset mutations, even after the final page is reached.
 type FinancialRenewalsResponse struct {
 	Renewals           []RenewalItem `json:"renewals"`
 	OverdueRenewals    []RenewalItem `json:"overdueRenewals"`
