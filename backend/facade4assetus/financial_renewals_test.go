@@ -2,6 +2,7 @@ package facade4assetus
 
 import (
 	"testing"
+	"time"
 
 	"github.com/sneat-co/assetus/backend/const4assetus"
 	"github.com/sneat-co/assetus/backend/dto4assetus"
@@ -28,6 +29,40 @@ func TestListFinancialRenewalsProjectsYearlyDatesAndKeepsOneOffDatesLiteral(t *t
 	if len(response.Renewals) != 1 || response.Renewals[0].Kind != "nct" || response.Renewals[0].DueOn != "2026-02-28" {
 		t.Fatalf("renewals = %+v, want the clamped yearly NCT only", response.Renewals)
 	}
+	if len(response.OverdueRenewals) != 2 {
+		t.Fatalf("overdue source reminders = %+v", response.OverdueRenewals)
+	}
+	for _, overdue := range response.OverdueRenewals {
+		if overdue.TemporalBasis != "recorded_overdue" || overdue.Amount != nil {
+			t.Fatalf("overdue reminder asserted payment state or amount: %+v", overdue)
+		}
+	}
+}
+
+func TestListFinancialRenewalsNeverProjectsBeforeSourceAnchor(t *testing.T) {
+	item := dto4assetus.RenewalItem{AssetID: "car", Kind: "tax", DueOn: "2027-09-15", Period: dto4assetus.RenewalPeriodYearly}
+	from := mustDate(t, "2026-09-01")
+	to := mustDate(t, "2026-09-30")
+	if got := renewalOccurrencesInWindow(item, from, to); len(got) != 0 {
+		t.Fatalf("invented a pre-anchor renewal: %+v", got)
+	}
+}
+
+func TestListFinancialRenewalsReturnsAuthoritativeDigitalRenewalCost(t *testing.T) {
+	const spaceID coretypes.SpaceID = "space1"
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	seedExtraAsset(t, ctx, spaceID, "example.com", const4assetus.CategoryDigitalAsset, const4assetus.TypeDigitalDomain,
+		extras4assetus.AssetExtraTypeDigitalAsset,
+		map[string]any{"identifier": "example.com", "renewalDate": "2026-11-10", "renewalCost": map[string]any{"currency": "EUR", "value": 1500}})
+	response, err := ListFinancialRenewals(userCtx(ctx, testUserID), dto4assetus.FinancialRenewalsRequest{
+		SpaceRequest: spaceRequest(spaceID), FromDate: "2026-11-01", ToDate: "2026-11-30", PageSize: 64,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(response.Renewals) != 1 || response.Renewals[0].Amount == nil || response.Renewals[0].Amount.Value != 1500 || response.Renewals[0].Amount.Currency != "EUR" {
+		t.Fatalf("digital renewal = %+v", response.Renewals)
+	}
 }
 
 func TestListFinancialRenewalsUsesBoundedAssetCursorPages(t *testing.T) {
@@ -47,6 +82,9 @@ func TestListFinancialRenewalsUsesBoundedAssetCursorPages(t *testing.T) {
 	if len(first.Renewals) != 1 || !first.HasMore || first.NextCursor == "" {
 		t.Fatalf("first page = %+v", first)
 	}
+	if first.SnapshotConsistent || first.IncompleteReason == "" {
+		t.Fatalf("paged response made a false snapshot claim: %+v", first)
+	}
 	request.Cursor = first.NextCursor
 	mismatched := request
 	mismatched.FromDate = "2026-08-01"
@@ -63,6 +101,15 @@ func TestListFinancialRenewalsUsesBoundedAssetCursorPages(t *testing.T) {
 	if first.Renewals[0].AssetID == second.Renewals[0].AssetID {
 		t.Fatal("asset cursor repeated the first asset")
 	}
+}
+
+func mustDate(t *testing.T, value string) time.Time {
+	t.Helper()
+	parsed, err := time.Parse(time.DateOnly, value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return parsed
 }
 
 func TestListFinancialRenewalsDisclosesEmptyAssetPageWithMore(t *testing.T) {

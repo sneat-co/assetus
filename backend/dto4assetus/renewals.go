@@ -6,6 +6,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/crediterra/money"
 	"github.com/sneat-co/sneat-core-modules/spaceus/dto4spaceus"
 )
 
@@ -45,6 +46,11 @@ type RenewalItem struct {
 	Kind   string        `json:"kind"`
 	DueOn  string        `json:"dueOn"` // ISO "YYYY-MM-DD"
 	Period RenewalPeriod `json:"period"`
+	// Amount is present only when Assetus owns an authoritative renewal cost.
+	Amount *money.Amount `json:"amount,omitempty"`
+	// TemporalBasis distinguishes a projected due date from a stale recorded
+	// reminder. A recorded overdue date is not evidence of an unpaid bill.
+	TemporalBasis string `json:"temporalBasis,omitempty"`
 }
 
 // RenewalsResponse returns upcoming renewals, soonest first. It is the source a
@@ -90,7 +96,10 @@ func (v FinancialRenewalsRequest) Validate() error {
 // FinancialRenewalsResponse is complete only after the final asset page.
 // A page can contain no renewals while HasMore remains true.
 type FinancialRenewalsResponse struct {
-	Renewals   []RenewalItem `json:"renewals"`
-	HasMore    bool          `json:"hasMore"`
-	NextCursor string        `json:"nextCursor,omitempty"`
+	Renewals           []RenewalItem `json:"renewals"`
+	OverdueRenewals    []RenewalItem `json:"overdueRenewals"`
+	HasMore            bool          `json:"hasMore"`
+	NextCursor         string        `json:"nextCursor,omitempty"`
+	SnapshotConsistent bool          `json:"snapshotConsistent"`
+	IncompleteReason   string        `json:"incompleteReason,omitempty"`
 }

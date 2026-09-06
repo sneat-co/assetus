@@ -26,6 +26,9 @@ func applianceExtra(a *dbo4assetus.AssetDbo) (*extras4assetus.AssetApplianceExtr
 func electronicsExtra(a *dbo4assetus.AssetDbo) (*extras4assetus.AssetElectronicsExtra, bool) {
 	return typedExtra[*extras4assetus.AssetElectronicsExtra](a, extras4assetus.AssetExtraTypeElectronics)
 }
+func digitalAssetExtra(a *dbo4assetus.AssetDbo) (*extras4assetus.AssetDigitalAssetExtra, bool) {
+	return typedExtra[*extras4assetus.AssetDigitalAssetExtra](a, extras4assetus.AssetExtraTypeDigitalAsset)
+}
 
 // typedExtra resolves an asset's typed extra when its extraType matches.
 func typedExtra[T any](a *dbo4assetus.AssetDbo, want extra.Type) (T, bool) {
@@ -119,6 +122,12 @@ func collectRenewals(assetID string, a *dbo4assetus.AssetDbo) []dto4assetus.Rene
 	case extras4assetus.AssetExtraTypeElectronics:
 		if el, ok := electronicsExtra(a); ok {
 			out = appendDate(out, mk, "warranty", el.WarrantyExpiresOn, dto4assetus.RenewalPeriodOnce)
+		}
+	case extras4assetus.AssetExtraTypeDigitalAsset:
+		if digital, ok := digitalAssetExtra(a); ok && digital.RenewalDate != "" {
+			item := mk("digital_renewal", digital.RenewalDate, dto4assetus.RenewalPeriodYearly)
+			item.Amount = digital.RenewalCost
+			out = append(out, item)
 		}
 	}
 	return out

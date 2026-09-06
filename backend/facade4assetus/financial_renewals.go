@@ -16,29 +16,26 @@ import (
 )
 
 // ListFinancialRenewals returns renewal occurrences from one bounded asset
-// page. Dates are owner-derived facts; amounts remain absent because Assetus
-// does not own authoritative premium or service prices for these records.
+// page. Dates are owner-derived facts; an amount is present only for a source
+// such as a digital asset whose renewal cost Assetus records explicitly.
 func ListFinancialRenewals(ctx facade.ContextWithUser, request dto4assetus.FinancialRenewalsRequest) (response dto4assetus.FinancialRenewalsResponse, err error) {
 	response.Renewals = make([]dto4assetus.RenewalItem, 0)
+	response.OverdueRenewals = make([]dto4assetus.RenewalItem, 0)
 	if err = request.Validate(); err != nil {
 		return response, err
-	}
-	err = dal4assetus.RunAssetWorker(ctx, request.SpaceID, "",
-		func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *dal4assetus.AssetWorkerParams) error {
-			return nil
-		})
-	if err != nil {
-		return response, err
-	}
-	db, err := facade.GetSneatDB(ctx)
-	if err != nil {
-		return response, fmt.Errorf("failed to get db: %w", err)
 	}
 	after, err := decodeFinancialRenewalCursor(request)
 	if err != nil {
 		return response, err
 	}
-	assets, hasMore, err := dal4assetus.ListAssetsPage(ctx, db, request.SpaceID, request.PageSize, after)
+	var assets []dal4assetus.AssetListEntry
+	var hasMore bool
+	err = dal4assetus.RunAssetWorker(ctx, request.SpaceID, "",
+		func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *dal4assetus.AssetWorkerParams) error {
+			var queryErr error
+			assets, hasMore, queryErr = dal4assetus.ListAssetsPage(ctx, tx, request.SpaceID, request.PageSize, after)
+			return queryErr
+		})
 	if err != nil {
 		return response, err
 	}
@@ -47,6 +44,12 @@ func ListFinancialRenewals(ctx facade.ContextWithUser, request dto4assetus.Finan
 	for _, asset := range assets {
 		for _, renewal := range collectRenewals(asset.ID, asset.Dbo) {
 			response.Renewals = append(response.Renewals, renewalOccurrencesInWindow(renewal, from, to)...)
+			if due, parseErr := time.Parse(time.DateOnly, renewal.DueOn); parseErr == nil && due.Before(from) {
+				overdue := renewal
+				overdue.Amount = nil
+				overdue.TemporalBasis = "recorded_overdue"
+				response.OverdueRenewals = append(response.OverdueRenewals, overdue)
+			}
 		}
 	}
 	sort.SliceStable(response.Renewals, func(i, j int) bool {
@@ -59,11 +62,18 @@ func ListFinancialRenewals(ctx facade.ContextWithUser, request dto4assetus.Finan
 		}
 		return a.Kind < b.Kind
 	})
+	sort.SliceStable(response.OverdueRenewals, func(i, j int) bool {
+		return response.OverdueRenewals[i].DueOn < response.OverdueRenewals[j].DueOn
+	})
 	response.HasMore = hasMore
+	response.SnapshotConsistent = !hasMore && request.Cursor == ""
+	if !response.SnapshotConsistent {
+		response.IncompleteReason = "asset_collection_mutable_between_pages"
+	}
 	if hasMore && len(assets) > 0 {
 		response.NextCursor, err = encodeFinancialRenewalCursor(request, assets[len(assets)-1].ID)
 		if err != nil {
-			return dto4assetus.FinancialRenewalsResponse{Renewals: make([]dto4assetus.RenewalItem, 0)}, err
+			return dto4assetus.FinancialRenewalsResponse{Renewals: make([]dto4assetus.RenewalItem, 0), OverdueRenewals: make([]dto4assetus.RenewalItem, 0)}, err
 		}
 	}
 	return response, nil
@@ -125,11 +135,12 @@ func renewalOccurrencesInWindow(renewal dto4assetus.RenewalItem, from, to time.T
 			day = last
 		}
 		occurrence := time.Date(year, due.Month(), day, 0, 0, 0, 0, time.UTC)
-		if occurrence.Before(from) || occurrence.After(to) {
+		if occurrence.Before(due) || occurrence.Before(from) || occurrence.After(to) {
 			continue
 		}
 		projected := renewal
 		projected.DueOn = occurrence.Format(time.DateOnly)
+		projected.TemporalBasis = "scheduled"
 		result = append(result, projected)
 	}
 	return result

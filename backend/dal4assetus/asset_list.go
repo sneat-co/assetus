@@ -50,7 +50,7 @@ func ListAssets(ctx context.Context, db dal.DB, spaceID coretypes.SpaceID) ([]As
 
 // ListAssetsPage reads at most limit+1 assets in canonical document-ID order.
 // The extra record is used only to disclose whether another page exists.
-func ListAssetsPage(ctx context.Context, db dal.DB, spaceID coretypes.SpaceID, limit int, after string) (assets []AssetListEntry, hasMore bool, err error) {
+func ListAssetsPage(ctx context.Context, queryExecutor dal.QueryExecutor, spaceID coretypes.SpaceID, limit int, after string) (assets []AssetListEntry, hasMore bool, err error) {
 	q := dal.From(assetsCollectionRef(spaceID)).NewQuery().
 		OrderBy(dal.Ascending(dal.DocumentID())).Limit(limit + 1)
 	if after != "" {
@@ -63,7 +63,7 @@ func ListAssetsPage(ctx context.Context, db dal.DB, spaceID coretypes.SpaceID, l
 	query := q.SelectIntoRecord(func() record.Record {
 		return record.NewRecordWithIncompleteKey(dbo4assetus.AssetsCollection, reflect.String, new(dbo4assetus.AssetDbo))
 	})
-	records, err := dal.ExecuteQueryAndReadAllToRecords(ctx, query, db, dal.WithLimit(limit+1))
+	records, err := dal.ExecuteQueryAndReadAllToRecords(ctx, query, queryExecutor, dal.WithLimit(limit+1))
 	if err != nil {
 		return nil, false, fmt.Errorf("failed to list asset page: %w", err)
 	}
