@@ -1,6 +1,8 @@
 package facade4assetus
 
 import (
+	"encoding/base64"
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -158,5 +160,60 @@ func TestListFinancialRenewalsRejectsNonMemberAndUnboundedWindow(t *testing.T) {
 	request.ToDate = "2027-01-02"
 	if _, err := ListFinancialRenewals(userCtx(ctx, testUserID), request); err == nil {
 		t.Fatal("unbounded renewal window was accepted")
+	}
+}
+
+// A cursor is bound to one authorized query. Changing its Space or window must
+// not turn an authorized first page into an unrelated continuation.
+func TestFinancialRenewalsRejectsReboundAndMalformedCursors(t *testing.T) {
+	const spaceID coretypes.SpaceID = "space1"
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	request := dto4assetus.FinancialRenewalsRequest{
+		SpaceRequest: spaceRequest(spaceID), FromDate: "2026-09-01", ToDate: "2026-09-30", PageSize: 1,
+	}
+	cursor, err := encodeFinancialRenewalCursor(request, "asset-a")
+	if err != nil {
+		t.Fatal(err)
+	}
+	request.Cursor = cursor
+	cases := []struct {
+		name   string
+		change func(*dto4assetus.FinancialRenewalsRequest)
+	}{
+		{"other Space", func(r *dto4assetus.FinancialRenewalsRequest) { r.SpaceID = "private-space" }},
+		{"different end", func(r *dto4assetus.FinancialRenewalsRequest) { r.ToDate = "2026-10-01" }},
+		{"different page size", func(r *dto4assetus.FinancialRenewalsRequest) { r.PageSize = 2 }},
+		{"invalid encoding", func(r *dto4assetus.FinancialRenewalsRequest) { r.Cursor = "!" }},
+		{"invalid JSON", func(r *dto4assetus.FinancialRenewalsRequest) {
+			r.Cursor = base64.RawURLEncoding.EncodeToString([]byte("{"))
+		}},
+		{"reserved document escape", func(r *dto4assetus.FinancialRenewalsRequest) {
+			payload, marshalErr := json.Marshal(financialRenewalCursor{Version: 1, AssetID: "other%2Fasset", QuerySum: financialRenewalQuerySum(*r)})
+			if marshalErr != nil {
+				t.Fatal(marshalErr)
+			}
+			r.Cursor = base64.RawURLEncoding.EncodeToString(payload)
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			changed := request
+			tc.change(&changed)
+			response, err := ListFinancialRenewals(userCtx(ctx, testUserID), changed)
+			if err == nil || len(response.Renewals) != 0 || response.SnapshotConsistent {
+				t.Fatalf("invalid continuation returned trusted data: response=%+v error=%v", response, err)
+			}
+		})
+	}
+}
+
+func TestFinancialRenewalsEmptyMaximumWindowIsComplete(t *testing.T) {
+	const spaceID coretypes.SpaceID = "space1"
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	response, err := ListFinancialRenewals(userCtx(ctx, testUserID), dto4assetus.FinancialRenewalsRequest{
+		SpaceRequest: spaceRequest(spaceID), FromDate: "2024-01-01", ToDate: "2024-12-31", PageSize: 64,
+	})
+	if err != nil || !response.SnapshotConsistent || response.HasMore || response.Renewals == nil || response.OverdueRenewals == nil {
+		t.Fatalf("366-day empty query must be complete: response=%+v error=%v", response, err)
 	}
 }
