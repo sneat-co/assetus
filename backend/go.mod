@@ -16,7 +16,10 @@ require (
 	github.com/strongo/validation v0.0.13
 )
 
-require golang.org/x/text v0.41.0 // indirect
+require (
+	golang.org/x/sys v0.30.0 // indirect
+	golang.org/x/text v0.41.0 // indirect
+)
 
 require (
 	github.com/RoaringBitmap/roaring/v2 v2.26.0 // indirect
