@@ -2,7 +2,9 @@
   "name": "@sneat/assetus-frontend",
   "version": "0.0.0",
   "license": "MIT",
-  "scripts": {},
+  "scripts": {
+    "build": "nx build assetus-app --base-href=/"
+  },
   "private": true,
   "dependencies": {
     "@angular-devkit/build-angular": "22.1.5",
