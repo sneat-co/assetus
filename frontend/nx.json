@@ -96,9 +96,6 @@
       "ext-assetus-runtime"
     ],
     "projectsRelationship": "fixed",
-    "docker": {
-      "skipVersionActions": true
-    },
     "releaseTag": {
       "pattern": "v{version}"
     },
@@ -106,7 +103,8 @@
       "automaticFromRef": true
     },
     "version": {
-      "preVersionCommand": "pnpm dlx nx run-many -t build"
+      "preVersionCommand": "pnpm exec nx build ext-assetus-runtime",
+      "versionActions": "@nx/js/src/release/version-actions"
     }
   },
   "plugins": [
