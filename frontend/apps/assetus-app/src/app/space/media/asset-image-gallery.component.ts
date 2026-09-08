@@ -8,15 +8,13 @@ import {
 } from '@angular/core';
 import { ILinkMediaRequest, IMediaRef } from '@sneat/extension-media-contract';
 import { MediaEditorComponent, MediaImageComponent } from '@sneat/media';
-import {
-  IonButton,
-  IonButtons,
-  IonContent,
-  IonHeader,
-  IonModal,
-  IonTitle,
-  IonToolbar,
-} from '@ionic/angular/standalone';
+import { IonButton } from '@ionic/angular/ion-button';
+import { IonButtons } from '@ionic/angular/ion-buttons';
+import { IonContent } from '@ionic/angular/ion-content';
+import { IonHeader } from '@ionic/angular/ion-header';
+import { IonModal } from '@ionic/angular/ion-modal';
+import { IonTitle } from '@ionic/angular/ion-title';
+import { IonToolbar } from '@ionic/angular/ion-toolbar';
 import {
   AssetImageGalleryContext,
   AssetImageMedia,
@@ -47,9 +45,12 @@ import {
       <div class="asset-image-grid">
         @for (image of images(); track image.slot) {
           <article class="asset-image-card">
-            <ion-button fill="clear" (click)="previewing.set(image.ref)">
+            <ion-button fill="clear" (click)="previewing.set(image)">
               <sneat-media-image
                 [mediaID]="image.ref.mediaID"
+                [crop]="image.ref.crop"
+                [target]="targetFor(image.slot)"
+                [role]="attachmentRole"
                 variant="thumbnail"
                 [alt]="'Image for ' + assetID()"
                 imageClass="asset-image-thumbnail"
@@ -72,7 +73,10 @@ import {
       />
     </section>
 
-    <ion-modal [isOpen]="!!previewing()" (didDismiss)="previewing.set(undefined)">
+    <ion-modal
+      [isOpen]="!!previewing()"
+      (didDismiss)="previewing.set(undefined)"
+    >
       <ng-template>
         <ion-header>
           <ion-toolbar>
@@ -85,7 +89,10 @@ import {
         <ion-content class="ion-padding">
           @if (previewing(); as image) {
             <sneat-media-image
-              [mediaID]="image.mediaID"
+              [mediaID]="image.ref.mediaID"
+              [crop]="image.ref.crop"
+              [target]="targetFor(image.slot)"
+              [role]="attachmentRole"
               variant="large"
               [alt]="'Image for ' + assetID()"
               imageClass="asset-image-large"
@@ -96,10 +103,25 @@ import {
     </ion-modal>
   `,
   styles: `
-    .asset-image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); gap: 0.75rem; }
-    .asset-image-card { display: grid; gap: 0.25rem; }
-    :host ::ng-deep .asset-image-thumbnail { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 0.5rem; }
-    :host ::ng-deep .asset-image-large { width: 100%; height: auto; }
+    .asset-image-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+      gap: 0.75rem;
+    }
+    .asset-image-card {
+      display: grid;
+      gap: 0.25rem;
+    }
+    :host ::ng-deep .asset-image-thumbnail {
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: cover;
+      border-radius: 0.5rem;
+    }
+    :host ::ng-deep .asset-image-large {
+      width: 100%;
+      height: auto;
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -110,8 +132,12 @@ export class AssetImageGalleryComponent {
   readonly imageMediaChanged = output<AssetImageMedia>();
 
   readonly attachmentRole: ILinkMediaRequest['role'] = 'attachment';
-  readonly previewing = signal<IMediaRef>();
-  private readonly localChanges = signal<Record<string, IMediaRef | undefined>>({});
+  readonly previewing = signal<
+    { readonly slot: string; readonly ref: IMediaRef } | undefined
+  >(undefined);
+  private readonly localChanges = signal<Record<string, IMediaRef | undefined>>(
+    {},
+  );
   readonly newSlot = signal(this.createSlot());
   readonly images = computed(() => {
     const media: Record<string, IMediaRef> = { ...this.imageMedia() };
