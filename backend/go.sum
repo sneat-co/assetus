@@ -14,6 +14,8 @@ github.com/sneat-co/sneat-core-modules v0.65.13 h1:vWRVd2pDQoyq3G2jpFCYLl+OMQlF8
 github.com/sneat-co/sneat-core-modules v0.65.13/go.mod h1:1Av8i15j4Cn+QR6d+1t911BQBaXrOgaHyVKoJ3yEKrM=
 github.com/sneat-co/sneat-ext-contracts/contactus v0.12.3 h1:8zAzyYVmcV0ojIIoTmf2HBkbAKM9v91GhIxXAGq9qsw=
 github.com/sneat-co/sneat-ext-contracts/contactus v0.12.3/go.mod h1:XVBZyG6/VU80XR5MTH8k4z3ItX00IyMDpvUOOcUhts4=
+github.com/sneat-co/sneat-ext-contracts/media v0.1.1 h1:3IAIiloQ7NRNgPTkpaVIIh4FnskrJVvz1gfszpKbkfc=
+github.com/sneat-co/sneat-ext-contracts/media v0.1.1/go.mod h1:h9Oe1tfafplZzHu8JhDNmyHkKKiYSP77qKPH6TAFj9k=
 github.com/sneat-co/sneat-go-core v0.67.10-0.20260906163259-ae0ddbe770a8 h1:+UF26KuyIgHT2tNijNPvEl5JAMbxJCjKeSF4SI5n7qQ=
 github.com/sneat-co/sneat-go-core v0.67.10-0.20260906163259-ae0ddbe770a8/go.mod h1:yaR/uL4FFwJi03rAfjV1Usuro6Mblxnk9W4yDvj7gZ0=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=

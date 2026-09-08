@@ -29,6 +29,7 @@ import {
   visibilityOptions,
 } from '@sneat/extension-assetus-contract';
 import { AssetHistoryTimelineComponent } from '../../components/asset-history-timeline/asset-history-timeline.component';
+import { AssetImageGalleryComponent } from '../../components/asset-image-gallery/asset-image-gallery.component';
 
 // Read-only asset detail page (route `asset/:assetID`). Reads the asset live
 // from Firestore via AssetService.watchAssetByID(space, id) so it auto-refreshes
@@ -40,6 +41,7 @@ import { AssetHistoryTimelineComponent } from '../../components/asset-history-ti
   imports: [
     SpaceServiceModule,
     AssetHistoryTimelineComponent,
+    AssetImageGalleryComponent,
     IonHeader,
     IonToolbar,
     IonTitle,
