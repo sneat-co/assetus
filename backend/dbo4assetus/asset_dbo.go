@@ -8,6 +8,7 @@ import (
 	"github.com/crediterra/money"
 	"github.com/sneat-co/assetus/backend/const4assetus"
 	"github.com/sneat-co/sneat-core-modules/core/extra"
+	"github.com/sneat-co/sneat-ext-contracts/media/models4media"
 	"github.com/sneat-co/sneat-go-core/geo"
 	"github.com/sneat-co/sneat-go-core/models/dbmodels"
 	"github.com/sneat-co/sneat-go-core/validate"
@@ -100,10 +101,17 @@ type AssetBase struct {
 	Notes           string          `json:"notes,omitempty" firestore:"notes,omitempty"`
 	Tags            []string        `json:"tags,omitempty" firestore:"tags,omitempty"`
 
-	// Photos is reserved for a fast-follow and is NOT implemented in the MVP.
-	// It is declared so the schema does not need reshaping when photo
-	// upload/storage lands.
+	// Photos is retained only for compatibility with legacy Assetus records. New
+	// image attachments are owned by the shared media service and referenced by
+	// ImageMedia; clients must not write either field directly.
 	Photos []string `json:"photos,omitempty" firestore:"photos,omitempty"`
+
+	// ImageMedia is the gallery of image forward refs. The map key is a stable
+	// shared-media gallery slot carried as Target.ParentID;
+	// the value is the immutable MediaAsset reference. This lets one asset have
+	// multiple independent MediaLinks without creating Assetus-specific storage
+	// or upload records. The media target adapter is the sole writer.
+	ImageMedia map[string]models4media.Ref `json:"imageMedia,omitempty" firestore:"imageMedia,omitempty"`
 
 	// --- Ported legacy fields (all OPTIONAL) -----------------------------
 	// These fields are merged in from the legacy AssetBrief/AssetBaseDbo and
@@ -237,6 +245,14 @@ func (v AssetBase) Validate() error {
 	for i, tag := range v.Tags {
 		if strings.TrimSpace(tag) == "" {
 			return validation.NewErrBadRecordFieldValue(fmt.Sprintf("tags[%d]", i), "tag must not be empty")
+		}
+	}
+	for slot, media := range v.ImageMedia {
+		if strings.TrimSpace(slot) == "" {
+			return validation.NewErrBadRecordFieldValue("imageMedia", "gallery slot must not be empty")
+		}
+		if err := media.Validate(); err != nil {
+			return validation.NewErrBadRecordFieldValue("imageMedia."+slot, err.Error())
 		}
 	}
 

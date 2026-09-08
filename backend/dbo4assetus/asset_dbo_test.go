@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/sneat-co/assetus/backend/const4assetus"
+	"github.com/sneat-co/sneat-ext-contracts/media/models4media"
 	"github.com/sneat-co/sneat-go-core/coretypes"
 	"github.com/sneat-co/sneat-go-core/models/dbmodels"
 	"github.com/strongo/strongoapp/with"
@@ -33,6 +34,26 @@ func TestAssetBaseValidate_RequiredName(t *testing.T) {
 	a.Name = "   "
 	if err := a.Validate(); err == nil {
 		t.Error("expected missing-name error, got nil")
+	}
+}
+
+func TestAssetBaseValidate_ImageMediaRequiresSlotsAndMediaIDs(t *testing.T) {
+	asset := validAssetBase()
+	asset.ImageMedia = map[string]models4media.Ref{
+		"front": {MediaID: "m_front"},
+		"scan":  {MediaID: "m_scan"},
+	}
+	if err := asset.Validate(); err != nil {
+		t.Fatalf("valid image media rejected: %v", err)
+	}
+	asset.ImageMedia[""] = models4media.Ref{MediaID: "m_bad"}
+	if err := asset.Validate(); err == nil {
+		t.Fatal("expected empty image gallery slot to be rejected")
+	}
+	delete(asset.ImageMedia, "")
+	asset.ImageMedia["front"] = models4media.Ref{}
+	if err := asset.Validate(); err == nil {
+		t.Fatal("expected missing media ID to be rejected")
 	}
 }
 
