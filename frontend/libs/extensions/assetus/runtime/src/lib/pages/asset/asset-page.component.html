@@ -49,6 +49,16 @@
     </ion-item>
   </ion-list>
 
+  @if (space?.id; as spaceID) {
+    @if ($assetID(); as assetID) {
+      <assetus-image-gallery
+        [spaceID]="spaceID"
+        [assetID]="assetID"
+        [imageMedia]="$asset()?.imageMedia || {}"
+      />
+    }
+  }
+
   <assetus-asset-history-timeline
     [spaceID]="space?.id"
     [assetID]="$assetID()"
