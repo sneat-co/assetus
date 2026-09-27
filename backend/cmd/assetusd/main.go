@@ -13,6 +13,11 @@ import (
 	"github.com/sneat-co/assetus/backend/internal/health"
 )
 
+var (
+	listenAndServe = http.ListenAndServe
+	logFatalf      = log.Fatalf
+)
+
 func main() {
 	addr := os.Getenv("ASSETUS_ADDR")
 	if addr == "" {
@@ -23,7 +28,7 @@ func main() {
 	mux.Handle("GET /health", health.Handler())
 
 	log.Printf("assetusd listening on %s", addr)
-	if err := http.ListenAndServe(addr, mux); err != nil {
-		log.Fatalf("assetusd failed: %v", err)
+	if err := listenAndServe(addr, mux); err != nil {
+		logFatalf("assetusd failed: %v", err)
 	}
 }

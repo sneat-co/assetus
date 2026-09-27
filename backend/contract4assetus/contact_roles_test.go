@@ -7,6 +7,7 @@ func TestContactRolesAreCategoryAndSubtypeSpecific(t *testing.T) {
 		category, assetType, role string
 	}{
 		{category: "document", assetType: "passport", role: "holder"},
+		{category: "document", assetType: "marriage_cert", role: "spouse"},
 		{category: "document", assetType: "birth_cert", role: "parent"},
 		{category: "document", assetType: "insurance", role: "insured"},
 		{category: "vehicles", assetType: "car", role: "primary_driver"},

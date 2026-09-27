@@ -71,10 +71,7 @@ func ListFinancialRenewals(ctx facade.ContextWithUser, request dto4assetus.Finan
 		response.IncompleteReason = "asset_collection_mutable_between_pages"
 	}
 	if hasMore && len(assets) > 0 {
-		response.NextCursor, err = encodeFinancialRenewalCursor(request, assets[len(assets)-1].ID)
-		if err != nil {
-			return dto4assetus.FinancialRenewalsResponse{Renewals: make([]dto4assetus.RenewalItem, 0), OverdueRenewals: make([]dto4assetus.RenewalItem, 0)}, err
-		}
+		response.NextCursor = encodeFinancialRenewalCursor(request, assets[len(assets)-1].ID)
 	}
 	return response, nil
 }
@@ -90,12 +87,9 @@ func financialRenewalQuerySum(request dto4assetus.FinancialRenewalsRequest) stri
 	return hex.EncodeToString(sum[:])
 }
 
-func encodeFinancialRenewalCursor(request dto4assetus.FinancialRenewalsRequest, assetID string) (string, error) {
-	payload, err := json.Marshal(financialRenewalCursor{Version: 1, AssetID: assetID, QuerySum: financialRenewalQuerySum(request)})
-	if err != nil {
-		return "", fmt.Errorf("encode financial renewal cursor: %w", err)
-	}
-	return base64.RawURLEncoding.EncodeToString(payload), nil
+func encodeFinancialRenewalCursor(request dto4assetus.FinancialRenewalsRequest, assetID string) string {
+	payload, _ := json.Marshal(financialRenewalCursor{Version: 1, AssetID: assetID, QuerySum: financialRenewalQuerySum(request)})
+	return base64.RawURLEncoding.EncodeToString(payload)
 }
 
 func decodeFinancialRenewalCursor(request dto4assetus.FinancialRenewalsRequest) (string, error) {

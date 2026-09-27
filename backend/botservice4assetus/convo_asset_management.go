@@ -96,10 +96,7 @@ func (Service) prepareUpdate(
 		return nil, dto4assetus.UpdateAssetRequest{}, contract4assetus.Asset{}, err
 	}
 	projected, err := toContractAsset(request.AssetID, updated)
-	if err != nil {
-		return nil, dto4assetus.UpdateAssetRequest{}, contract4assetus.Asset{}, err
-	}
-	return userCtx, dto, projected, nil
+	return userCtx, dto, projected, err
 }
 
 func validateUpdateAssetDTO(dto dto4assetus.UpdateAssetRequest, asset *dbo4assetus.AssetDbo) error {

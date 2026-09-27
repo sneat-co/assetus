@@ -123,20 +123,10 @@ func newCreateAssetDTO(request contract4assetus.CreateAssetRequest) (dto4assetus
 
 func setTypedExtra(holder *extra.WithExtraField, category const4assetus.Category, metadata contract4assetus.AssetMetadata) error {
 	switch category {
-	case const4assetus.CategoryDocument,
-		const4assetus.CategoryVehicles,
-		const4assetus.CategoryElectronics,
-		const4assetus.CategoryAppliances,
-		const4assetus.CategorySportsEquipment:
+	case const4assetus.CategoryDocument:
 		if err := rejectUnsupportedTypedMetadata(category, metadata, false); err != nil {
 			return err
 		}
-	default:
-		return rejectUnsupportedTypedMetadata(category, metadata, true)
-	}
-
-	switch category {
-	case const4assetus.CategoryDocument:
 		if !hasDocumentMetadata(metadata) {
 			return nil
 		}
@@ -150,6 +140,9 @@ func setTypedExtra(holder *extra.WithExtraField, category const4assetus.Category
 			ExpiresOn:     strings.TrimSpace(metadata.ExpiresOn),
 		})
 	case const4assetus.CategoryVehicles:
+		if err := rejectUnsupportedTypedMetadata(category, metadata, false); err != nil {
+			return err
+		}
 		if !hasVehicleMetadata(metadata) {
 			return nil
 		}
@@ -170,6 +163,9 @@ func setTypedExtra(holder *extra.WithExtraField, category const4assetus.Category
 			WarrantyExpiresOn: strings.TrimSpace(metadata.WarrantyExpiresOn),
 		})
 	case const4assetus.CategoryElectronics:
+		if err := rejectUnsupportedTypedMetadata(category, metadata, false); err != nil {
+			return err
+		}
 		if !hasElectronicsMetadata(metadata) {
 			return nil
 		}
@@ -181,6 +177,9 @@ func setTypedExtra(holder *extra.WithExtraField, category const4assetus.Category
 			WarrantyExpiresOn: strings.TrimSpace(metadata.WarrantyExpiresOn),
 		})
 	case const4assetus.CategoryAppliances:
+		if err := rejectUnsupportedTypedMetadata(category, metadata, false); err != nil {
+			return err
+		}
 		if !hasApplianceMetadata(metadata) {
 			return nil
 		}
@@ -193,6 +192,9 @@ func setTypedExtra(holder *extra.WithExtraField, category const4assetus.Category
 			NextServiceDue:    strings.TrimSpace(metadata.NextServiceDue),
 		})
 	case const4assetus.CategorySportsEquipment:
+		if err := rejectUnsupportedTypedMetadata(category, metadata, false); err != nil {
+			return err
+		}
 		if !hasSportsMetadata(metadata) {
 			return nil
 		}
@@ -202,8 +204,9 @@ func setTypedExtra(holder *extra.WithExtraField, category const4assetus.Category
 			FrameNumber: strings.TrimSpace(metadata.Identifier),
 			BicycleKind: extras4assetus.BicycleKind(strings.TrimSpace(metadata.BicycleKind)),
 		})
+	default:
+		return rejectUnsupportedTypedMetadata(category, metadata, true)
 	}
-	return nil
 }
 
 func hasDocumentMetadata(metadata contract4assetus.AssetMetadata) bool {

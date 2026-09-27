@@ -9,6 +9,7 @@ import (
 
 	"github.com/dal-go/dalgo/dal"
 	"github.com/dal-go/record"
+	"github.com/dal-go/record/update"
 	"github.com/sneat-co/assetus/backend/const4assetus"
 	"github.com/sneat-co/assetus/backend/dbo4assetus"
 	"github.com/sneat-co/sneat-core-modules/spaceus/dbo4spaceus"
@@ -337,3 +338,158 @@ func TestRunAssetWorker_NonMemberRejected(t *testing.T) {
 		t.Error("worker body must not run for a non-member")
 	}
 }
+
+type failingInsertTx struct {
+	dal.ReadwriteTransaction
+	err error
+}
+
+func (f failingInsertTx) Insert(ctx context.Context, record record.Record, opts ...dal.InsertOption) error {
+	return f.err
+}
+
+func TestAppendHistoryEvent_InsertError(t *testing.T) {
+	tx := failingInsertTx{err: errors.New("insert failed")}
+	err := AppendHistoryEvent(context.Background(), tx, "space1", "asset1", "evt1", validHistoryEvent(time.Now()))
+	if err == nil {
+		t.Fatal("expected insert error")
+	}
+}
+
+func TestAppendVehicleRecord_InsertError(t *testing.T) {
+	tx := failingInsertTx{err: errors.New("insert failed")}
+	err := AppendVehicleRecord(context.Background(), tx, "space1", "asset1", "rec1", validVehicleRecord())
+	if err == nil {
+		t.Fatal("expected insert error")
+	}
+}
+
+type errDBTest struct {
+	dal.DB
+	err error
+}
+
+func (m errDBTest) ExecuteQueryToRecordsReader(ctx context.Context, q dal.Query) (dal.RecordsReader, error) {
+	return nil, m.err
+}
+
+func TestListAssetHistory_QueryError(t *testing.T) {
+	memDB := sneatcoretesting.NewMemoryDB()
+	edb := errDBTest{DB: memDB, err: errors.New("query failed")}
+	_, err := ListAssetHistory(context.Background(), edb, "space1", "asset1")
+	if err == nil {
+		t.Fatal("expected query error")
+	}
+}
+
+func TestRunAssetWorker_WorkerError(t *testing.T) {
+	const spaceID coretypes.SpaceID = "space1"
+	baseCtx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, "user1")
+	userCtx := facade.NewContextWithUserID(baseCtx, "user1")
+
+	expectedErr := errors.New("worker failed")
+	err := RunAssetWorker(userCtx, spaceID, "asset1", func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *AssetWorkerParams) error {
+		return expectedErr
+	})
+	if !errors.Is(err, expectedErr) {
+		t.Fatalf("expected %v, got %v", expectedErr, err)
+	}
+}
+
+func TestRunAssetWorker_WithAssetUpdates(t *testing.T) {
+	const spaceID coretypes.SpaceID = "space1"
+	baseCtx, db := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, "user1")
+	userCtx := facade.NewContextWithUserID(baseCtx, "user1")
+
+	const assetID = "asset1"
+	seedAsset(t, db, spaceID, assetID)
+
+	err := RunAssetWorker(userCtx, spaceID, assetID, func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *AssetWorkerParams) error {
+		params.AssetUpdates = []update.Update{
+			update.ByFieldName("name", "Updated Book"),
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("RunAssetWorker with updates failed: %v", err)
+	}
+
+	loaded := NewAssetEntry(spaceID, assetID)
+	if err = GetAssetByID(context.Background(), db, loaded); err != nil {
+		t.Fatalf("failed to read updated asset: %v", err)
+	}
+	if loaded.Data.Name != "Updated Book" {
+		t.Errorf("loaded Name = %q, want Updated Book", loaded.Data.Name)
+	}
+}
+
+type assetFailingTx struct {
+	dal.ReadwriteTransaction
+	failOnAssetKey bool
+	failOnUpdate   bool
+}
+
+func (a assetFailingTx) Get(ctx context.Context, rec record.Record) error {
+	if a.failOnAssetKey && rec.Key().Collection() == dbo4assetus.AssetsCollection {
+		return errors.New("db disk failure")
+	}
+	return a.ReadwriteTransaction.Get(ctx, rec)
+}
+
+func (a assetFailingTx) Update(ctx context.Context, key *record.Key, updates []update.Update, opts ...dal.Precondition) error {
+	if a.failOnUpdate {
+		return errors.New("update disk failure")
+	}
+	return a.ReadwriteTransaction.Update(ctx, key, updates, opts...)
+}
+
+type mockDBWithTx struct {
+	dal.DB
+	tx assetFailingTx
+}
+
+func (m mockDBWithTx) RunReadwriteTransaction(ctx context.Context, f dal.RWTxWorker, options ...dal.TransactionOption) error {
+	return m.DB.RunReadwriteTransaction(ctx, func(ctx context.Context, tx dal.ReadwriteTransaction) error {
+		m.tx.ReadwriteTransaction = tx
+		return f(ctx, m.tx)
+	}, options...)
+}
+
+func TestRunAssetWorker_GetAssetForUpdateError(t *testing.T) {
+	const spaceID coretypes.SpaceID = "space1"
+	_, realDB := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, "user1")
+	mockDB := mockDBWithTx{
+		DB: realDB,
+		tx: assetFailingTx{failOnAssetKey: true},
+	}
+	baseCtx := facade.WithSneatDB(context.Background(), mockDB)
+	userCtx := facade.NewContextWithUserID(baseCtx, "user1")
+
+	err := RunAssetWorker(userCtx, spaceID, "asset1", func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *AssetWorkerParams) error {
+		return nil
+	})
+	if err == nil {
+		t.Fatal("expected GetAssetForUpdate error in RunAssetWorker")
+	}
+}
+
+func TestRunAssetWorker_UpdateError(t *testing.T) {
+	const spaceID coretypes.SpaceID = "space1"
+	_, realDB := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, "user1")
+	seedAsset(t, realDB, spaceID, "asset1")
+	mockDB := mockDBWithTx{
+		DB: realDB,
+		tx: assetFailingTx{failOnUpdate: true},
+	}
+	baseCtx := facade.WithSneatDB(context.Background(), mockDB)
+	userCtx := facade.NewContextWithUserID(baseCtx, "user1")
+
+	err := RunAssetWorker(userCtx, spaceID, "asset1", func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *AssetWorkerParams) error {
+		params.AssetUpdates = []update.Update{update.ByFieldName("name", "Updated Book")}
+		return nil
+	})
+	if err == nil {
+		t.Fatal("expected Update error in RunAssetWorker")
+	}
+}
+

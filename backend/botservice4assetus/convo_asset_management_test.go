@@ -12,6 +12,7 @@ import (
 	"github.com/sneat-co/assetus/backend/extras4assetus"
 	"github.com/sneat-co/sneat-core-modules/core/extra"
 	"github.com/sneat-co/sneat-ext-contracts/contactus/contract4contactus"
+	"github.com/sneat-co/sneat-go-core/models/dbmodels"
 )
 
 func stringPointer(value string) *string { return &value }
@@ -278,3 +279,241 @@ func TestProjectionAndExtraTypeErrors(t *testing.T) {
 		t.Fatalf("wrong extra error = %v", err)
 	}
 }
+
+func TestCloneAssetNil(t *testing.T) {
+	if got := cloneAsset(nil); got != nil {
+		t.Fatalf("cloneAsset(nil) = %#v, want nil", got)
+	}
+}
+
+func TestRemoveStringAndMember(t *testing.T) {
+	slice := []string{"a", "b", "c"}
+	res := removeString(slice, "b")
+	if len(res) != 2 || res[0] != "a" || res[1] != "c" {
+		t.Fatalf("removeString = %#v", res)
+	}
+	res2 := removeString(slice, "z")
+	if len(res2) != 3 {
+		t.Fatalf("removeString not found = %#v", res2)
+	}
+
+	base := testAssetBase(const4assetus.CategoryOther, "")
+	base.WithAssetRelationships = dbo4assetus.WithAssetRelationships{
+		MemberIDs: []string{"m1", "m2"},
+		MembersInfo: []dbo4assetus.TitledRecord{
+			{ID: "m1", Title: "Member 1"},
+			{ID: "m2", Title: "Member 2"},
+		},
+	}
+	asset := &dbo4assetus.AssetDbo{AssetBase: base}
+	removeAssetMember(asset, "m1")
+	if len(asset.MemberIDs) != 1 || asset.MemberIDs[0] != "m2" || len(asset.MembersInfo) != 1 || asset.MembersInfo[0].ID != "m2" {
+		t.Fatalf("removeAssetMember failed: %#v", asset)
+	}
+}
+
+func TestAssetAssignmentsAndRoles(t *testing.T) {
+	base := testAssetBase(const4assetus.CategoryOther, "")
+	base.WithAssetRelationships = dbo4assetus.WithAssetRelationships{
+		MemberIDs: []string{"c1", "c2"},
+		MembersInfo: []dbo4assetus.TitledRecord{
+			{ID: "c1", Title: "SameName"},
+			{ID: "c2", Title: "SameName"},
+		},
+	}
+	asset := &dbo4assetus.AssetDbo{AssetBase: base}
+	addAssetRole(asset, "c1", "user")
+	addAssetRole(asset, "c2", "admin")
+
+	asset.FieldsStr[assetContactRoleFieldPrefix+"c3"] = dbmodels.ByLang{customFieldLanguageID: ""}
+	if roles := assetRoleValues(asset.WithCustomFields, "c3"); roles != nil {
+		t.Fatalf("expected nil roles for empty field, got %#v", roles)
+	}
+
+	assignments := assetAssignments(asset)
+	if len(assignments) != 2 {
+		t.Fatalf("expected 2 assignments, got %d", len(assignments))
+	}
+	if assignments[0].Role != "admin" || assignments[1].Role != "user" {
+		t.Fatalf("unexpected sort order: %#v", assignments)
+	}
+
+	base2 := testAssetBase(const4assetus.CategoryOther, "")
+	base2.WithAssetRelationships = dbo4assetus.WithAssetRelationships{
+		MemberIDs: []string{"anon"},
+	}
+	asset2 := &dbo4assetus.AssetDbo{AssetBase: base2}
+	assign2 := assetAssignments(asset2)
+	if len(assign2) != 1 || assign2[0].DisplayName != "anon" || assign2[0].Role != "linked" {
+		t.Fatalf("unexpected assign2: %#v", assign2)
+	}
+	base3 := testAssetBase(const4assetus.CategoryOther, "")
+	base3.WithAssetRelationships = dbo4assetus.WithAssetRelationships{
+		MemberIDs: []string{"c1", "c2"},
+		MembersInfo: []dbo4assetus.TitledRecord{
+			{ID: "c1", Title: "Zara"},
+			{ID: "c2", Title: "Adam"},
+		},
+	}
+	asset3 := &dbo4assetus.AssetDbo{AssetBase: base3}
+	addAssetRole(asset3, "c1", "user")
+	addAssetRole(asset3, "c2", "user")
+	assign3 := assetAssignments(asset3)
+	if len(assign3) != 2 || assign3[0].DisplayName != "Adam" || assign3[1].DisplayName != "Zara" {
+		t.Fatalf("unexpected assign3 sorting: %#v", assign3)
+	}
+}
+
+func TestExtraHelpers(t *testing.T) {
+	aEmpty := &dbo4assetus.AssetDbo{}
+	if v, err := vehicleExtra(aEmpty); err != nil || v == nil {
+		t.Fatalf("vehicleExtra empty = %#v, %v", v, err)
+	}
+	if e, err := electronicsExtra(aEmpty); err != nil || e == nil {
+		t.Fatalf("electronicsExtra empty = %#v, %v", e, err)
+	}
+	if ap, err := applianceExtra(aEmpty); err != nil || ap == nil {
+		t.Fatalf("applianceExtra empty = %#v, %v", ap, err)
+	}
+	if s, err := sportsExtra(aEmpty); err != nil || s == nil {
+		t.Fatalf("sportsExtra empty = %#v, %v", s, err)
+	}
+
+	makeCorrupt := func(extraType extra.Type) *dbo4assetus.AssetDbo {
+		corruptBase := testAssetBase(const4assetus.CategoryOther, "")
+		corruptBase.WithExtraField = extra.WithExtraField{
+			ExtraType: extraType,
+			Extra:     map[string]any{"make": 12345, "expiresOn": 12345},
+		}
+		return &dbo4assetus.AssetDbo{AssetBase: corruptBase}
+	}
+
+	if _, err := vehicleExtra(makeCorrupt(extras4assetus.AssetExtraTypeVehicle)); err == nil {
+		t.Fatal("vehicleExtra expected unmarshal error")
+	}
+	if _, err := documentExtra(makeCorrupt(extras4assetus.AssetExtraTypeDocument)); err == nil {
+		t.Fatal("documentExtra expected unmarshal error")
+	}
+	if _, err := electronicsExtra(makeCorrupt(extras4assetus.AssetExtraTypeElectronics)); err == nil {
+		t.Fatal("electronicsExtra expected unmarshal error")
+	}
+	if _, err := applianceExtra(makeCorrupt(extras4assetus.AssetExtraTypeAppliance)); err == nil {
+		t.Fatal("applianceExtra expected unmarshal error")
+	}
+	if _, err := sportsExtra(makeCorrupt(extras4assetus.AssetExtraTypeSportsEquipment)); err == nil {
+		t.Fatal("sportsExtra expected unmarshal error")
+	}
+
+	aWrong := &dbo4assetus.AssetDbo{AssetBase: testAssetBase(const4assetus.CategoryOther, "")}
+	setTestExtra(t, aWrong, extras4assetus.AssetExtraTypeDocument, &extras4assetus.AssetDocumentExtra{})
+	if _, err := vehicleExtra(aWrong); err == nil || !strings.Contains(err.Error(), "want vehicle") {
+		t.Fatalf("vehicleExtra wrong type err = %v", err)
+	}
+	if _, err := electronicsExtra(aWrong); err == nil || !strings.Contains(err.Error(), "want electronics") {
+		t.Fatalf("electronicsExtra wrong type err = %v", err)
+	}
+	if _, err := applianceExtra(aWrong); err == nil || !strings.Contains(err.Error(), "want appliance") {
+		t.Fatalf("applianceExtra wrong type err = %v", err)
+	}
+	if _, err := sportsExtra(aWrong); err == nil || !strings.Contains(err.Error(), "want sports equipment") {
+		t.Fatalf("sportsExtra wrong type err = %v", err)
+	}
+}
+
+func TestApplyTypedPatchBranches(t *testing.T) {
+	emptyPatch := contract4assetus.AssetPatch{}
+	categories := []const4assetus.Category{
+		const4assetus.CategoryDocument,
+		const4assetus.CategoryVehicles,
+		const4assetus.CategoryElectronics,
+		const4assetus.CategoryAppliances,
+		const4assetus.CategorySportsEquipment,
+	}
+	for _, cat := range categories {
+		a := &dbo4assetus.AssetDbo{AssetBase: testAssetBase(cat, "")}
+		if err := applyTypedPatch(a, emptyPatch); err != nil {
+			t.Fatalf("applyTypedPatch empty for %v = %v", cat, err)
+		}
+	}
+
+	makeVal := "Ford"
+	patch := contract4assetus.AssetPatch{Make: &makeVal}
+	corruptVehBase := testAssetBase(const4assetus.CategoryVehicles, "")
+	corruptVehBase.WithExtraField = extra.WithExtraField{
+		ExtraType: extras4assetus.AssetExtraTypeVehicle,
+		Extra:     map[string]any{"make": 12345},
+	}
+	corruptVeh := &dbo4assetus.AssetDbo{AssetBase: corruptVehBase}
+	if err := applyTypedPatch(corruptVeh, patch); err == nil {
+		t.Fatal("expected error on corrupt vehicle patch")
+	}
+
+	corruptElecBase := testAssetBase(const4assetus.CategoryElectronics, "")
+	corruptElecBase.WithExtraField = extra.WithExtraField{
+		ExtraType: extras4assetus.AssetExtraTypeElectronics,
+		Extra:     map[string]any{"make": 12345},
+	}
+	corruptElec := &dbo4assetus.AssetDbo{AssetBase: corruptElecBase}
+	if err := applyTypedPatch(corruptElec, patch); err == nil {
+		t.Fatal("expected error on corrupt electronics patch")
+	}
+
+	corruptAppBase := testAssetBase(const4assetus.CategoryAppliances, "")
+	corruptAppBase.WithExtraField = extra.WithExtraField{
+		ExtraType: extras4assetus.AssetExtraTypeAppliance,
+		Extra:     map[string]any{"make": 12345},
+	}
+	corruptApp := &dbo4assetus.AssetDbo{AssetBase: corruptAppBase}
+	if err := applyTypedPatch(corruptApp, patch); err == nil {
+		t.Fatal("expected error on corrupt appliance patch")
+	}
+
+	corruptSportsBase := testAssetBase(const4assetus.CategorySportsEquipment, "")
+	corruptSportsBase.WithExtraField = extra.WithExtraField{
+		ExtraType: extras4assetus.AssetExtraTypeSportsEquipment,
+		Extra:     map[string]any{"make": 12345},
+	}
+	corruptSports := &dbo4assetus.AssetDbo{AssetBase: corruptSportsBase}
+	if err := applyTypedPatch(corruptSports, patch); err == nil {
+		t.Fatal("expected error on corrupt sports patch")
+	}
+}
+
+func TestToContractAssetEdgeCases(t *testing.T) {
+	corruptBase := testAssetBase(const4assetus.CategoryDocument, "")
+	corruptBase.WithExtraField = extra.WithExtraField{
+		ExtraType: extras4assetus.AssetExtraTypeDocument,
+		Extra:     map[string]any{"expiresOn": 12345},
+	}
+	corrupt := &dbo4assetus.AssetDbo{AssetBase: corruptBase}
+	if _, err := toContractAsset("id1", corrupt); err == nil {
+		t.Fatal("expected toContractAsset to fail on corrupt extra")
+	}
+
+	docAsset := &dbo4assetus.AssetDbo{
+		AssetBase: testAssetBase(const4assetus.CategoryDocument, const4assetus.TypeDocumentPassport),
+	}
+	docExtra := &extras4assetus.AssetDocumentExtra{}
+	docExtra.RegNumber = "REG123"
+	setTestExtra(t, docAsset, extras4assetus.AssetExtraTypeDocument, docExtra)
+	res, err := toContractAsset("id2", docAsset)
+	if err != nil {
+		t.Fatalf("toContractAsset failed: %v", err)
+	}
+	if res.Metadata.Identifier != "REG123" {
+		t.Fatalf("Metadata.Identifier = %q, want REG123", res.Metadata.Identifier)
+	}
+}
+
+func TestResolveContactFailures(t *testing.T) {
+	s := Service{contacts: nil}
+	if _, err := s.resolveContact(context.Background(), "s1", "c1"); err == nil || !strings.Contains(err.Error(), "not configured") {
+		t.Fatalf("resolveContact nil contacts error = %v", err)
+	}
+
+	s2 := Service{contacts: failingContactService{err: errors.New("boom")}}
+	if _, err := s2.resolveContact(context.Background(), "s1", "c1"); err == nil || !strings.Contains(err.Error(), "boom") {
+		t.Fatalf("resolveContact error = %v", err)
+	}
+}
+

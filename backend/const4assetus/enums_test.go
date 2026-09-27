@@ -51,6 +51,15 @@ func TestValidateCondition(t *testing.T) {
 	if err := ValidateCondition(""); err == nil {
 		t.Error("ValidateCondition(empty) expected error, got nil")
 	}
+	if err := ValidateConditionOptional(""); err != nil {
+		t.Errorf("ValidateConditionOptional(\"\") unexpected error: %v", err)
+	}
+	if err := ValidateConditionOptional(ConditionGood); err != nil {
+		t.Errorf("ValidateConditionOptional(good) unexpected error: %v", err)
+	}
+	if err := ValidateConditionOptional("mint"); err == nil {
+		t.Error("ValidateConditionOptional(invalid) expected error, got nil")
+	}
 }
 
 func TestValidateVisibility(t *testing.T) {
@@ -75,6 +84,24 @@ func TestValidateHistoryEventType(t *testing.T) {
 	}
 	if err := ValidateHistoryEventType("borrowed"); err == nil {
 		t.Error("ValidateHistoryEventType(invalid) expected error, got nil")
+	}
+	if err := ValidateHistoryEventType(""); err == nil {
+		t.Error("ValidateHistoryEventType(\"\") expected error, got nil")
+	}
+}
+
+func TestValidateType_EdgeCases(t *testing.T) {
+	if err := ValidateType("invalid-category", "any"); err == nil {
+		t.Error("ValidateType with invalid category expected error, got nil")
+	}
+	if err := ValidateType(CategoryDocument, ""); err != nil {
+		t.Errorf("ValidateType with empty subtype should be valid, got: %v", err)
+	}
+}
+
+func TestValidateEngineFuel_EdgeCases(t *testing.T) {
+	if err := ValidateEngineFuel(EngineTypeUnknown, "bogus_fuel"); err == nil {
+		t.Error("expected bogus fuel for unknown engine to be rejected")
 	}
 }
 

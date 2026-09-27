@@ -6,6 +6,8 @@ import (
 
 	"github.com/crediterra/money"
 	"github.com/sneat-co/assetus/backend/const4assetus"
+	"github.com/sneat-co/sneat-go-core/coretypes"
+	"github.com/sneat-co/sneat-go-core/models/dbmodels"
 	"github.com/strongo/decimal"
 	"github.com/strongo/strongoapp/with"
 )
@@ -520,4 +522,176 @@ func TestVehicleRecordDboValidate_RejectsInvalidFuel(t *testing.T) {
 	}
 }
 
+func TestVehicleRecordDboValidate_RejectsInvalidMileage(t *testing.T) {
+	rec := VehicleRecordDbo{
+		CreatedFields: validCreatedFields(),
+		Mileage:       &VehicleMileage{Value: -1, Unit: "km"},
+	}
+	if err := rec.Validate(); err == nil {
+		t.Error("expected rejection of vehicle record with negative mileage, got nil")
+	}
+}
+
+func TestAssetBaseValidate_UncoveredBranches(t *testing.T) {
+	a := validAssetBase()
+	a.Category = "not-a-category"
+	if err := a.Validate(); err == nil {
+		t.Error("expected invalid category error")
+	}
+
+	a = validAssetBase()
+	a.Condition = "mint"
+	if err := a.Validate(); err == nil {
+		t.Error("expected invalid condition error")
+	}
+
+	a = validAssetBase()
+	a.Visibility = "everyone"
+	if err := a.Validate(); err == nil {
+		t.Error("expected invalid visibility error")
+	}
+
+	a = validAssetBase()
+	a.Type = "not-a-valid-type"
+	if err := a.Validate(); err == nil {
+		t.Error("expected invalid type error")
+	}
+
+	a = validAssetBase()
+	a.Possession = "not-a-possession"
+	if err := a.Validate(); err == nil {
+		t.Error("expected invalid possession error")
+	}
+
+	a = validAssetBase()
+	a.AssetDates = AssetDates{DateOfBuild: "invalid-date"}
+	if err := a.Validate(); err == nil {
+		t.Error("expected invalid assetDates error")
+	}
+
+	a = validAssetBase()
+	a.WithCustomFields = dbmodels.WithCustomFields{FieldsDate: map[string]string{"due": "bad-date"}}
+	if err := a.Validate(); err == nil {
+		t.Error("expected invalid customFields error")
+	}
+
+	a = validAssetBase()
+	a.WithAssetRelationships = WithAssetRelationships{
+		WithOptionalRelatedAs: dbmodels.WithOptionalRelatedAs{RelatedAs: " padded "},
+	}
+	if err := a.Validate(); err == nil {
+		t.Error("expected invalid relationships error")
+	}
+
+	a = validAssetBase()
+	a.ExtraType = "vehicle"
+	a.Extra = nil
+	if err := a.Validate(); err == nil {
+		t.Error("expected invalid extra field error")
+	}
+}
+
+func TestAssetDboValidate_UncoveredBranches(t *testing.T) {
+	dbo := &AssetDbo{
+		AssetBase: validAssetBase(),
+		WithSpaceIDs: dbmodels.WithSpaceIDs{SpaceIDs: []coretypes.SpaceID{"s1"}},
+	}
+	// Zero WithModified -> error
+	if err := dbo.Validate(); err == nil {
+		t.Error("expected WithModified error")
+	}
+
+	now := time.Now()
+	dbo.WithModified = dbmodels.WithModified{
+		CreatedFields: with.CreatedFields{
+			CreatedAtField: with.CreatedAtField{CreatedAt: now},
+			CreatedByField: with.CreatedByField{CreatedBy: "u1"},
+		},
+		UpdatedFields: with.UpdatedFields{
+			UpdatedAt: now,
+			UpdatedBy: "u1",
+		},
+	}
+	// Invalid AssetBase
+	dbo.Name = ""
+	if err := dbo.Validate(); err == nil {
+		t.Error("expected AssetBase error")
+	}
+
+	dbo.AssetBase = validAssetBase()
+	// Invalid WithAssetSpaces
+	dbo.WithAssetSpaces = WithAssetSpaces{
+		Spaces: map[string]*AssetusSpaceBrief{"": nil},
+	}
+	if err := dbo.Validate(); err == nil {
+		t.Error("expected WithAssetSpaces error")
+	}
+
+	// nil VehicleMileage.Validate()
+	if err := (*VehicleMileage)(nil).Validate(); err != nil {
+		t.Errorf("expected nil for nil VehicleMileage, got %v", err)
+	}
+}
+
+func TestAssetBriefValidate_UncoveredBranches(t *testing.T) {
+	brief := AssetBrief{
+		ID:         "id1",
+		Name:       "name1",
+		Category:   const4assetus.CategoryElectronics,
+		Condition:  const4assetus.ConditionGood,
+		Status:     const4assetus.StatusActive,
+		Visibility: const4assetus.VisibilityPrivate,
+	}
+	if err := brief.Validate(); err != nil {
+		t.Fatalf("valid brief rejected: %v", err)
+	}
+
+	b := brief
+	b.Category = "not-a-category"
+	if err := b.Validate(); err == nil {
+		t.Error("expected invalid category error")
+	}
+
+	b = brief
+	b.Condition = "mint"
+	if err := b.Validate(); err == nil {
+		t.Error("expected invalid condition error")
+	}
+
+	b = brief
+	b.Visibility = "everyone"
+	if err := b.Validate(); err == nil {
+		t.Error("expected invalid visibility error")
+	}
+}
+
+func TestAssetHistoryEventBaseValidate_UncoveredBranches(t *testing.T) {
+	e := AssetHistoryEventBase{
+		Type:       "not-a-type",
+		OccurredAt: time.Now(),
+		ActorRef:   "u1",
+	}
+	if err := e.Validate(); err == nil {
+		t.Error("expected invalid event type error")
+	}
+
+	e.Type = const4assetus.HistoryEventTransferred
+	from := NewOwnerRef("s1", coretypes.SpaceTypePersonal)
+	e.FromOwner = &from
+	e.ToOwner = nil
+	if err := e.Validate(); err == nil {
+		t.Error("expected missing toOwner error")
+	}
+}
+
+func TestWithAssetRelationshipsValidate_InvalidRelatedAs(t *testing.T) {
+	r := WithAssetRelationships{
+		WithOptionalRelatedAs: dbmodels.WithOptionalRelatedAs{RelatedAs: " padded "},
+	}
+	if err := r.Validate(); err == nil {
+		t.Error("expected invalid relatedAs error")
+	}
+}
+
 func ptr[T any](v T) *T { return &v }
+

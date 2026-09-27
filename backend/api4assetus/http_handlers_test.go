@@ -857,3 +857,28 @@ func TestHttpGetReQuoteBundle_returns400WhenVehicleIDMissing(t *testing.T) {
 		t.Fatalf("status = %d, want a non-200 for missing vehicleID", w.Code)
 	}
 }
+
+func TestHttpGet_Unauthenticated(t *testing.T) {
+	tests := []struct {
+		name    string
+		handler func(w http.ResponseWriter, r *http.Request)
+		url     string
+	}{
+		{"expiring_documents", httpGetExpiringDocuments, "/v0/assetus/expiring_documents?spaceID=s-7"},
+		{"insurance_for_asset", httpGetInsuranceForAsset, "/v0/assetus/insurance_for_asset?spaceID=s-7&assetID=a-1"},
+		{"renewals", httpGetRenewals, "/v0/assetus/renewals?spaceID=s-7"},
+		{"requote_bundle", httpGetReQuoteBundle, "/v0/assetus/requote_bundle?spaceID=s-7&vehicleID=veh-1"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			authRejected(t)
+			req := httptest.NewRequest(http.MethodGet, tc.url, nil)
+			w := httptest.NewRecorder()
+			tc.handler(w, req)
+			if w.Code != http.StatusUnauthorized {
+				t.Fatalf("status = %d, want 401", w.Code)
+			}
+		})
+	}
+}
+
