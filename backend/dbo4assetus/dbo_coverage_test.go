@@ -585,7 +585,7 @@ func TestAssetBaseValidate_UncoveredBranches(t *testing.T) {
 
 	a = validAssetBase()
 	a.ExtraType = "vehicle"
-	a.WithExtraField.Extra = nil
+	a.Extra = nil
 	if err := a.Validate(); err == nil {
 		t.Error("expected invalid extra field error")
 	}
@@ -613,7 +613,7 @@ func TestAssetDboValidate_UncoveredBranches(t *testing.T) {
 		},
 	}
 	// Invalid AssetBase
-	dbo.AssetBase.Name = ""
+	dbo.Name = ""
 	if err := dbo.Validate(); err == nil {
 		t.Error("expected AssetBase error")
 	}

@@ -613,13 +613,14 @@ func (t interceptingTx) Get(ctx context.Context, record record.Record) error {
 		return err
 	}
 	if asset, ok := record.Data().(*dbo4assetus.AssetDbo); ok {
-		if asset.Name == "Corrupt Candidate" {
+		switch asset.Name {
+		case "Corrupt Candidate":
 			asset.ExtraType = extras4assetus.AssetExtraTypeDocument
 			asset.Extra = map[string]any{"expiresOn": 12345}
-		} else if asset.Name == "Empty Name Candidate" {
+		case "Empty Name Candidate":
 			asset.Name = ""
 			asset.MemberIDs = []string{"bob"}
-		} else if asset.Name == "Linked Candidate" {
+		case "Linked Candidate":
 			asset.MemberIDs = []string{"bob"}
 			asset.MembersInfo = []dbo4assetus.TitledRecord{{ID: "bob", Title: "Bob"}}
 		}
