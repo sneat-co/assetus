@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/crediterra/money"
+	"github.com/sneat-co/sneat-core-modules/core/extra"
 )
 
 func TestValuableExtra(t *testing.T) {
@@ -93,3 +94,66 @@ func TestVehicleExtraBoatFields(t *testing.T) {
 		t.Error("negative lengthM should be rejected")
 	}
 }
+
+func TestExtras_RequiredFieldsAndBriefs(t *testing.T) {
+	if rf := (&AssetApplianceExtra{}).RequiredFields(); rf != nil {
+		t.Errorf("expected nil RequiredFields, got %v", rf)
+	}
+	if rf := (&AssetDigitalAssetExtra{}).RequiredFields(); rf != nil {
+		t.Errorf("expected nil RequiredFields, got %v", rf)
+	}
+	elec := &AssetElectronicsExtra{Make: "Apple", Model: "MacBook", SerialNumber: "123", Imei: "456", WarrantyExpiresOn: "2027-01-01"}
+	if rf := elec.RequiredFields(); rf != nil {
+		t.Errorf("expected nil RequiredFields, got %v", rf)
+	}
+	elecBrief := elec.GetBrief().(*AssetElectronicsExtra)
+	if elecBrief.Make != "Apple" || elecBrief.Model != "MacBook" {
+		t.Errorf("unexpected elec brief: %+v", elecBrief)
+	}
+	sports := &AssetSportsEquipmentExtra{Make: "Trek", Model: "Domane"}
+	if rf := sports.RequiredFields(); rf != nil {
+		t.Errorf("expected nil RequiredFields, got %v", rf)
+	}
+	sportsBrief := sports.GetBrief().(*AssetSportsEquipmentExtra)
+	if sportsBrief.Make != "Trek" || sportsBrief.Model != "Domane" {
+		t.Errorf("unexpected sports brief: %+v", sportsBrief)
+	}
+	if rf := (&AssetUtilityExtra{}).RequiredFields(); rf != nil {
+		t.Errorf("expected nil RequiredFields, got %v", rf)
+	}
+	if rf := (&AssetValuableExtra{}).RequiredFields(); rf != nil {
+		t.Errorf("expected nil RequiredFields, got %v", rf)
+	}
+}
+
+func TestExtras_ValidationErrors(t *testing.T) {
+	if bad := (&AssetValuableExtra{InsuredValue: &money.Amount{Currency: "invalid"}}).Validate(); bad == nil {
+		t.Error("insuredValue with invalid currency should be rejected")
+	}
+	if bad := (&AssetDigitalAssetExtra{RenewalCost: &money.Amount{Currency: "invalid"}}).Validate(); bad == nil {
+		t.Error("renewalCost with invalid currency should be rejected")
+	}
+}
+
+func TestNewAssetExtra_AllTypes(t *testing.T) {
+	types := []extra.Type{
+		AssetExtraTypeDigitalAsset,
+		AssetExtraTypeSportsEquipment,
+		AssetExtraTypeValuable,
+		AssetExtraTypeVehicle,
+		AssetExtraTypeDwelling,
+		AssetExtraTypeDocument,
+		AssetExtraTypeAppliance,
+		AssetExtraTypeElectronics,
+		AssetExtraTypeUtility,
+	}
+	for _, typ := range types {
+		if ex := NewAssetExtra(typ); ex == nil {
+			t.Errorf("NewAssetExtra(%q) returned nil", typ)
+		}
+		if d := extra.NewExtraData(typ); d == nil {
+			t.Errorf("extra.NewExtraData(%q) returned nil", typ)
+		}
+	}
+}
+

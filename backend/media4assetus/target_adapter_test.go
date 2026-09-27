@@ -92,4 +92,65 @@ func TestAssetTargetAdapter_RejectsNonAttachmentRole(t *testing.T) {
 	}); err == nil {
 		t.Fatal("expected avatar role to be rejected before database access")
 	}
+	if err := db.RunReadwriteTransaction(context.Background(), func(ctx context.Context, tx dal.ReadwriteTransaction) error {
+		return adapter.Set(ctx, tx, target, "avatar", nil)
+	}); err == nil {
+		t.Fatal("expected avatar role to be rejected before database access in Set")
+	}
 }
+
+func TestAssetTargetAdapter_Current_NotFound(t *testing.T) {
+	adapter := AssetTargetAdapter{}
+	target := contract4assetus.AssetImageTarget("space1", "nonexistent", "front")
+	db := sneatcoretesting.NewMemoryDB()
+	// Asset not in DB -> error
+	err := db.RunReadwriteTransaction(context.Background(), func(ctx context.Context, tx dal.ReadwriteTransaction) error {
+		_, err := adapter.Current(ctx, tx, target, contract4assetus.MediaRoleAttachment)
+		return err
+	})
+	if err == nil {
+		t.Fatal("expected error when asset does not exist")
+	}
+
+	// Asset exists, but no image for slot -> nil, nil
+	seedAsset(t, db, "space1", "asset1")
+	targetAsset1 := contract4assetus.AssetImageTarget("space1", "asset1", "front")
+	err = db.RunReadwriteTransaction(context.Background(), func(ctx context.Context, tx dal.ReadwriteTransaction) error {
+		got, err := adapter.Current(ctx, tx, targetAsset1, contract4assetus.MediaRoleAttachment)
+		if err != nil {
+			return err
+		}
+		if got != nil {
+			t.Fatalf("expected nil ref, got %v", got)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func TestAssetTargetAdapter_Set_Errors(t *testing.T) {
+	adapter := AssetTargetAdapter{}
+	db := sneatcoretesting.NewMemoryDB()
+
+	// Asset does not exist in DB -> error
+	target := contract4assetus.AssetImageTarget("space1", "nonexistent", "front")
+	err := db.RunReadwriteTransaction(context.Background(), func(ctx context.Context, tx dal.ReadwriteTransaction) error {
+		return adapter.Set(ctx, tx, target, contract4assetus.MediaRoleAttachment, &models4media.Ref{MediaID: "m1"})
+	})
+	if err == nil {
+		t.Fatal("expected error when setting non-existent asset")
+	}
+
+	// Ref validation error
+	seedAsset(t, db, "space1", "asset1")
+	targetAsset1 := contract4assetus.AssetImageTarget("space1", "asset1", "front")
+	err = db.RunReadwriteTransaction(context.Background(), func(ctx context.Context, tx dal.ReadwriteTransaction) error {
+		return adapter.Set(ctx, tx, targetAsset1, contract4assetus.MediaRoleAttachment, &models4media.Ref{MediaID: ""})
+	})
+	if err == nil {
+		t.Fatal("expected ref validation error")
+	}
+}
+

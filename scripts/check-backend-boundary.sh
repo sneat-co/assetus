@@ -28,6 +28,7 @@ trap 'rm -f "$coverage_file"' EXIT
 	cd backend
 	go test -coverprofile="$coverage_file" ./...
 )
+awk 'NR>1 && $NF==0 {print; bad=1} END{exit bad}' "$coverage_file"
 coverage=$(cd backend && go tool cover -func="$coverage_file" | awk '/^total:/{gsub(/%/, "", $3); print $3}')
 if [ -z "$coverage" ]; then
 	echo "could not determine Assetus backend coverage" >&2

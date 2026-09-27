@@ -125,3 +125,88 @@ func TestUpdateAssetRequest_Validate_ErrorBranches(t *testing.T) {
 		t.Error("expected invalid-visibility rejection on update")
 	}
 }
+
+func TestCreateAssetRequest_Validate_InvalidCondition(t *testing.T) {
+	req := CreateAssetRequest{
+		Name:      "Car",
+		Category:  const4assetus.CategoryVehicles,
+		Condition: "mint",
+	}
+	req.SpaceID = "s1"
+	if err := req.Validate(); err == nil {
+		t.Error("expected error for invalid condition")
+	}
+}
+
+func TestExpiringDocumentsRequest_Validate(t *testing.T) {
+	req := ExpiringDocumentsRequest{}
+	req.SpaceID = "s1"
+	if err := req.Validate(); err != nil {
+		t.Fatalf("valid ExpiringDocumentsRequest rejected: %v", err)
+	}
+	req.SpaceID = ""
+	if err := req.Validate(); err == nil {
+		t.Error("expected missing-spaceID rejection")
+	}
+}
+
+func TestInsuranceForAssetRequest_Validate(t *testing.T) {
+	req := InsuranceForAssetRequest{AssetID: "a1"}
+	req.SpaceID = "s1"
+	if err := req.Validate(); err != nil {
+		t.Fatalf("valid InsuranceForAssetRequest rejected: %v", err)
+	}
+	noSpace := req
+	noSpace.SpaceID = ""
+	if err := noSpace.Validate(); err == nil {
+		t.Error("expected missing-spaceID rejection")
+	}
+	noAsset := req
+	noAsset.AssetID = ""
+	if err := noAsset.Validate(); err == nil {
+		t.Error("expected missing-assetID rejection")
+	}
+}
+
+func TestListAssetsRequest_Validate(t *testing.T) {
+	req := ListAssetsRequest{}
+	req.SpaceID = "s1"
+	if err := req.Validate(); err != nil {
+		t.Fatalf("valid ListAssetsRequest rejected: %v", err)
+	}
+	req.SpaceID = ""
+	if err := req.Validate(); err == nil {
+		t.Error("expected missing-spaceID rejection")
+	}
+}
+
+func TestRenewalsRequest_Validate(t *testing.T) {
+	req := RenewalsRequest{}
+	req.SpaceID = "s1"
+	if err := req.Validate(); err != nil {
+		t.Fatalf("valid RenewalsRequest rejected: %v", err)
+	}
+	req.SpaceID = ""
+	if err := req.Validate(); err == nil {
+		t.Error("expected missing-spaceID rejection")
+	}
+}
+
+func TestReQuoteBundleRequest_Validate(t *testing.T) {
+	req := ReQuoteBundleRequest{VehicleID: "v1"}
+	req.SpaceID = "s1"
+	if err := req.Validate(); err != nil {
+		t.Fatalf("valid ReQuoteBundleRequest rejected: %v", err)
+	}
+	noSpace := req
+	noSpace.SpaceID = ""
+	if err := noSpace.Validate(); err == nil {
+		t.Error("expected missing-spaceID rejection")
+	}
+	noVehicle := req
+	noVehicle.VehicleID = ""
+	if err := noVehicle.Validate(); err == nil {
+		t.Error("expected missing-vehicleID rejection")
+	}
+}
+

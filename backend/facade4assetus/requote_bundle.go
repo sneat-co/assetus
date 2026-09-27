@@ -31,9 +31,6 @@ func GetReQuoteBundle(ctx facade.ContextWithUser, request dto4assetus.ReQuoteBun
 	var policies []policy
 
 	for _, item := range all.Assets {
-		if item.Asset == nil {
-			continue
-		}
 		if item.ID == request.VehicleID && item.Asset.Category == const4assetus.CategoryVehicles {
 			vehicle := item
 			response.Vehicle = &vehicle

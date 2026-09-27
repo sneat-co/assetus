@@ -2,18 +2,21 @@ package botservice4assetus
 
 import (
 	"context"
+	"errors"
 	"reflect"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/dal-go/dalgo/dal"
+	"github.com/dal-go/record"
 	"github.com/sneat-co/assetus/backend/const4assetus"
 	"github.com/sneat-co/assetus/backend/contract4assetus"
 	"github.com/sneat-co/assetus/backend/dbo4assetus"
 	"github.com/sneat-co/assetus/backend/dto4assetus"
 	"github.com/sneat-co/assetus/backend/extras4assetus"
 	"github.com/sneat-co/assetus/backend/facade4assetus"
+	"github.com/sneat-co/sneat-core-modules/core/extra"
 	"github.com/sneat-co/sneat-core-modules/spaceus/dbo4spaceus"
 	"github.com/sneat-co/sneat-core-modules/spaceus/dto4spaceus"
 	"github.com/sneat-co/sneat-ext-contracts/contactus/contract4contactus"
@@ -600,3 +603,251 @@ func newAssetusTestContext(t *testing.T) (facade.ContextWithUser, coretypes.Spac
 	}
 	return facade.NewContextWithUserID(facade.WithSneatDB(context.Background(), db), userID), spaceID
 }
+
+type interceptingTx struct {
+	dal.ReadwriteTransaction
+}
+
+func (t interceptingTx) Get(ctx context.Context, record record.Record) error {
+	if err := t.ReadwriteTransaction.Get(ctx, record); err != nil {
+		return err
+	}
+	if asset, ok := record.Data().(*dbo4assetus.AssetDbo); ok {
+		if asset.Name == "Corrupt Candidate" {
+			asset.ExtraType = extras4assetus.AssetExtraTypeDocument
+			asset.Extra = map[string]any{"expiresOn": 12345}
+		} else if asset.Name == "Empty Name Candidate" {
+			asset.Name = ""
+			asset.MemberIDs = []string{"bob"}
+		} else if asset.Name == "Linked Candidate" {
+			asset.MemberIDs = []string{"bob"}
+			asset.MembersInfo = []dbo4assetus.TitledRecord{{ID: "bob", Title: "Bob"}}
+		}
+	}
+	return nil
+}
+
+type interceptingReader struct {
+	dal.RecordsReader
+}
+
+func (r interceptingReader) Next() (record.Record, error) {
+	rec, err := r.RecordsReader.Next()
+	if err != nil {
+		return nil, err
+	}
+	if asset, ok := rec.Data().(*dbo4assetus.AssetDbo); ok {
+		if asset.Name == "Corrupt Candidate" {
+			asset.ExtraType = extras4assetus.AssetExtraTypeDocument
+			asset.Extra = map[string]any{"expiresOn": 12345}
+		}
+	}
+	return rec, nil
+}
+
+type interceptingDB struct {
+	dal.DB
+	failAt int
+	count  int
+}
+
+func (i *interceptingDB) ExecuteQueryToRecordsReader(ctx context.Context, query dal.Query) (dal.RecordsReader, error) {
+	reader, err := i.DB.ExecuteQueryToRecordsReader(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	return interceptingReader{RecordsReader: reader}, nil
+}
+
+func (i *interceptingDB) RunReadwriteTransaction(ctx context.Context, txFunc func(ctx context.Context, tx dal.ReadwriteTransaction) error, options ...dal.TransactionOption) error {
+	i.count++
+	if i.failAt > 0 && i.count == i.failAt {
+		return errors.New("forced transaction failure")
+	}
+	return i.DB.RunReadwriteTransaction(ctx, func(c context.Context, tx dal.ReadwriteTransaction) error {
+		return txFunc(c, interceptingTx{ReadwriteTransaction: tx})
+	}, options...)
+}
+
+func TestConvoServiceCoverageCompletion(t *testing.T) {
+	rawCtx, spaceID := newAssetusTestContext(t)
+	rawDB, err := facade.GetSneatDB(rawCtx)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	interDB := &interceptingDB{DB: rawDB}
+	ctx := facade.NewContextWithUserID(facade.WithSneatDB(context.Background(), interDB), "user1")
+
+	contactService := fakeContactService{contacts: []contract4contactus.Contact{
+		{ID: "alice", Name: "Alice"},
+		{ID: "bob", Name: "Bob"},
+	}}
+	service := New(contactService)
+
+	// CreateAsset errors
+	if _, err := service.CreateAsset(ctx, contract4assetus.CreateAssetRequest{
+		SpaceID: string(spaceID), Name: "Asset", Category: "other",
+		Metadata: contract4assetus.AssetMetadata{YearOfBuild: -10},
+	}); err == nil {
+		t.Fatal("expected error on negative YearOfBuild")
+	}
+	if _, err := service.CreateAsset(ctx, contract4assetus.CreateAssetRequest{
+		SpaceID: string(spaceID), Name: "  ", Category: "other",
+	}); err == nil {
+		t.Fatal("expected error on empty name")
+	}
+	if _, err := service.CreateAsset(ctx, contract4assetus.CreateAssetRequest{
+		SpaceID: "nonexistent", Name: "Valid", Category: "other",
+	}); err == nil {
+		t.Fatal("expected error on nonexistent space")
+	}
+
+	// setTypedExtra non-typed category
+	var holder extra.WithExtraField
+	if err := setTypedExtra(&holder, const4assetus.CategoryOther, contract4assetus.AssetMetadata{}); err != nil {
+		t.Fatalf("setTypedExtra other: %v", err)
+	}
+
+	// ListAssets error on nonexistent space
+	if _, err := service.ListAssets(ctx, "nonexistent"); err == nil {
+		t.Fatal("expected ListAssets error on nonexistent space")
+	}
+
+	// GetAsset error on nonexistent asset
+	if _, err := service.GetAsset(ctx, string(spaceID), "nonexistent"); err == nil {
+		t.Fatal("expected GetAsset error on nonexistent asset")
+	}
+
+	// Create valid assets
+	created, err := service.CreateAsset(ctx, contract4assetus.CreateAssetRequest{
+		SpaceID: string(spaceID), Name: "Document 1", Category: "document",
+	})
+	if err != nil {
+		t.Fatalf("CreateAsset: %v", err)
+	}
+	corruptCreated, err := service.CreateAsset(ctx, contract4assetus.CreateAssetRequest{
+		SpaceID: string(spaceID), Name: "Corrupt Candidate", Category: "document",
+	})
+	if err != nil {
+		t.Fatalf("CreateAsset corrupt: %v", err)
+	}
+	emptyNameCreated, err := service.CreateAsset(ctx, contract4assetus.CreateAssetRequest{
+		SpaceID: string(spaceID), Name: "Empty Name Candidate", Category: "document",
+	})
+	if err != nil {
+		t.Fatalf("CreateAsset empty name: %v", err)
+	}
+	linkedCreated, err := service.CreateAsset(ctx, contract4assetus.CreateAssetRequest{
+		SpaceID: string(spaceID), Name: "Linked Candidate", Category: "document",
+	})
+	if err != nil {
+		t.Fatalf("CreateAsset linked: %v", err)
+	}
+
+	// UpdateAsset error branches
+	nameVal := "Valid"
+	if _, err := service.UpdateAsset(ctx, contract4assetus.UpdateAssetRequest{
+		SpaceID: string(spaceID), AssetID: "nonexistent",
+		Patch: contract4assetus.AssetPatch{Name: &nameVal},
+	}); err == nil {
+		t.Fatal("expected UpdateAsset error on nonexistent asset")
+	}
+	badMake := "Toyota"
+	if _, err := service.UpdateAsset(ctx, contract4assetus.UpdateAssetRequest{
+		SpaceID: string(spaceID), AssetID: created.ID,
+		Patch: contract4assetus.AssetPatch{Make: &badMake},
+	}); err == nil {
+		t.Fatal("expected UpdateAsset error on incompatible patch")
+	}
+	emptyName := "   "
+	if _, err := service.UpdateAsset(ctx, contract4assetus.UpdateAssetRequest{
+		SpaceID: string(spaceID), AssetID: created.ID,
+		Patch: contract4assetus.AssetPatch{Name: &emptyName},
+	}); err == nil {
+		t.Fatal("expected UpdateAsset error on empty patched name")
+	}
+
+	// AssignContact and UnassignContact error on nonexistent asset
+	if _, err := service.AssignContact(ctx, contract4assetus.AssignContactRequest{
+		SpaceID: string(spaceID), AssetID: "nonexistent", ContactID: "alice", Role: "holder",
+	}); err == nil {
+		t.Fatal("expected AssignContact error on nonexistent asset")
+	}
+	if _, err := service.UnassignContact(ctx, contract4assetus.UnassignContactRequest{
+		SpaceID: string(spaceID), AssetID: "nonexistent", ContactID: "alice", Role: "holder",
+	}); err == nil {
+		t.Fatal("expected UnassignContact error on nonexistent asset")
+	}
+
+	// ListAssets should fail mapping corrupted asset
+	if _, err := service.ListAssets(ctx, string(spaceID)); err == nil {
+		t.Fatal("expected ListAssets error on corrupted asset")
+	}
+
+	// prepareUpdate toContractAsset error on corrupted asset
+	descVal := "New Description"
+	if _, err := service.UpdateAsset(ctx, contract4assetus.UpdateAssetRequest{
+		SpaceID: string(spaceID), AssetID: corruptCreated.ID,
+		Patch: contract4assetus.AssetPatch{Description: &descVal},
+	}); err == nil {
+		t.Fatal("expected UpdateAsset toContractAsset error on corrupted asset")
+	}
+
+	// Asset with empty name in DB to test validateUpdateAssetDTO failure in prepareAssignContact / prepareUnassignContact
+	if _, err := service.AssignContact(ctx, contract4assetus.AssignContactRequest{
+		SpaceID: string(spaceID), AssetID: emptyNameCreated.ID, ContactID: "alice", Role: "holder",
+	}); err == nil {
+		t.Fatal("expected AssignContact validateUpdateAssetDTO error")
+	}
+
+	if _, err := service.UnassignContact(ctx, contract4assetus.UnassignContactRequest{
+		SpaceID: string(spaceID), AssetID: emptyNameCreated.ID, ContactID: "bob", Role: "linked",
+	}); err == nil {
+		t.Fatal("expected UnassignContact validateUpdateAssetDTO error")
+	}
+
+	// Test UnassignContact linked role success
+	unassigned, err := service.UnassignContact(ctx, contract4assetus.UnassignContactRequest{
+		SpaceID: string(spaceID), AssetID: linkedCreated.ID, ContactID: "bob", Role: "linked",
+	})
+	if err != nil {
+		t.Fatalf("UnassignContact linked: %v", err)
+	}
+	if len(unassigned.Assignments) != 0 {
+		t.Fatalf("expected 0 assignments, got %v", unassigned.Assignments)
+	}
+
+	// Test forced transaction failure in UpdateAsset, AssignContact, and UnassignContact
+	failingDB1 := &interceptingDB{DB: rawDB, failAt: 2}
+	failingCtx1 := facade.NewContextWithUserID(facade.WithSneatDB(context.Background(), failingDB1), "user1")
+	if _, err := service.UpdateAsset(failingCtx1, contract4assetus.UpdateAssetRequest{
+		SpaceID: string(spaceID), AssetID: created.ID, Patch: contract4assetus.AssetPatch{Name: &nameVal},
+	}); err == nil {
+		t.Fatal("expected UpdateAsset facade failure")
+	}
+
+	failingDB2 := &interceptingDB{DB: rawDB, failAt: 2}
+	failingCtx2 := facade.NewContextWithUserID(facade.WithSneatDB(context.Background(), failingDB2), "user1")
+	if _, err := service.AssignContact(failingCtx2, contract4assetus.AssignContactRequest{
+		SpaceID: string(spaceID), AssetID: created.ID, ContactID: "alice", Role: "holder",
+	}); err == nil {
+		t.Fatal("expected AssignContact facade failure")
+	}
+
+	// In UnassignContact: prepareUnassignContact does 1 read tx (GetAsset), then UpdateAsset does 1 readwrite tx.
+	// First assign alice to created
+	if _, err := service.AssignContact(ctx, contract4assetus.AssignContactRequest{
+		SpaceID: string(spaceID), AssetID: created.ID, ContactID: "alice", Role: "holder",
+	}); err != nil {
+		t.Fatal(err)
+	}
+	failingDB3 := &interceptingDB{DB: rawDB, failAt: 2}
+	failingCtx3 := facade.NewContextWithUserID(facade.WithSneatDB(context.Background(), failingDB3), "user1")
+	if _, err := service.UnassignContact(failingCtx3, contract4assetus.UnassignContactRequest{
+		SpaceID: string(spaceID), AssetID: created.ID, ContactID: "alice", Role: "holder",
+	}); err == nil {
+		t.Fatal("expected UnassignContact facade failure")
+	}
+}
+

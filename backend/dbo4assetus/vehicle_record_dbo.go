@@ -4,6 +4,7 @@ import (
 	"github.com/crediterra/money"
 	"github.com/strongo/decimal"
 	"github.com/strongo/strongoapp/with"
+	"github.com/strongo/validation"
 )
 
 // VehicleRecordsCollection is the Firestore child collection name for a
@@ -44,6 +45,12 @@ type VehicleMileage struct {
 
 // Validate returns an error if the mileage record is not valid.
 func (v *VehicleMileage) Validate() error {
+	if v == nil {
+		return nil
+	}
+	if v.Value < 0 {
+		return validation.NewErrBadRecordFieldValue("value", "mileage cannot be negative")
+	}
 	return nil
 }
 

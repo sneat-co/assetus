@@ -171,10 +171,7 @@ func TestFinancialRenewalsRejectsReboundAndMalformedCursors(t *testing.T) {
 	request := dto4assetus.FinancialRenewalsRequest{
 		SpaceRequest: spaceRequest(spaceID), FromDate: "2026-09-01", ToDate: "2026-09-30", PageSize: 1,
 	}
-	cursor, err := encodeFinancialRenewalCursor(request, "asset-a")
-	if err != nil {
-		t.Fatal(err)
-	}
+	cursor := encodeFinancialRenewalCursor(request, "asset-a")
 	request.Cursor = cursor
 	cases := []struct {
 		name   string
