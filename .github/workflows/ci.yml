@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -77,7 +78,7 @@ jobs:
       # Cut a backend/vX.Y.Z tag only when this push actually touched
       # backend/ (or this workflow file). A frontend-only push to main still
       # runs the full Go CI above but must not stamp a version.
-      disable-version-bumping: ${{ needs.changes.outputs.backend != 'true' }}
+      disable-version-bumping: ${{ github.event_name == 'workflow_dispatch' || needs.changes.outputs.backend != 'true' }}
 
   frontend:
     uses: sneat-co/cicd/.github/workflows/nx-ci.yml@main
