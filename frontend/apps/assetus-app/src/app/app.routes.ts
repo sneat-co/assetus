@@ -5,7 +5,7 @@ import { spaceHomeRedirectGuard } from '@sneat/space-services';
 export const appRoutes: Route[] = [
   {
     // The app is mounted at the site root, but `/` itself is served by the
-    // marketing landing (see landings/worker.js). So the app's home lives at a
+    // marketing landing (see landings/public/_redirects). So the app's home lives at a
     // real path — `/assets` — giving it a stable, reloadable URL. `''` (reached
     // e.g. by @sneat/auth-ui's post-login navigateRoot('/')) redirects there
     // client-side, so signed-in users land on /assets and refreshing stays in
