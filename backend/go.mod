@@ -6,14 +6,14 @@ toolchain go1.27.2
 
 require (
 	github.com/crediterra/money v0.4.2
-	github.com/dal-go/dalgo v0.94.1
+	github.com/dal-go/dalgo v0.94.2
 	github.com/sneat-co/sneat-core-modules v0.65.13
 	github.com/sneat-co/sneat-ext-contracts/contactus v0.12.12
 	github.com/sneat-co/sneat-ext-contracts/media v0.1.2
-	github.com/sneat-co/sneat-go-core v0.71.5
+	github.com/sneat-co/sneat-go-core v0.71.6
 	github.com/strongo/decimal v0.1.2
 	github.com/strongo/random v0.0.3
-	github.com/strongo/strongoapp v0.31.69
+	github.com/strongo/strongoapp v0.31.70
 	github.com/strongo/validation v0.0.16
 )
 

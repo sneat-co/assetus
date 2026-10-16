@@ -12,6 +12,8 @@ github.com/dal-go/dalgo v0.79.3 h1:awEX08IaxK135rrftqutBbdi/fWwAMx756YWgF2+W44=
 github.com/dal-go/dalgo v0.79.3/go.mod h1:p0VdxLWu+Z/+kNYj7EdZHR+k3LzlpaUBo8atVeUiKBs=
 github.com/dal-go/dalgo v0.94.1 h1:sMGrV2n+SCVf/J2ZMR3gjpJUPtIMKMHuLKbk0oksKFI=
 github.com/dal-go/dalgo v0.94.1/go.mod h1:dLokQz8gPrLXAno3u/cv6w4zlDPxkEom35PyaLhBYqE=
+github.com/dal-go/dalgo v0.94.2 h1:uwZTcha6bEBZW/Y7xnJBnKddu9B8ezKtyp22xqXEgoA=
+github.com/dal-go/dalgo v0.94.2/go.mod h1:D0eryUAzC1TZhFTGT3BJS+AOjaiHMrbgrfl6Hsxt8ak=
 github.com/dal-go/record v0.1.3 h1:K85k/kSX08lTefMiMmPpC12nmCY2TVJk7+ZyC5PD9XU=
 github.com/dal-go/record v0.1.3/go.mod h1:quwsVJTT0f6y3Mhx+yHpTobY7luX1M6kyO6fdJ/AFYE=
 github.com/dal-go/record v0.1.5 h1:lkPxiJA7S2oE5tA0WUayezd+lmaiEekrEcGz/HRhzLg=
@@ -21,6 +23,7 @@ github.com/mschoch/smat v0.2.0/go.mod h1:kc9mz7DoBKqDyiRL7VZN8KvXQMWeTaVnttLRXOl
 github.com/sneat-co/sneat-core-modules v0.65.13 h1:vWRVd2pDQoyq3G2jpFCYLl+OMQlF84OacuXNLaMijPI=
 github.com/sneat-co/sneat-core-modules v0.65.13/go.mod h1:1Av8i15j4Cn+QR6d+1t911BQBaXrOgaHyVKoJ3yEKrM=
 github.com/sneat-co/sneat-core-modules v0.98.0/go.mod h1:IcMyeK9ILXQ+5XhH6K0zZ5xSMhI/SiEx3CZfncUMZ/M=
+github.com/sneat-co/sneat-core-modules v0.98.3/go.mod h1:muP5Ymb9r97P3Zj3E1t1GN62gvRcFGZPxpT7lqnuar8=
 github.com/sneat-co/sneat-ext-contracts/contactus v0.12.3 h1:8zAzyYVmcV0ojIIoTmf2HBkbAKM9v91GhIxXAGq9qsw=
 github.com/sneat-co/sneat-ext-contracts/contactus v0.12.3/go.mod h1:XVBZyG6/VU80XR5MTH8k4z3ItX00IyMDpvUOOcUhts4=
 github.com/sneat-co/sneat-ext-contracts/contactus v0.12.12 h1:NdMmVsNo3HZ8aYTHgFZhZlD1aYE7LgglrzzFTa8942M=
@@ -33,6 +36,8 @@ github.com/sneat-co/sneat-go-core v0.67.10-0.20260906163259-ae0ddbe770a8 h1:+UF2
 github.com/sneat-co/sneat-go-core v0.67.10-0.20260906163259-ae0ddbe770a8/go.mod h1:yaR/uL4FFwJi03rAfjV1Usuro6Mblxnk9W4yDvj7gZ0=
 github.com/sneat-co/sneat-go-core v0.71.5 h1:nOnZmZYKh9C+XrqKa+pD4ExJvPisiaJteGt+7zMKqVk=
 github.com/sneat-co/sneat-go-core v0.71.5/go.mod h1:SLP57VutpKDc5nnhgewdpC+MxCxC+jvQN1V5wPzfKtA=
+github.com/sneat-co/sneat-go-core v0.71.6 h1:vv7GwQ4QXstnTXp+D2AvOm3LqFvrXVKfBsnTnARh4yg=
+github.com/sneat-co/sneat-go-core v0.71.6/go.mod h1:6NIUgHiHOSv5f+w23hkiaHzDEsuH/o6NBgiAJOMFQMw=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
 github.com/strongo/analytics v0.2.8 h1:h0snZrFba1DDI7H/RcePbq3V8MeuOrZFC8kj5ZJkp/I=
@@ -61,6 +66,8 @@ github.com/strongo/strongoapp v0.31.58 h1:euJXe4sEsEm1IiO8hLrlpcE3pzpJsOYUP7Xc2y
 github.com/strongo/strongoapp v0.31.58/go.mod h1:OBNGexSLAWM46owjTehTmBlkzhv2LOibbXqtWUdASnA=
 github.com/strongo/strongoapp v0.31.69 h1:PePzK7lFOavJFsGRAk2H5ej6l2M8DFVe1Ac0TbTg2Rg=
 github.com/strongo/strongoapp v0.31.69/go.mod h1:aZ+KgCluIvUTtaEW+7mjvyFPAzp4jfSd0W+4YDKOwzI=
+github.com/strongo/strongoapp v0.31.70 h1:PsJjdWkQLNtIjUsyUIxpsw5krVo8eYFvN3KttIgc29g=
+github.com/strongo/strongoapp v0.31.70/go.mod h1:/lUwzzzhCW7DY90PF3vfvVhGRSdxF5p8Lnk+eIIXCu4=
 github.com/strongo/validation v0.0.13 h1:EgRfP5XBZSVoiOd4805OGCOVqZndeqFONpSmdSerEE8=
 github.com/strongo/validation v0.0.13/go.mod h1:EY+//fgQhn6rr0rOvWRJuUCTSk5BIETZL2bL9CIDhbs=
 github.com/strongo/validation v0.0.16 h1:SHWiXNdiEzT25nZkqxdKPgTZrmRCgAilYb8oPjgeNOE=
