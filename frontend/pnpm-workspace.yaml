@@ -10,6 +10,7 @@ overrides:
   '@angular/compiler': 22.2.3
   '@angular/common': 22.2.3
   '@angular/animations': 22.2.3
+  '@jridgewell/sourcemap-codec': 1.6.0
   '@sneat/api-firebase-auth': 0.27.36
   '@sneat/api-public': 0.27.36
   '@sneat/api': 0.27.36
