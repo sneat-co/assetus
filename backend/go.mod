@@ -10,7 +10,7 @@ require (
 	github.com/sneat-co/sneat-core-modules v0.65.13
 	github.com/sneat-co/sneat-ext-contracts/contactus v0.12.12
 	github.com/sneat-co/sneat-ext-contracts/media v0.1.2
-	github.com/sneat-co/sneat-go-core v0.71.10
+	github.com/sneat-co/sneat-go-core v0.71.11
 	github.com/strongo/decimal v0.1.5
 	github.com/strongo/random v0.0.3
 	github.com/strongo/strongoapp v0.31.71
@@ -28,7 +28,7 @@ require (
 	github.com/dal-go/record v0.1.5
 	github.com/mschoch/smat v0.2.0 // indirect
 	github.com/strongo/analytics v0.2.10 // indirect
-	github.com/strongo/delaying v0.2.9 // indirect
-	github.com/strongo/logus v0.4.7 // indirect
+	github.com/strongo/delaying v0.2.10 // indirect
+	github.com/strongo/logus v0.4.8 // indirect
 	github.com/strongo/slice v0.3.14 // indirect
 )
