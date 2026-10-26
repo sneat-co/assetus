@@ -6,7 +6,7 @@ toolchain go1.27.3
 
 require (
 	github.com/crediterra/money v0.4.2
-	github.com/dal-go/dalgo v0.95.1
+	github.com/dal-go/dalgo v0.95.3
 	github.com/sneat-co/sneat-core-modules v0.65.13
 	github.com/sneat-co/sneat-ext-contracts/contactus v0.12.12
 	github.com/sneat-co/sneat-ext-contracts/media v0.1.2
@@ -14,7 +14,7 @@ require (
 	github.com/strongo/decimal v0.1.5
 	github.com/strongo/random v0.0.3
 	github.com/strongo/strongoapp v0.31.71
-	github.com/strongo/validation v0.0.16
+	github.com/strongo/validation v0.0.17
 )
 
 require (
@@ -23,7 +23,7 @@ require (
 )
 
 require (
-	github.com/RoaringBitmap/roaring/v2 v2.29.0 // indirect
+	github.com/RoaringBitmap/roaring/v2 v2.30.0 // indirect
 	github.com/bits-and-blooms/bitset v1.24.6 // indirect
 	github.com/dal-go/record v0.1.5
 	github.com/mschoch/smat v0.2.0 // indirect
