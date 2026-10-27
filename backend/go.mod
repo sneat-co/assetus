@@ -10,7 +10,7 @@ require (
 	github.com/sneat-co/sneat-core-modules v0.65.13
 	github.com/sneat-co/sneat-ext-contracts/contactus v0.12.12
 	github.com/sneat-co/sneat-ext-contracts/media v0.1.2
-	github.com/sneat-co/sneat-go-core v0.71.11
+	github.com/sneat-co/sneat-go-core v0.72.0
 	github.com/strongo/decimal v0.1.5
 	github.com/strongo/random v0.0.3
 	github.com/strongo/strongoapp v0.31.71
@@ -20,6 +20,7 @@ require (
 require (
 	golang.org/x/sys v0.30.0 // indirect
 	golang.org/x/text v0.43.0 // indirect
+	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
 
 require (
