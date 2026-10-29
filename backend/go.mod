@@ -8,9 +8,9 @@ require (
 	github.com/crediterra/money v0.4.2
 	github.com/dal-go/dalgo v0.95.4
 	github.com/sneat-co/sneat-core-modules v0.65.13
-	github.com/sneat-co/sneat-ext-contracts/contactus v0.12.12
+	github.com/sneat-co/sneat-ext-contracts/contactus v0.12.13
 	github.com/sneat-co/sneat-ext-contracts/media v0.1.2
-	github.com/sneat-co/sneat-go-core v0.72.2
+	github.com/sneat-co/sneat-go-core v0.72.3
 	github.com/strongo/decimal v0.1.5
 	github.com/strongo/random v0.0.3
 	github.com/strongo/strongoapp v0.31.72
