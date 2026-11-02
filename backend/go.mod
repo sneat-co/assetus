@@ -6,7 +6,7 @@ toolchain go1.27.3
 
 require (
 	github.com/crediterra/money v0.4.2
-	github.com/dal-go/dalgo v0.95.5
+	github.com/dal-go/dalgo v0.97.1
 	github.com/sneat-co/sneat-core-modules v0.65.13
 	github.com/sneat-co/sneat-ext-contracts/contactus v0.12.13
 	github.com/sneat-co/sneat-ext-contracts/media v0.1.2
