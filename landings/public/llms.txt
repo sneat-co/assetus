@@ -1,0 +1,6 @@
+# Assetus
+
+Assetus keeps records of the things people own and maintain.
+
+- [Assetus](https://assetus.app/)
+- [Tech stack](https://assetus.app/about/tech-stack/): how the public site and asset app are built.
