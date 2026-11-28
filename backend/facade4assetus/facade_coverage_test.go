@@ -26,15 +26,15 @@ import (
 
 type customFailingTx struct {
 	dal.ReadwriteTransaction
-	insertCount  int
-	failInsertAt int
-	deleteCount  int
-	failDeleteAt int
-	setCount     int
-	failSetAt    int
-	failGet      bool
-	failGetModule bool
-	failGetMulti bool
+	insertCount       int
+	failInsertAt      int
+	deleteCount       int
+	failDeleteAt      int
+	setCount          int
+	failSetAt         int
+	failGet           bool
+	failGetModule     bool
+	revokeSpaceMember bool
 }
 
 func (t *customFailingTx) Insert(ctx context.Context, record record.Record, opts ...dal.InsertOption) error {
@@ -69,10 +69,20 @@ func (t *customFailingTx) Get(ctx context.Context, record record.Record) error {
 }
 
 func (t *customFailingTx) GetMulti(ctx context.Context, records []record.Record) error {
-	if t.failGetMulti {
-		return errors.New("forced getmulti failure")
+	if err := t.ReadwriteTransaction.GetMulti(ctx, records); err != nil {
+		return err
 	}
-	return t.ReadwriteTransaction.GetMulti(ctx, records)
+	if t.revokeSpaceMember {
+		// Simulate membership revocation between the pre-transaction space read
+		// and the transactional snapshot so params.GetRecords inside the worker
+		// rejects the caller with facade.ErrUnauthorized.
+		for _, rec := range records {
+			if space, ok := rec.Data().(*dbo4spaceus.SpaceDbo); ok {
+				space.UserIDs = []string{"other-user"}
+			}
+		}
+	}
+	return nil
 }
 
 type customFailingDB struct {
@@ -157,7 +167,7 @@ func TestCreateAsset_Coverage(t *testing.T) {
 	dbWithGetErr := &customFailingDB{
 		DB: rawDB,
 		txHook: func(tx dal.ReadwriteTransaction) dal.ReadwriteTransaction {
-			return &customFailingTx{ReadwriteTransaction: tx, failGetMulti: true}
+			return &customFailingTx{ReadwriteTransaction: tx, revokeSpaceMember: true}
 		},
 	}
 	ctxGetErr := facade.NewContextWithUserID(facade.WithSneatDB(context.Background(), dbWithGetErr), testUserID)
@@ -510,7 +520,7 @@ func TestRemoveAsset_Coverage(t *testing.T) {
 	dbGetErr := &customFailingDB{
 		DB: rawDB,
 		txHook: func(tx dal.ReadwriteTransaction) dal.ReadwriteTransaction {
-			return &customFailingTx{ReadwriteTransaction: tx, failGetMulti: true}
+			return &customFailingTx{ReadwriteTransaction: tx, revokeSpaceMember: true}
 		},
 	}
 	ctxGetErr := facade.NewContextWithUserID(facade.WithSneatDB(context.Background(), dbGetErr), testUserID)
@@ -765,7 +775,7 @@ func TestTransferAsset_Coverage(t *testing.T) {
 	dbGetErr := &customFailingDB{
 		DB: rawDB,
 		txHook: func(tx dal.ReadwriteTransaction) dal.ReadwriteTransaction {
-			return &customFailingTx{ReadwriteTransaction: tx, failGetMulti: true}
+			return &customFailingTx{ReadwriteTransaction: tx, revokeSpaceMember: true}
 		},
 	}
 	ctxGetErr := facade.NewContextWithUserID(facade.WithSneatDB(context.Background(), dbGetErr), testUserID)
@@ -904,7 +914,7 @@ func TestUpdateAsset_Coverage(t *testing.T) {
 	dbGetErr := &customFailingDB{
 		DB: rawDB,
 		txHook: func(tx dal.ReadwriteTransaction) dal.ReadwriteTransaction {
-			return &customFailingTx{ReadwriteTransaction: tx, failGetMulti: true}
+			return &customFailingTx{ReadwriteTransaction: tx, revokeSpaceMember: true}
 		},
 	}
 	ctxGetErr := facade.NewContextWithUserID(facade.WithSneatDB(context.Background(), dbGetErr), testUserID)

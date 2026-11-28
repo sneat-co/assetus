@@ -206,7 +206,7 @@ func TestHttpGetAsset_returns200WithAssetOnSuccess(t *testing.T) {
 		return dto4assetus.GetAssetResponse{ID: "a-42"}, nil
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/asset?spaceID=s-7&assetID=a-42", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/asset?spaceID=s7&assetID=a-42", nil)
 	w := httptest.NewRecorder()
 	httpGetAsset(w, req)
 
@@ -216,8 +216,8 @@ func TestHttpGetAsset_returns200WithAssetOnSuccess(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "a-42") {
 		t.Errorf("body %q does not contain asset id", w.Body.String())
 	}
-	if gotRequest.AssetID != "a-42" || string(gotRequest.SpaceID) != "s-7" {
-		t.Errorf("facade received request %+v, want assetID=a-42 spaceID=s-7", gotRequest)
+	if gotRequest.AssetID != "a-42" || string(gotRequest.SpaceID) != "s7" {
+		t.Errorf("facade received request %+v, want assetID=a-42 spaceID=s7", gotRequest)
 	}
 }
 
@@ -229,7 +229,7 @@ func TestHttpGetAsset_returns500WhenFacadeFails(t *testing.T) {
 		return dto4assetus.GetAssetResponse{}, errBoom
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/asset?spaceID=s-7&assetID=a-42", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/asset?spaceID=s7&assetID=a-42", nil)
 	w := httptest.NewRecorder()
 	httpGetAsset(w, req)
 
@@ -248,7 +248,7 @@ func TestHttpGetAsset_returns400WhenQueryParamsMissing(t *testing.T) {
 	}
 
 	// Missing assetID fails GetAssetRequest.Validate().
-	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/asset?spaceID=s-7", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/asset?spaceID=s7", nil)
 	w := httptest.NewRecorder()
 	httpGetAsset(w, req)
 
@@ -493,7 +493,7 @@ func TestHttpGetHistory_returns200WithHistoryOnSuccess(t *testing.T) {
 		}, nil
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/asset_history?spaceID=s-3&assetID=a-9", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/asset_history?spaceID=s3&assetID=a-9", nil)
 	w := httptest.NewRecorder()
 	httpGetHistory(w, req)
 
@@ -503,8 +503,8 @@ func TestHttpGetHistory_returns200WithHistoryOnSuccess(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "ev-1") {
 		t.Errorf("body %q does not contain history event id", w.Body.String())
 	}
-	if gotRequest.AssetID != "a-9" || string(gotRequest.SpaceID) != "s-3" {
-		t.Errorf("facade received request %+v, want assetID=a-9 spaceID=s-3", gotRequest)
+	if gotRequest.AssetID != "a-9" || string(gotRequest.SpaceID) != "s3" {
+		t.Errorf("facade received request %+v, want assetID=a-9 spaceID=s3", gotRequest)
 	}
 }
 
@@ -516,7 +516,7 @@ func TestHttpGetHistory_returns500WhenFacadeFails(t *testing.T) {
 		return dto4assetus.GetHistoryResponse{}, errBoom
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/asset_history?spaceID=s-3&assetID=a-9", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/asset_history?spaceID=s3&assetID=a-9", nil)
 	w := httptest.NewRecorder()
 	httpGetHistory(w, req)
 
@@ -535,7 +535,7 @@ func TestHttpGetHistory_returns400WhenQueryParamsMissing(t *testing.T) {
 	}
 
 	// Missing assetID fails GetHistoryRequest.Validate().
-	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/asset_history?spaceID=s-3", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/asset_history?spaceID=s3", nil)
 	w := httptest.NewRecorder()
 	httpGetHistory(w, req)
 
@@ -621,7 +621,7 @@ func TestHttpGetListAssets_returns200WithAssetsOnSuccess(t *testing.T) {
 		}, nil
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/assets?spaceID=s-7", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/assets?spaceID=s7", nil)
 	w := httptest.NewRecorder()
 	httpGetListAssets(w, req)
 
@@ -631,8 +631,8 @@ func TestHttpGetListAssets_returns200WithAssetsOnSuccess(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "a-1") || !strings.Contains(w.Body.String(), "a-2") {
 		t.Errorf("body %q does not contain the listed asset ids", w.Body.String())
 	}
-	if string(gotRequest.SpaceID) != "s-7" {
-		t.Errorf("facade received spaceID=%q, want s-7", gotRequest.SpaceID)
+	if string(gotRequest.SpaceID) != "s7" {
+		t.Errorf("facade received spaceID=%q, want s7", gotRequest.SpaceID)
 	}
 }
 
@@ -656,7 +656,7 @@ func TestHttpGetListAssets_returns400WhenSpaceIDMissing(t *testing.T) {
 
 func TestHttpGetListAssets_returns401WhenUnauthenticated(t *testing.T) {
 	authRejected(t)
-	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/assets?spaceID=s-7", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/assets?spaceID=s7", nil)
 	w := httptest.NewRecorder()
 	httpGetListAssets(w, req)
 
@@ -681,7 +681,7 @@ func TestHttpGetExpiringDocuments_returns200AndPassesWithinDays(t *testing.T) {
 		}, nil
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/expiring_documents?spaceID=s-7&withinDays=45", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/expiring_documents?spaceID=s7&withinDays=45", nil)
 	w := httptest.NewRecorder()
 	httpGetExpiringDocuments(w, req)
 
@@ -691,8 +691,8 @@ func TestHttpGetExpiringDocuments_returns200AndPassesWithinDays(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "doc-1") {
 		t.Errorf("body %q does not contain the expiring doc id", w.Body.String())
 	}
-	if gotRequest.WithinDays != 45 || string(gotRequest.SpaceID) != "s-7" {
-		t.Errorf("facade received %+v, want withinDays=45 spaceID=s-7", gotRequest)
+	if gotRequest.WithinDays != 45 || string(gotRequest.SpaceID) != "s7" {
+		t.Errorf("facade received %+v, want withinDays=45 spaceID=s7", gotRequest)
 	}
 }
 
@@ -728,7 +728,7 @@ func TestHttpGetRenewals_returns200AndPassesWithinDays(t *testing.T) {
 		}, nil
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/renewals?spaceID=s-7&withinDays=400", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/renewals?spaceID=s7&withinDays=400", nil)
 	w := httptest.NewRecorder()
 	httpGetRenewals(w, req)
 
@@ -738,8 +738,8 @@ func TestHttpGetRenewals_returns200AndPassesWithinDays(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "yearly") {
 		t.Errorf("body %q does not contain the renewal period", w.Body.String())
 	}
-	if gotRequest.WithinDays != 400 || string(gotRequest.SpaceID) != "s-7" {
-		t.Errorf("facade received %+v, want withinDays=400 spaceID=s-7", gotRequest)
+	if gotRequest.WithinDays != 400 || string(gotRequest.SpaceID) != "s7" {
+		t.Errorf("facade received %+v, want withinDays=400 spaceID=s7", gotRequest)
 	}
 }
 
@@ -775,7 +775,7 @@ func TestHttpGetInsuranceForAsset_returns200WithPolicies(t *testing.T) {
 		}, nil
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/insurance_for_asset?spaceID=s-7&assetID=veh-1", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/insurance_for_asset?spaceID=s7&assetID=veh-1", nil)
 	w := httptest.NewRecorder()
 	httpGetInsuranceForAsset(w, req)
 
@@ -785,8 +785,8 @@ func TestHttpGetInsuranceForAsset_returns200WithPolicies(t *testing.T) {
 	if !strings.Contains(w.Body.String(), "pol-1") {
 		t.Errorf("body %q does not contain the policy id", w.Body.String())
 	}
-	if gotRequest.AssetID != "veh-1" || string(gotRequest.SpaceID) != "s-7" {
-		t.Errorf("facade received %+v, want assetID=veh-1 spaceID=s-7", gotRequest)
+	if gotRequest.AssetID != "veh-1" || string(gotRequest.SpaceID) != "s7" {
+		t.Errorf("facade received %+v, want assetID=veh-1 spaceID=s7", gotRequest)
 	}
 }
 
@@ -799,7 +799,7 @@ func TestHttpGetInsuranceForAsset_returns400WhenAssetIDMissing(t *testing.T) {
 		return dto4assetus.InsuranceForAssetResponse{}, nil
 	}
 	// Missing assetID fails InsuranceForAssetRequest.Validate().
-	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/insurance_for_asset?spaceID=s-7", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/insurance_for_asset?spaceID=s7", nil)
 	w := httptest.NewRecorder()
 	httpGetInsuranceForAsset(w, req)
 	if w.Code == http.StatusOK {
@@ -825,7 +825,7 @@ func TestHttpGetReQuoteBundle_returns200WithBundle(t *testing.T) {
 		}, nil
 	}
 
-	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/requote_bundle?spaceID=s-7&vehicleID=veh-1", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/requote_bundle?spaceID=s7&vehicleID=veh-1", nil)
 	w := httptest.NewRecorder()
 	httpGetReQuoteBundle(w, req)
 
@@ -837,8 +837,8 @@ func TestHttpGetReQuoteBundle_returns200WithBundle(t *testing.T) {
 			t.Errorf("body %q does not contain %q", w.Body.String(), want)
 		}
 	}
-	if gotRequest.VehicleID != "veh-1" || string(gotRequest.SpaceID) != "s-7" {
-		t.Errorf("facade received %+v, want vehicleID=veh-1 spaceID=s-7", gotRequest)
+	if gotRequest.VehicleID != "veh-1" || string(gotRequest.SpaceID) != "s7" {
+		t.Errorf("facade received %+v, want vehicleID=veh-1 spaceID=s7", gotRequest)
 	}
 }
 
@@ -850,7 +850,7 @@ func TestHttpGetReQuoteBundle_returns400WhenVehicleIDMissing(t *testing.T) {
 		t.Fatalf("facade must not be reached when request validation fails")
 		return dto4assetus.ReQuoteBundleResponse{}, nil
 	}
-	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/requote_bundle?spaceID=s-7", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v0/assetus/requote_bundle?spaceID=s7", nil)
 	w := httptest.NewRecorder()
 	httpGetReQuoteBundle(w, req)
 	if w.Code == http.StatusOK {
@@ -864,10 +864,10 @@ func TestHttpGet_Unauthenticated(t *testing.T) {
 		handler func(w http.ResponseWriter, r *http.Request)
 		url     string
 	}{
-		{"expiring_documents", httpGetExpiringDocuments, "/v0/assetus/expiring_documents?spaceID=s-7"},
-		{"insurance_for_asset", httpGetInsuranceForAsset, "/v0/assetus/insurance_for_asset?spaceID=s-7&assetID=a-1"},
-		{"renewals", httpGetRenewals, "/v0/assetus/renewals?spaceID=s-7"},
-		{"requote_bundle", httpGetReQuoteBundle, "/v0/assetus/requote_bundle?spaceID=s-7&vehicleID=veh-1"},
+		{"expiring_documents", httpGetExpiringDocuments, "/v0/assetus/expiring_documents?spaceID=s7"},
+		{"insurance_for_asset", httpGetInsuranceForAsset, "/v0/assetus/insurance_for_asset?spaceID=s7&assetID=a-1"},
+		{"renewals", httpGetRenewals, "/v0/assetus/renewals?spaceID=s7"},
+		{"requote_bundle", httpGetReQuoteBundle, "/v0/assetus/requote_bundle?spaceID=s7&vehicleID=veh-1"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
