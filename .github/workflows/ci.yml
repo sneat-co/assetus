@@ -25,7 +25,7 @@ jobs:
   # backend/v0.8.1 on commit b1d7ce7, a frontend-only release bump.
   changes:
     name: Select changed stacks
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event.repository.private && vars.CI_RUNS_ON) || '"ubuntu-latest"') }}
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
     steps:
@@ -43,7 +43,7 @@ jobs:
 
   backend_architecture:
     name: Assetus backend boundary
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event.repository.private && vars.CI_RUNS_ON) || '"ubuntu-latest"') }}
     permissions:
       contents: read
     env:
@@ -88,7 +88,7 @@ jobs:
 
   frontend-app-lint:
     name: Ionic application lint
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON((github.event.repository.private && vars.CI_RUNS_ON) || '"ubuntu-latest"') }}
     steps:
       - uses: actions/checkout@v6
       - name: Setup pnpm + Node
