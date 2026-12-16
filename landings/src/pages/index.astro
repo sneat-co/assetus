@@ -206,6 +206,36 @@ const who = [
       <a class="btn btn-primary" href="/login">Start your inventory free</a>
     </div>
   </section>
+  <script type="application/ld+json" set:html={JSON.stringify({
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "Assetus",
+        "url": "https://assetus.app/",
+        "publisher": {
+          "@id": "https://sneat.co/#organization"
+        }
+      },
+      {
+        "@type": "Organization",
+        "name": "Sneat Co.",
+        "url": "https://sneat.co",
+        "@id": "https://sneat.co/#organization"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "Assetus",
+        "url": "https://assetus.app/",
+        "publisher": {
+          "@id": "https://sneat.co/#organization"
+        },
+        "description": "Every possession becomes a living record — what you paid, where the manual is, when it's serviced, what it's worth today.",
+        "applicationCategory": "LifestyleApplication",
+        "operatingSystem": "Web"
+      }
+    ]
+  })} />
 </BaseLayout>
 
 <style>
