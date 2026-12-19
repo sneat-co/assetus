@@ -1,11 +1,11 @@
 ---
-format: https://specscore.md/feature-specification
+format: https://specscore.org/feature-specification
 status: Approved
 ---
 
 # Feature: Unified Assetus Data Model
 
-> [SpecScore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/sneat-co/assetus/spec/features/unified-assetus-data-model?op=explore) | [Edit](https://specscore.studio/app/github.com/sneat-co/assetus/spec/features/unified-assetus-data-model?op=edit) | [Ask question](https://specscore.studio/app/github.com/sneat-co/assetus/spec/features/unified-assetus-data-model?op=ask) | [Request change](https://specscore.studio/app/github.com/sneat-co/assetus/spec/features/unified-assetus-data-model?op=request-change) |
+> [SpecsCore.**Studio**](https://specscore.studio): | [Explore](https://specscore.studio/app/github.com/sneat-co/assetus/spec/features/unified-assetus-data-model?op=explore) | [Edit](https://specscore.studio/app/github.com/sneat-co/assetus/spec/features/unified-assetus-data-model?op=edit) | [Ask question](https://specscore.studio/app/github.com/sneat-co/assetus/spec/features/unified-assetus-data-model?op=ask) | [Request change](https://specscore.studio/app/github.com/sneat-co/assetus/spec/features/unified-assetus-data-model?op=request-change) |
 **Status:** Approved
 **Source Ideas:** assetus-model-unification
 **Grade:** B
@@ -260,3 +260,6 @@ All ACs are testable (Go unit tests + build/test commands), but Rehearse stub fi
 - **`yearOfBuild` vs `dateOfBuild`.** Legacy carries both (with a TODO to consolidate). Preserve both, or consolidate to `dateOfBuild` on migration? Spec preserves both by default.
 
 *(Resolved during review: `draft` lives in the unified `Status` enum per REQ:status-union; per-category `Type` validation is preserved per REQ:category-two-level and AC:out-of-category-type-rejected — these are no longer open.)*
+
+---
+*This document follows the https://specscore.org/feature-specification*

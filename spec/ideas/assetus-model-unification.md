@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/idea-specification
+format: https://specscore.org/idea-specification
 status: Specified
 ---
 
@@ -107,3 +107,6 @@ A unified Assetus data-model specification plus the reconciled backend Go packag
 - **Reminder/task-link fields.** Legacy vehicle NCT/tax/service due-date task links
   point into a tasks module — confirm that integration target still exists, or the
   links become plain dates.
+
+---
+*This document follows the https://specscore.org/idea-specification*

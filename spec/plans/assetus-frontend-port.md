@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Implemented
 ---
 # Plan: Assetus Frontend Port — Port Plan
@@ -96,4 +96,4 @@ Add/port unit tests so every ported DTO has a round-trip/shape test asserting th
 - **Standalone liabilities UI home.** Whether the provider/plan/settlement DTOs, the `asset-add-service`/`select-service-provider`/`liability-new` flows are built here or in the liabilities sibling Feature is recorded in the coverage table (Task 7); this plan folds only the asset-side linkage fields into core.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*
