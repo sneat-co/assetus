@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Implemented
 ---
 # Plan: Unified Assetus Data Model — Port Plan
@@ -85,4 +85,4 @@ Add/port unit tests so every ported capability is exercised — each unioned enu
 - **Tasks-module reminder integration.** Vehicle service/tax/inspection due-dates are preserved as plain dates (Task 3); re-wiring them as live task reminders is a separate sibling Feature, not in this plan.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/plan-specification
+format: https://specscore.org/plan-specification
 status: Implemented
 ---
 # Plan: Extension Library Architecture
@@ -90,4 +90,4 @@ Confirm `ext-assetus` and its `project.json`/`tsconfig` `paths` entry are gone (
 - Does `ext-assetus` import `@sneat/contactus-services` (old published) anywhere that should instead be a contract token? It is one import; route it via a contract token if it's a runtime call, or leave as a published-package dep if type-only.
 
 ---
-*This document follows the https://specscore.md/plan-specification*
+*This document follows the https://specscore.org/plan-specification*

@@ -1,5 +1,5 @@
 ---
-format: https://specscore.md/idea-specification
+format: https://specscore.org/idea-specification
 status: Draft
 ---
 
@@ -162,3 +162,6 @@ rate, and confirmed-document completion time versus manual entry.
 - Which countries and languages define the launch evaluation set?
 - Do we retain redacted thumbnails for the review card, or stream them from the
   quarantine store and delete them with the original?
+
+---
+*This document follows the https://specscore.org/idea-specification*
