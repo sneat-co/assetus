@@ -88,22 +88,31 @@ func (v CreateAssetRequest) Validate() error {
 		return validation.NewErrRequestIsMissingRequiredField("name")
 	}
 	if err := const4assetus.ValidateCategory(v.Category); err != nil {
-		return err
+		return v.badValue("category", err)
 	}
 	if err := const4assetus.ValidateConditionOptional(v.Condition); err != nil {
-		return err
+		return v.badValue("condition", err)
 	}
 	if v.Visibility != "" {
 		if err := const4assetus.ValidateVisibility(v.Visibility); err != nil {
-			return err
+			return v.badValue("visibility", err)
 		}
 	}
 	if v.Status != "" {
 		if err := const4assetus.ValidateStatus(v.Status); err != nil {
-			return err
+			return v.badValue("status", err)
 		}
 	}
 	return nil
+}
+
+// badValue leaves out what was sent, because errors are logged. A request
+// without a request ID keeps the message that it has always got.
+func (v CreateAssetRequest) badValue(field string, err error) error {
+	if v.RequestID == "" {
+		return err
+	}
+	return validation.NewErrBadRequestFieldValue(field, "is missing or has an unknown value")
 }
 
 // CreateAssetResponse is returned on successful asset creation.

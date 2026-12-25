@@ -25,14 +25,19 @@ type AssetWorkerParams struct {
 type AssetWorker = func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *AssetWorkerParams) (err error)
 
 // RunAssetWorker runs worker inside a membership-gated read-write transaction
-// for a single asset. Membership of the owning Space is enforced by
-// dal4spaceus.RunModuleSpaceWorkerWithUserCtx (non-members are rejected with
-// facade.ErrUnauthorized before the worker runs). The asset is loaded for
-// update; a not-found asset is left as a non-existing record for the worker to
-// handle (e.g. create).
+// for a single asset. Non-members of the owning Space are rejected with
+// facade.ErrUnauthorized before the worker runs: first by
+// dal4spaceus.RunModuleSpaceWorkerWithUserCtx, and again by what the transaction
+// reads, for a member who was removed in between. The Space and its module
+// entry are loaded by then, so a worker does not call params.GetRecords. The
+// asset is loaded for update; a not-found asset is left as a non-existing
+// record for the worker to handle (e.g. create).
 func RunAssetWorker(ctx facade.ContextWithUser, spaceID coretypes.SpaceID, assetID string, worker AssetWorker) (err error) {
 	return dal4spaceus.RunModuleSpaceWorkerWithUserCtx(ctx, spaceID, const4assetus.ExtensionID, new(dbo4assetus.AssetusSpaceDbo),
 		func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, spaceWorkerParams *dal4spaceus.ModuleSpaceWorkerParams[*dbo4assetus.AssetusSpaceDbo]) (err error) {
+			if err = spaceWorkerParams.AuthorizeSpaceAccess(ctx, tx); err != nil {
+				return err
+			}
 			params := AssetWorkerParams{
 				ModuleSpaceWorkerParams: spaceWorkerParams,
 				Asset:                   NewAssetEntry(spaceID, assetID),

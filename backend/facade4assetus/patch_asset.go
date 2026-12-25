@@ -22,13 +22,12 @@ func PatchAsset(ctx facade.ContextWithUser, request dto4assetus.PatchAssetReques
 	if err = request.Validate(); err != nil {
 		return
 	}
-	change := newChange(toolAssetPatch, request.RequestID, request)
+	content := request
+	content.RequestID = ""
+	change := newChange(toolAssetPatch, request.RequestID, content)
 	err = dal4assetus.RunAssetWorker(ctx, request.SpaceID, request.AssetID,
 		func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *dal4assetus.AssetWorkerParams) (err error) {
 			response = dto4assetus.PatchAssetResponse{} // the transaction can run more than once
-			if err = params.GetRecords(ctx, tx); err != nil {
-				return fmt.Errorf("failed to load module entry: %w", err)
-			}
 			// The receipt comes before the other checks: a repeated request
 			// always has an old revision, and the asset can be gone by now.
 			pending, applied, err := receipts4spaceus.Begin(ctx, tx, params.SpaceWorkerParams, change)

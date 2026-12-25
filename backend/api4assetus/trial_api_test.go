@@ -121,6 +121,11 @@ func TestCreateAsset_Repeated(t *testing.T) {
 		t.Errorf("%d assets with %d events, want one each", assets, events)
 	}
 
+	// A UUID is the same in capital letters.
+	if capitals := api.want(201, "alice", createRoute, with(request, fields{"requestID": strings.ToUpper(requestID1)})); capitals["alreadyApplied"] == nil {
+		t.Errorf("answer to the same request ID in capital letters = %v", capitals)
+	}
+
 	// Other content with the same ID is refused.
 	api.want(409, "alice", createRoute, with(request, fields{"name": "Boat"}))
 	// The ID of one person says nothing about another person.
@@ -176,10 +181,18 @@ func TestCreateAsset_RepeatedAtTheSameMoment(t *testing.T) {
 func TestCreateAsset_BadRequestWithRequestID(t *testing.T) {
 	api := newFamilyAPI(t)
 	api.want(400, "alice", createRoute, with(newCar(), fields{"requestID": "1"}))
-	request := with(newCar(), fields{"requestID": requestID1, "type": "SecretType"})
-	status, body := api.call("alice", createRoute, request)
-	if status != 400 || !strings.Contains(body, "[type]") || strings.Contains(body, "Secret") {
-		t.Errorf("status = %d, body = %s", status, body)
+	for _, field := range []string{"type", "category", "condition", "visibility", "status"} {
+		request := with(newCar(), fields{"requestID": requestID1, field: "SecretText"})
+		status, body := api.call("alice", createRoute, request)
+		if status != 400 || !strings.Contains(body, "["+field+"]") || strings.Contains(body, "Secret") {
+			t.Errorf("bad %s: status = %d, body = %s", field, status, body)
+		}
+		// Without a request ID the answer is the one of today.
+		if field == "category" || field == "condition" {
+			if _, body = api.call("alice", createRoute, with(request, fields{"requestID": nil})); !strings.Contains(body, "unknown "+field+` \"SecretText\"`) {
+				t.Errorf("bad %s without a request ID: %s", field, body)
+			}
+		}
 	}
 	// A failed request leaves no receipt, so its ID can be used again.
 	api.want(201, "alice", createRoute, with(newCar(), fields{"requestID": requestID1}))
@@ -277,6 +290,11 @@ func TestPatchAsset_Repeated(t *testing.T) {
 	}
 	if api.db.writes != 0 {
 		t.Errorf("the repeated request made %d writes", api.db.writes)
+	}
+
+	// A UUID is the same in capital letters.
+	if capitals := api.want(200, "alice", patchRoute, with(request, fields{"requestID": strings.ToUpper(requestID2)})); capitals["alreadyApplied"] == nil {
+		t.Errorf("answer to the same request ID in capital letters = %v", capitals)
 	}
 
 	// The revision and the set of sent fields are part of the content.

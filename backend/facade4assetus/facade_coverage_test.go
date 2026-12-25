@@ -95,7 +95,7 @@ func (t *customFailingTx) GetMulti(ctx context.Context, records []record.Record)
 	}
 	if t.revokeSpaceMember {
 		// Simulate membership revocation between the pre-transaction space read
-		// and the transactional snapshot so params.GetRecords inside the worker
+		// and the transactional snapshot so dal4assetus.RunAssetWorker
 		// rejects the caller with facade.ErrUnauthorized.
 		for _, rec := range records {
 			if space, ok := rec.Data().(*dbo4spaceus.SpaceDbo); ok {
@@ -184,7 +184,7 @@ func TestCreateAsset_Coverage(t *testing.T) {
 		Condition:    const4assetus.ConditionGood,
 	}
 
-	// params.GetRecords failure
+	// membership revoked before the transaction
 	dbWithGetErr := &customFailingDB{
 		DB: rawDB,
 		txHook: func(tx dal.ReadwriteTransaction) dal.ReadwriteTransaction {
@@ -193,7 +193,7 @@ func TestCreateAsset_Coverage(t *testing.T) {
 	}
 	ctxGetErr := facade.NewContextWithUserID(facade.WithSneatDB(context.Background(), dbWithGetErr), testUserID)
 	if _, err := CreateAsset(ctxGetErr, validReq); err == nil {
-		t.Fatal("expected error on params.GetRecords failure")
+		t.Fatal("expected error for a revoked membership")
 	}
 
 	// 1st tx.Insert fails (inserting asset record)
@@ -537,7 +537,7 @@ func TestRemoveAsset_Coverage(t *testing.T) {
 
 	carID := seedVehicleAsset(t, ctx, spaceID)
 
-	// softArchiveAsset: GetRecords error
+	// softArchiveAsset: membership revoked
 	dbGetErr := &customFailingDB{
 		DB: rawDB,
 		txHook: func(tx dal.ReadwriteTransaction) dal.ReadwriteTransaction {
@@ -546,7 +546,7 @@ func TestRemoveAsset_Coverage(t *testing.T) {
 	}
 	ctxGetErr := facade.NewContextWithUserID(facade.WithSneatDB(context.Background(), dbGetErr), testUserID)
 	if err := RemoveAsset(ctxGetErr, dto4assetus.RemoveAssetRequest{SpaceRequest: spaceRequest(spaceID), AssetID: carID}); err == nil {
-		t.Fatal("expected error on GetRecords failure")
+		t.Fatal("expected error on a revoked membership")
 	}
 
 	// softArchiveAsset: tx.Set failure
@@ -582,9 +582,9 @@ func TestRemoveAsset_Coverage(t *testing.T) {
 		t.Fatal("expected error on nonexistent asset")
 	}
 
-	// 4. GetRecords failure in hardDeleteAsset
+	// 4. revoked membership in hardDeleteAsset
 	if err := RemoveAsset(ctxGetErr, dto4assetus.RemoveAssetRequest{SpaceRequest: spaceRequest(spaceID), AssetID: carID, HardDelete: true}); err == nil {
-		t.Fatal("expected error on GetRecords failure in hardDelete")
+		t.Fatal("expected error on revoked membership in hardDelete")
 	}
 
 	// 5. tx.Delete history event failure (1st delete)
@@ -797,7 +797,7 @@ func TestTransferAsset_Coverage(t *testing.T) {
 		t.Fatalf("expected ListAssetHistory failure, got %v", err)
 	}
 
-	// GetRecords failure in TransferAsset
+	// revoked membership in TransferAsset
 	dbGetErr := &customFailingDB{
 		DB: rawDB,
 		txHook: func(tx dal.ReadwriteTransaction) dal.ReadwriteTransaction {
@@ -806,7 +806,7 @@ func TestTransferAsset_Coverage(t *testing.T) {
 	}
 	ctxGetErr := facade.NewContextWithUserID(facade.WithSneatDB(context.Background(), dbGetErr), testUserID)
 	if _, err := TransferAsset(ctxGetErr, dto4assetus.TransferAssetRequest{SpaceRequest: spaceRequest(space1), ToSpaceID: space2, AssetID: carID}); err == nil {
-		t.Fatal("expected error on GetRecords failure")
+		t.Fatal("expected error on a revoked membership")
 	}
 
 	// Destination module entry read error in upsertDestBrief
@@ -936,7 +936,7 @@ func TestUpdateAsset_Coverage(t *testing.T) {
 	carID := seedVehicleAsset(t, ctx, spaceID)
 	validReq.AssetID = carID
 
-	// GetRecords failure
+	// membership revoked
 	dbGetErr := &customFailingDB{
 		DB: rawDB,
 		txHook: func(tx dal.ReadwriteTransaction) dal.ReadwriteTransaction {
@@ -945,7 +945,7 @@ func TestUpdateAsset_Coverage(t *testing.T) {
 	}
 	ctxGetErr := facade.NewContextWithUserID(facade.WithSneatDB(context.Background(), dbGetErr), testUserID)
 	if _, err := UpdateAsset(ctxGetErr, validReq); err == nil {
-		t.Fatal("expected error on GetRecords failure in UpdateAsset")
+		t.Fatal("expected error on revoked membership in UpdateAsset")
 	}
 
 	// Updated asset validation failure (invalid tag)

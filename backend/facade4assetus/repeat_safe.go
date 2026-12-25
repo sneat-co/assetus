@@ -19,7 +19,8 @@ const (
 // newChange describes a change for its receipt. It is called before the
 // transaction with the request as it was received, and encodes it once: the
 // transaction can run more than once, and every attempt must see the same
-// content.
+// content. The request must not contain the request ID: the receipt compares
+// that one without regard to letter case, and the content exactly.
 func newChange(tool, requestID string, request any) receipts4spaceus.Change {
 	change := receipts4spaceus.Change{
 		ExtID:     const4assetus.ExtensionID,

@@ -10,6 +10,7 @@ import (
 	"github.com/crediterra/money"
 	"github.com/dal-go/dalgo/dal"
 	"github.com/dal-go/record"
+	"github.com/dal-go/record/update"
 	"github.com/sneat-co/assetus/backend/const4assetus"
 	"github.com/sneat-co/assetus/backend/contract4assetus"
 	"github.com/sneat-co/assetus/backend/dal4assetus"
@@ -98,10 +99,6 @@ func TestRevision_ChangesWithEveryWrite(t *testing.T) {
 		}},
 		{"image", spaceID, func() error { return setImage(&models4media.Ref{MediaID: "m1"}) }},
 		{"other image", spaceID, func() error { return setImage(&models4media.Ref{MediaID: "m2"}) }},
-		{"vehicle record", spaceID, func() error {
-			_, err := AddVehicleRecord(user, dto4assetus.AddVehicleRecordRequest{SpaceRequest: spaceRequest(spaceID), AssetID: id, Mileage: 1000, MileageUnit: "km"})
-			return err
-		}},
 		{"archive", spaceID, func() error {
 			return RemoveAsset(user, dto4assetus.RemoveAssetRequest{SpaceRequest: spaceRequest(spaceID), AssetID: id})
 		}},
@@ -119,6 +116,140 @@ func TestRevision_ChangesWithEveryWrite(t *testing.T) {
 		}
 		seen[revision] = write.name
 	}
+}
+
+// A reading and a history event are records of their own. They do not touch the
+// asset, so somebody who edits it meanwhile gets no conflict.
+func TestRevision_StaysTheSameForChildRecords(t *testing.T) {
+	const spaceID coretypes.SpaceID = "space1"
+	ctx, _ := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	user := userCtx(ctx, testUserID)
+	id := seedVehicleAsset(t, ctx, spaceID)
+	before := getAssetOrFail(t, ctx, spaceID, id).Revision
+	if _, err := AddVehicleRecord(user, dto4assetus.AddVehicleRecordRequest{SpaceRequest: spaceRequest(spaceID), AssetID: id, Mileage: 1000, MileageUnit: "km"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := RecordHistoryEvent(user, dto4assetus.RecordHistoryEventRequest{SpaceRequest: spaceRequest(spaceID), AssetID: id, Type: const4assetus.HistoryEventRepaired}); err != nil {
+		t.Fatal(err)
+	}
+	if after := getAssetOrFail(t, ctx, spaceID, id).Revision; after != before {
+		t.Errorf("revision = %q, want %q", after, before)
+	}
+	if _, err := PatchAsset(user, patchRequest(spaceID, id, before)); err != nil {
+		t.Errorf("PatchAsset with the revision from before: %v", err)
+	}
+}
+
+// A member who is removed after the first check, but before the transaction
+// reads the Space, is refused by every operation.
+func TestMembershipIsCheckedInTheTransaction(t *testing.T) {
+	const spaceID, otherSpaceID coretypes.SpaceID = "space1", "space2"
+	ctx, db := newTestDBWithSpace(t, spaceID, coretypes.SpaceTypeFamily, testUserID)
+	seedExtraSpace(t, db, otherSpaceID, coretypes.SpaceTypeClub, testUserID)
+	id := seedVehicleAsset(t, ctx, spaceID)
+	before := getAssetOrFail(t, ctx, spaceID, id).Revision
+	space := spaceRequest(spaceID)
+	var writes int
+	revoked := userCtx(facade.WithSneatDB(ctx, &customFailingDB{DB: db, txHook: func(tx dal.ReadwriteTransaction) dal.ReadwriteTransaction {
+		return countingTx{ReadwriteTransaction: &customFailingTx{ReadwriteTransaction: tx, revokeSpaceMember: true}, writes: &writes}
+	}}), testUserID)
+	for name, call := range map[string]func() error{
+		"create": func() error {
+			request := createRequest(spaceID)
+			request.RequestID = ""
+			_, err := CreateAsset(revoked, request)
+			return err
+		},
+		"create with a request ID": func() error { _, err := CreateAsset(revoked, createRequest(spaceID)); return err },
+		"patch": func() error {
+			request := patchRequest(spaceID, id, before)
+			request.RequestID = ""
+			_, err := PatchAsset(revoked, request)
+			return err
+		},
+		"patch with a request ID": func() error { _, err := PatchAsset(revoked, patchRequest(spaceID, id, before)); return err },
+		"update": func() error {
+			_, err := UpdateAsset(revoked, dto4assetus.UpdateAssetRequest{
+				SpaceRequest: space, AssetID: id, Name: "Car", Category: const4assetus.CategoryVehicles,
+				Condition: const4assetus.ConditionGood, Visibility: const4assetus.VisibilityPrivate,
+			})
+			return err
+		},
+		"vehicle record": func() error {
+			_, err := AddVehicleRecord(revoked, dto4assetus.AddVehicleRecordRequest{SpaceRequest: space, AssetID: id, Mileage: 1000, MileageUnit: "km"})
+			return err
+		},
+		"history event": func() error {
+			return RecordHistoryEvent(revoked, dto4assetus.RecordHistoryEventRequest{SpaceRequest: space, AssetID: id, Type: const4assetus.HistoryEventRepaired})
+		},
+		"bookable": func() error {
+			return SetBookable(revoked, SetBookableRequest{SpaceID: spaceID, AssetID: id, Bookable: true})
+		},
+		"confirmation mode": func() error {
+			return SetConfirmationMode(revoked, SetConfirmationModeRequest{SpaceID: spaceID, AssetID: id, Mode: dbo4assetus.ConfirmationModeManual})
+		},
+		"default terms": func() error {
+			return SetAssetDefaultTerms(revoked, SetAssetDefaultTermsRequest{SpaceID: spaceID, AssetID: id})
+		},
+		"archive": func() error {
+			return RemoveAsset(revoked, dto4assetus.RemoveAssetRequest{SpaceRequest: space, AssetID: id})
+		},
+		"delete": func() error {
+			return RemoveAsset(revoked, dto4assetus.RemoveAssetRequest{SpaceRequest: space, AssetID: id, HardDelete: true})
+		},
+		"transfer": func() error {
+			_, err := TransferAsset(revoked, dto4assetus.TransferAssetRequest{SpaceRequest: space, AssetID: id, ToSpaceID: otherSpaceID})
+			return err
+		},
+		"get": func() error {
+			_, err := GetAsset(revoked, dto4assetus.GetAssetRequest{SpaceRequest: space, AssetID: id})
+			return err
+		},
+		"history": func() error {
+			_, err := GetHistory(revoked, dto4assetus.GetHistoryRequest{SpaceRequest: space, AssetID: id})
+			return err
+		},
+		"list": func() error {
+			_, err := ListAssets(revoked, dto4assetus.ListAssetsRequest{SpaceRequest: space})
+			return err
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			writes = 0
+			if err := call(); !errors.Is(err, facade.ErrUnauthorized) {
+				t.Errorf("err = %v, want ErrUnauthorized", err)
+			}
+			if writes != 0 {
+				t.Errorf("%d writes", writes)
+			}
+		})
+	}
+}
+
+// countingTx counts the writes that Assetus uses.
+type countingTx struct {
+	dal.ReadwriteTransaction
+	writes *int
+}
+
+func (tx countingTx) Insert(ctx context.Context, rec record.Record, opts ...dal.InsertOption) error {
+	*tx.writes++
+	return tx.ReadwriteTransaction.Insert(ctx, rec, opts...)
+}
+
+func (tx countingTx) Set(ctx context.Context, rec record.Record) error {
+	*tx.writes++
+	return tx.ReadwriteTransaction.Set(ctx, rec)
+}
+
+func (tx countingTx) Update(ctx context.Context, key *record.Key, updates []update.Update, preconditions ...dal.Precondition) error {
+	*tx.writes++
+	return tx.ReadwriteTransaction.Update(ctx, key, updates, preconditions...)
+}
+
+func (tx countingTx) Delete(ctx context.Context, key *record.Key) error {
+	*tx.writes++
+	return tx.ReadwriteTransaction.Delete(ctx, key)
 }
 
 // The revision in the answer to a change equals the one that is read later.
@@ -295,14 +426,11 @@ func TestRepeatSafeChanges_Failures(t *testing.T) {
 		_, err := PatchAsset(ctx, patchRequest(spaceID, id, revision))
 		return err
 	}
-	revoked := func(tx *customFailingTx) { tx.revokeSpaceMember = true }
 	for name, err := range map[string]error{
-		"create: receipt not saved":             create(failing(func(tx *customFailingTx) { tx.failInsertAt = 3 })),
-		"patch: receipt not saved":              patch(failing(func(tx *customFailingTx) { tx.failInsertAt = 1 })),
-		"create: receipt not read":              create(failing(func(tx *customFailingTx) { tx.failGetReceipt = true })),
-		"patch: receipt not read":               patch(failing(func(tx *customFailingTx) { tx.failGetReceipt = true })),
-		"patch: membership revoked in between":  patch(failing(revoked)),
-		"create: membership revoked in between": create(failing(revoked)),
+		"create: receipt not saved": create(failing(func(tx *customFailingTx) { tx.failInsertAt = 3 })),
+		"patch: receipt not saved":  patch(failing(func(tx *customFailingTx) { tx.failInsertAt = 1 })),
+		"create: receipt not read":  create(failing(func(tx *customFailingTx) { tx.failGetReceipt = true })),
+		"patch: receipt not read":   patch(failing(func(tx *customFailingTx) { tx.failGetReceipt = true })),
 	} {
 		if err == nil {
 			t.Errorf("%s: no error", name)

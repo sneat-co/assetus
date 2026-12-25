@@ -58,6 +58,13 @@ func TestCreateAssetRequest_Validate_RequestID(t *testing.T) {
 	if err := request.Validate(); !validation.IsBadRequestError(err) {
 		t.Errorf("err = %v, want a bad request", err)
 	}
+	request.Category = "SecretCategory"
+	for requestID, echoed := range map[string]bool{"": true, "123e4567-e89b-12d3-a456-426614174000": false} {
+		request.RequestID = requestID
+		if err := request.Validate(); err == nil || strings.Contains(err.Error(), "Secret") != echoed {
+			t.Errorf("request ID %q: err = %v", requestID, err)
+		}
+	}
 }
 
 func TestListAssetsRequest_Validate_Limit(t *testing.T) {

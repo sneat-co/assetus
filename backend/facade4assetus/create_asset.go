@@ -25,7 +25,9 @@ import (
 // default visibility unless an override is supplied. A repeated request ID
 // creates nothing and returns the asset of the first request.
 func CreateAsset(ctx facade.ContextWithUser, request dto4assetus.CreateAssetRequest) (response dto4assetus.CreateAssetResponse, err error) {
-	change := newChange(toolAssetCreate, request.RequestID, request)
+	content := request
+	content.RequestID = ""
+	change := newChange(toolAssetCreate, request.RequestID, content)
 	request.Name = strings.TrimSpace(request.Name)
 	if err = request.Validate(); err != nil {
 		return
@@ -34,9 +36,6 @@ func CreateAsset(ctx facade.ContextWithUser, request dto4assetus.CreateAssetRequ
 	err = dal4assetus.RunAssetWorker(ctx, request.SpaceID, assetID,
 		func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *dal4assetus.AssetWorkerParams) (err error) {
 			response = dto4assetus.CreateAssetResponse{} // the transaction can run more than once
-			if err = params.GetRecords(ctx, tx); err != nil {
-				return fmt.Errorf("failed to load space module records: %w", err)
-			}
 			pending, applied, err := receipts4spaceus.Begin(ctx, tx, params.SpaceWorkerParams, change)
 			if err != nil {
 				return err
