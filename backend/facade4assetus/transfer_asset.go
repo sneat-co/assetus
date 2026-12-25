@@ -12,13 +12,15 @@ import (
 	"github.com/sneat-co/assetus/backend/dal4assetus"
 	"github.com/sneat-co/assetus/backend/dbo4assetus"
 	"github.com/sneat-co/assetus/backend/dto4assetus"
+	"github.com/sneat-co/sneat-core-modules/spaceus/dal4spaceus"
 	"github.com/sneat-co/sneat-core-modules/spaceus/dbo4spaceus"
 	"github.com/sneat-co/sneat-go-core/coretypes"
 	"github.com/sneat-co/sneat-go-core/facade"
 )
 
 // TransferAsset transfers an asset from its owning Space to a destination Space.
-// The acting user must be a member of the owning Space. After transfer the
+// The acting user must be a member of both the owning and the destination
+// Space. After transfer the
 // asset's owning Space — and therefore its derived owner type — is the
 // destination, and a Transferred history event is appended recording the prior
 // owner (source) and the new owner (destination). The prior owner is preserved
@@ -28,24 +30,6 @@ func TransferAsset(ctx facade.ContextWithUser, request dto4assetus.TransferAsset
 	if err = request.Validate(); err != nil {
 		return
 	}
-	db, err := facade.GetSneatDB(ctx)
-	if err != nil {
-		return response, fmt.Errorf("failed to get db: %w", err)
-	}
-
-	// Resolve the destination Space type (for the new owner derivation).
-	destSpace := dbo4spaceus.NewSpaceEntry(request.ToSpaceID)
-	if err = db.Get(ctx, destSpace.Record); err != nil {
-		return response, fmt.Errorf("failed to read destination space %q: %w", request.ToSpaceID, err)
-	}
-	destSpaceType := destSpace.Data.Type
-
-	// Capture the source history before relocation (queries run outside the tx).
-	srcHistory, err := dal4assetus.ListAssetHistory(ctx, db, request.SpaceID, request.AssetID)
-	if err != nil {
-		return response, fmt.Errorf("failed to read source history: %w", err)
-	}
-
 	err = dal4assetus.RunAssetWorker(ctx, request.SpaceID, request.AssetID,
 		func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *dal4assetus.AssetWorkerParams) (err error) {
 			if !params.Asset.Record.Exists() {
@@ -54,8 +38,21 @@ func TransferAsset(ctx facade.ContextWithUser, request dto4assetus.TransferAsset
 			if err = params.GetRecords(ctx, tx); err != nil {
 				return fmt.Errorf("failed to load source module entry: %w", err)
 			}
+			// Membership of the destination is checked before anything is
+			// written. A Space that does not exist gets the same answer
+			// as one the user is not a member of.
+			destSpace := dal4spaceus.NewSpaceWorkerParams(ctx.User(), request.ToSpaceID)
+			if err = destSpace.AuthorizeSpaceAccess(ctx, tx); err != nil {
+				return err
+			}
+			// Read the source history in this transaction, before the first
+			// write, so no event can be left behind by the relocation.
+			srcHistory, err := dal4assetus.ListAssetHistory(ctx, tx, request.SpaceID, request.AssetID)
+			if err != nil {
+				return fmt.Errorf("failed to read source history: %w", err)
+			}
 			fromOwner := dbo4assetus.NewOwnerRef(request.SpaceID, params.Space.Data.Type)
-			toOwner := dbo4assetus.NewOwnerRef(request.ToSpaceID, destSpaceType)
+			toOwner := dbo4assetus.NewOwnerRef(request.ToSpaceID, destSpace.Space.Data.Type)
 
 			now := params.Started
 			userID := params.UserID()

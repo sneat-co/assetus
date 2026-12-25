@@ -9,8 +9,8 @@ import (
 )
 
 // TransferAssetRequest transfers an asset from its owning Space (SpaceID) to a
-// destination Space (ToSpaceID). The acting user must be a member of the owning
-// Space.
+// destination Space (ToSpaceID). The acting user must be a member of both
+// Spaces.
 type TransferAssetRequest struct {
 	dto4spaceus.SpaceRequest
 	AssetID   string            `json:"assetID"`

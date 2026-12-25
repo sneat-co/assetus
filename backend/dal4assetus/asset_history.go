@@ -44,12 +44,12 @@ func AppendHistoryEvent(ctx context.Context, tx dal.ReadwriteTransaction, spaceI
 
 // ListAssetHistory reads all history events for an asset, ordered by OccurredAt
 // ascending (stable).
-func ListAssetHistory(ctx context.Context, db dal.DB, spaceID coretypes.SpaceID, assetID string) ([]HistoryEventEntry, error) {
+func ListAssetHistory(ctx context.Context, qe dal.QueryExecutor, spaceID coretypes.SpaceID, assetID string) ([]HistoryEventEntry, error) {
 	q := dal.From(historyCollectionRef(spaceID, assetID)).NewQuery().
 		SelectIntoRecord(func() record.Record {
 			return record.NewRecordWithIncompleteKey(dbo4assetus.HistoryCollection, reflect.String, new(dbo4assetus.AssetHistoryEventDbo))
 		})
-	records, err := dal.ExecuteQueryAndReadAllToRecords(ctx, q, db)
+	records, err := dal.ExecuteQueryAndReadAllToRecords(ctx, q, qe)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list asset history: %w", err)
 	}
