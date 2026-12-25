@@ -6,6 +6,7 @@ import (
 	"github.com/crediterra/money"
 	"github.com/dal-go/dalgo/dal"
 	"github.com/dal-go/record"
+	"github.com/dal-go/record/update"
 	"github.com/sneat-co/assetus/backend/dal4assetus"
 	"github.com/sneat-co/assetus/backend/dbo4assetus"
 	"github.com/sneat-co/assetus/backend/dto4assetus"
@@ -39,6 +40,11 @@ func AddVehicleRecord(ctx facade.ContextWithUser, request dto4assetus.AddVehicle
 			if err = dal4assetus.AppendVehicleRecord(ctx, tx, request.SpaceID, request.AssetID, recordID, dbo); err != nil {
 				return fmt.Errorf("failed to append vehicle record: %w", err)
 			}
+			// A new reading is a change of the asset, so its revision changes.
+			params.AssetUpdates = append(params.AssetUpdates,
+				update.ByFieldName("updatedAt", now),
+				update.ByFieldName("updatedBy", userID),
+			)
 			response.ID = recordID
 			return nil
 		})

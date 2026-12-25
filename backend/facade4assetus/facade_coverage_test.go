@@ -17,6 +17,7 @@ import (
 	"github.com/sneat-co/assetus/backend/extras4assetus"
 	"github.com/sneat-co/sneat-core-modules/core/extra"
 	"github.com/sneat-co/sneat-core-modules/spaceus/dbo4spaceus"
+	"github.com/sneat-co/sneat-core-modules/spaceus/receipts4spaceus"
 	"github.com/sneat-co/sneat-go-core/coretypes"
 	"github.com/sneat-co/sneat-go-core/models/dbmodels"
 	"github.com/sneat-co/sneat-go-core/entityreferences"
@@ -36,6 +37,9 @@ type customFailingTx struct {
 	failGetModule     bool
 	revokeSpaceMember bool
 	failQuery         bool
+	failGetReceipt    bool
+	failGetOldAsset   bool
+	assetGets         int
 }
 
 func (t *customFailingTx) ExecuteQueryToRecordsReader(ctx context.Context, query dal.Query) (dal.RecordsReader, error) {
@@ -72,6 +76,15 @@ func (t *customFailingTx) Set(ctx context.Context, record record.Record) error {
 func (t *customFailingTx) Get(ctx context.Context, record record.Record) error {
 	if t.failGet || (t.failGetModule && strings.HasSuffix(record.Key().String(), "/ext/assetus")) {
 		return errors.New("forced get failure")
+	}
+	if t.failGetReceipt && record.Key().Collection() == receipts4spaceus.Collection {
+		return errors.New("forced get receipt failure")
+	}
+	// The first asset that is read is the one under the new ID.
+	if t.failGetOldAsset && record.Key().Collection() == dbo4assetus.AssetsCollection {
+		if t.assetGets++; t.assetGets == 2 {
+			return errors.New("forced get asset failure")
+		}
 	}
 	return t.ReadwriteTransaction.Get(ctx, record)
 }
