@@ -9,6 +9,7 @@ import (
 	"github.com/sneat-co/assetus/backend/dbo4assetus"
 	"github.com/sneat-co/sneat-core-modules/core/extra"
 	"github.com/sneat-co/sneat-core-modules/spaceus/dto4spaceus"
+	"github.com/sneat-co/sneat-core-modules/spaceus/receipts4spaceus"
 	"github.com/sneat-co/sneat-go-core/geo"
 	"github.com/sneat-co/sneat-go-core/models/dbmodels"
 	"github.com/strongo/validation"
@@ -20,6 +21,7 @@ import (
 // supplied.
 type CreateAssetRequest struct {
 	dto4spaceus.SpaceRequest
+	receipts4spaceus.WithRequestID
 	Name        string                   `json:"name"`
 	Description string                   `json:"description,omitempty"`
 	Category    const4assetus.Category   `json:"category"`
@@ -79,30 +81,48 @@ func (v CreateAssetRequest) Validate() error {
 	if err := v.SpaceRequest.Validate(); err != nil {
 		return err
 	}
+	if err := v.ValidateRequestID(); err != nil {
+		return err
+	}
 	if strings.TrimSpace(v.Name) == "" {
 		return validation.NewErrRequestIsMissingRequiredField("name")
 	}
 	if err := const4assetus.ValidateCategory(v.Category); err != nil {
-		return err
+		return v.badValue("category", err)
 	}
 	if err := const4assetus.ValidateConditionOptional(v.Condition); err != nil {
-		return err
+		return v.badValue("condition", err)
 	}
 	if v.Visibility != "" {
 		if err := const4assetus.ValidateVisibility(v.Visibility); err != nil {
-			return err
+			return v.badValue("visibility", err)
 		}
 	}
 	if v.Status != "" {
 		if err := const4assetus.ValidateStatus(v.Status); err != nil {
-			return err
+			return v.badValue("status", err)
 		}
 	}
 	return nil
 }
 
+// badValue leaves out what was sent, because errors are logged. A request
+// without a request ID keeps the message that it has always got.
+func (v CreateAssetRequest) badValue(field string, err error) error {
+	if v.RequestID == "" {
+		return err
+	}
+	return validation.NewErrBadRequestFieldValue(field, "is missing or has an unknown value")
+}
+
 // CreateAssetResponse is returned on successful asset creation.
 type CreateAssetResponse struct {
-	ID    string                `json:"id"`
-	Asset *dbo4assetus.AssetDbo `json:"asset"`
+	ID string `json:"id"`
+	// Asset is left out only if the asset had been created before and was
+	// removed since.
+	Asset *dbo4assetus.AssetDbo `json:"asset,omitempty"`
+	// Revision is returned only to a request with a request ID.
+	Revision string `json:"revision,omitempty"`
+	// AlreadyApplied is set if an earlier request with this ID created the asset.
+	AlreadyApplied *receipts4spaceus.Applied `json:"alreadyApplied,omitempty"`
 }

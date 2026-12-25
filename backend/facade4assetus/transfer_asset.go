@@ -35,9 +35,6 @@ func TransferAsset(ctx facade.ContextWithUser, request dto4assetus.TransferAsset
 			if !params.Asset.Record.Exists() {
 				return fmt.Errorf("%w: asset %q not found in space %q", record.ErrRecordNotFound, request.AssetID, request.SpaceID)
 			}
-			if err = params.GetRecords(ctx, tx); err != nil {
-				return fmt.Errorf("failed to load source module entry: %w", err)
-			}
 			// Membership of the destination is checked before anything is
 			// written. A Space that does not exist gets the same answer
 			// as one the user is not a member of.

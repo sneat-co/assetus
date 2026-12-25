@@ -1,16 +1,19 @@
 package facade4assetus
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
 	"github.com/dal-go/dalgo/dal"
+	"github.com/dal-go/record"
 	"github.com/dal-go/record/update"
 	"github.com/sneat-co/assetus/backend/const4assetus"
 	"github.com/sneat-co/assetus/backend/dal4assetus"
 	"github.com/sneat-co/assetus/backend/dbo4assetus"
 	"github.com/sneat-co/assetus/backend/dto4assetus"
 	_ "github.com/sneat-co/assetus/backend/extras4assetus" // register typed-extra factories
+	"github.com/sneat-co/sneat-core-modules/spaceus/receipts4spaceus"
 	"github.com/sneat-co/sneat-go-core/coretypes"
 	"github.com/sneat-co/sneat-go-core/facade"
 )
@@ -19,8 +22,12 @@ import (
 // Space is enforced by the underlying module worker (non-members are rejected
 // before any write). The owner is the Space, status defaults to Active,
 // condition is set by the creator, and visibility defaults to the Space's
-// default visibility unless an override is supplied.
+// default visibility unless an override is supplied. A repeated request ID
+// creates nothing and returns the asset of the first request.
 func CreateAsset(ctx facade.ContextWithUser, request dto4assetus.CreateAssetRequest) (response dto4assetus.CreateAssetResponse, err error) {
+	content := request
+	content.RequestID = ""
+	change := newChange(toolAssetCreate, request.RequestID, content)
 	request.Name = strings.TrimSpace(request.Name)
 	if err = request.Validate(); err != nil {
 		return
@@ -28,8 +35,14 @@ func CreateAsset(ctx facade.ContextWithUser, request dto4assetus.CreateAssetRequ
 	assetID := newAssetID()
 	err = dal4assetus.RunAssetWorker(ctx, request.SpaceID, assetID,
 		func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *dal4assetus.AssetWorkerParams) (err error) {
-			if err = params.GetRecords(ctx, tx); err != nil {
-				return fmt.Errorf("failed to load space module records: %w", err)
+			response = dto4assetus.CreateAssetResponse{} // the transaction can run more than once
+			pending, applied, err := receipts4spaceus.Begin(ctx, tx, params.SpaceWorkerParams, change)
+			if err != nil {
+				return err
+			}
+			if applied != nil {
+				response, err = alreadyCreated(ctx, tx, request.SpaceID, applied)
+				return err
 			}
 
 			visibility := request.Visibility
@@ -87,6 +100,9 @@ func CreateAsset(ctx facade.ContextWithUser, request dto4assetus.CreateAssetRequ
 			asset.UpdatedBy = userID
 
 			if err = asset.Validate(); err != nil {
+				if request.RequestID != "" {
+					return badAsset(err)
+				}
 				return fmt.Errorf("formed asset is not valid: %w", err)
 			}
 			if err = tx.Insert(ctx, params.Asset.Record); err != nil {
@@ -121,12 +137,36 @@ func CreateAsset(ctx facade.ContextWithUser, request dto4assetus.CreateAssetRequ
 				}
 			}
 
+			if err = pending.Save(ctx, tx, assetID); err != nil {
+				return err
+			}
+
 			response.ID = assetID
 			response.Asset = asset
+			if request.RequestID != "" {
+				response.Revision = asset.Revision()
+			}
 			return nil
 		})
 	if err != nil {
 		return dto4assetus.CreateAssetResponse{}, err
 	}
 	return
+}
+
+// alreadyCreated is the answer to a repeated request: the asset as it is now,
+// or only its ID if it was removed from the Space since.
+func alreadyCreated(ctx context.Context, tx dal.ReadwriteTransaction, spaceID coretypes.SpaceID, applied *receipts4spaceus.Applied) (response dto4assetus.CreateAssetResponse, err error) {
+	response.ID = applied.ResultIDs[0]
+	response.AlreadyApplied = applied
+	asset := dal4assetus.NewAssetEntry(spaceID, response.ID)
+	if err = dal4assetus.GetAssetForUpdate(ctx, tx, asset); err != nil {
+		if record.IsNotFound(err) {
+			return response, nil
+		}
+		return response, fmt.Errorf("failed to get the asset that was created before: %w", err)
+	}
+	response.Asset = asset.Data
+	response.Revision = asset.Data.Revision()
+	return response, nil
 }

@@ -87,7 +87,7 @@ var errBoom = errors.New("boom")
 // Routes
 // =============================================================================
 
-func TestRegisterHttpRoutes_registersAllThirteenEndpointsUnderAssetusPrefix(t *testing.T) {
+func TestRegisterHttpRoutes_registersAllFourteenEndpointsUnderAssetusPrefix(t *testing.T) {
 	type reg struct {
 		method, path string
 	}
@@ -106,6 +106,7 @@ func TestRegisterHttpRoutes_registersAllThirteenEndpointsUnderAssetusPrefix(t *t
 		{http.MethodGet, "/v0/assetus/asset"},
 		{http.MethodGet, "/v0/assetus/assets"},
 		{http.MethodPost, "/v0/assetus/update_asset"},
+		{http.MethodPost, "/v0/assetus/patch_asset"},
 		{http.MethodPost, "/v0/assetus/remove_asset"},
 		{http.MethodPost, "/v0/assetus/transfer_asset"},
 		{http.MethodPost, "/v0/assetus/record_history_event"},

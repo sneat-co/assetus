@@ -34,9 +34,6 @@ func softArchiveAsset(ctx facade.ContextWithUser, request dto4assetus.RemoveAsse
 			if !params.Asset.Record.Exists() {
 				return fmt.Errorf("%w: asset %q not found in space %q", record.ErrRecordNotFound, request.AssetID, request.SpaceID)
 			}
-			if err = params.GetRecords(ctx, tx); err != nil {
-				return fmt.Errorf("failed to load module entry: %w", err)
-			}
 			asset := params.Asset.Data
 			asset.Status = const4assetus.StatusArchived
 			asset.UpdatedAt = params.Started
@@ -71,9 +68,6 @@ func hardDeleteAsset(ctx facade.ContextWithUser, request dto4assetus.RemoveAsset
 		func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *dal4assetus.AssetWorkerParams) (err error) {
 			if !params.Asset.Record.Exists() {
 				return fmt.Errorf("%w: asset %q not found in space %q", record.ErrRecordNotFound, request.AssetID, request.SpaceID)
-			}
-			if err = params.GetRecords(ctx, tx); err != nil {
-				return fmt.Errorf("failed to load module entry: %w", err)
 			}
 			// Delete every history event.
 			for _, e := range events {

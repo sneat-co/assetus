@@ -22,10 +22,11 @@ func GetAsset(ctx facade.ContextWithUser, request dto4assetus.GetAssetRequest) (
 	err = dal4assetus.RunAssetWorker(ctx, request.SpaceID, request.AssetID,
 		func(ctx facade.ContextWithUser, tx dal.ReadwriteTransaction, params *dal4assetus.AssetWorkerParams) (err error) {
 			if !params.Asset.Record.Exists() {
-				return fmt.Errorf("%w: asset %q not found in space %q", record.ErrRecordNotFound, request.AssetID, request.SpaceID)
+				return fmt.Errorf("%w: %w: asset %q not found in space %q", facade.ErrNotFound, record.ErrRecordNotFound, request.AssetID, request.SpaceID)
 			}
 			response.ID = request.AssetID
 			response.Asset = params.Asset.Data
+			response.Revision = params.Asset.Data.Revision()
 			response.Owner = dbo4assetus.NewOwnerRef(request.SpaceID, params.Space.Data.Type)
 			return nil
 		})

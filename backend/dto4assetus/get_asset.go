@@ -31,4 +31,6 @@ type GetAssetResponse struct {
 	ID    string                `json:"id"`
 	Asset *dbo4assetus.AssetDbo `json:"asset"`
 	Owner dbo4assetus.OwnerRef  `json:"owner"`
+	// Revision changes with every change of the asset. PatchAssetRequest needs it.
+	Revision string `json:"revision"`
 }

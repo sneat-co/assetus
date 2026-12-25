@@ -27,9 +27,6 @@ func UpdateAsset(ctx facade.ContextWithUser, request dto4assetus.UpdateAssetRequ
 			if !params.Asset.Record.Exists() {
 				return fmt.Errorf("%w: asset %q not found in space %q", record.ErrRecordNotFound, request.AssetID, request.SpaceID)
 			}
-			if err = params.GetRecords(ctx, tx); err != nil {
-				return fmt.Errorf("failed to load module entry: %w", err)
-			}
 			asset := params.Asset.Data
 			// Preserve ownership-lifecycle status, ownership and audit-create fields.
 			asset.Name = request.Name
