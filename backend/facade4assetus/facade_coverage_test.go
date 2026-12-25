@@ -35,6 +35,14 @@ type customFailingTx struct {
 	failGet           bool
 	failGetModule     bool
 	revokeSpaceMember bool
+	failQuery         bool
+}
+
+func (t *customFailingTx) ExecuteQueryToRecordsReader(ctx context.Context, query dal.Query) (dal.RecordsReader, error) {
+	if t.failQuery {
+		return nil, errors.New("forced query failure")
+	}
+	return t.ReadwriteTransaction.ExecuteQueryToRecordsReader(ctx, query)
 }
 
 func (t *customFailingTx) Insert(ctx context.Context, record record.Record, opts ...dal.InsertOption) error {
@@ -734,13 +742,6 @@ func TestTransferAsset_Coverage(t *testing.T) {
 		t.Fatal("expected error on nonexistent destination space")
 	}
 
-	// ListAssetHistory error
-	failingQueryDB := &customFailingDB{DB: rawDB, failQuery: true}
-	failingQueryCtx := facade.NewContextWithUserID(facade.WithSneatDB(context.Background(), failingQueryDB), testUserID)
-	if _, err := TransferAsset(failingQueryCtx, dto4assetus.TransferAssetRequest{SpaceRequest: spaceRequest(space1), ToSpaceID: space2, AssetID: "car1"}); err == nil {
-		t.Fatal("expected error on ListAssetHistory failure")
-	}
-
 	// Source asset not found
 	if _, err := TransferAsset(uCtx, dto4assetus.TransferAssetRequest{SpaceRequest: spaceRequest(space1), ToSpaceID: space2, AssetID: "nonexistent"}); err == nil {
 		t.Fatal("expected error on nonexistent source asset")
@@ -770,6 +771,18 @@ func TestTransferAsset_Coverage(t *testing.T) {
 
 	// Seed asset to transfer
 	carID := seedVehicleAsset(t, ctx, space1)
+
+	// ListAssetHistory error inside the transaction
+	failingQueryDB := &customFailingDB{
+		DB: rawDB,
+		txHook: func(tx dal.ReadwriteTransaction) dal.ReadwriteTransaction {
+			return &customFailingTx{ReadwriteTransaction: tx, failQuery: true}
+		},
+	}
+	failingQueryCtx := facade.NewContextWithUserID(facade.WithSneatDB(context.Background(), failingQueryDB), testUserID)
+	if _, err := TransferAsset(failingQueryCtx, dto4assetus.TransferAssetRequest{SpaceRequest: spaceRequest(space1), ToSpaceID: space2, AssetID: carID}); err == nil || !strings.Contains(err.Error(), "failed to read source history") {
+		t.Fatalf("expected ListAssetHistory failure, got %v", err)
+	}
 
 	// GetRecords failure in TransferAsset
 	dbGetErr := &customFailingDB{
