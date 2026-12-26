@@ -11,7 +11,7 @@ require (
 	github.com/sneat-co/sneat-core-modules v0.143.0
 	github.com/sneat-co/sneat-ext-contracts/contactus v0.12.14-0.20261128103951-7adf1035b7e6
 	github.com/sneat-co/sneat-ext-contracts/media v0.1.2
-	github.com/sneat-co/sneat-go-core v0.93.0
+	github.com/sneat-co/sneat-go-core v0.93.1
 	github.com/sneat-co/sneat-go-core/convo v0.1.0
 	github.com/sneat-co/sneat-go-core/convospec v0.1.3
 	github.com/strongo/decimal v0.1.5
