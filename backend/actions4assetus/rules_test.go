@@ -186,3 +186,9 @@ func TestInferCategoryForTextAssetConversion(t *testing.T) {
 		}
 	}
 }
+
+func TestTitleOfNonLatinWords(t *testing.T) {
+	if got, want := title("élodie šimkus"), "Élodie Šimkus"; got != want {
+		t.Errorf("title() = %q, want %q", got, want)
+	}
+}
